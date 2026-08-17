@@ -1,36 +1,42 @@
 <?php
-session_start(); // เปิดใช้งาน session เพื่อเก็บสถานะการล็อกอิน
-require_once '../config/db.php'; // เชื่อมต่อฐานข้อมูล
+session_start();
+require_once '../config/db.php';
+require_once '../controllers/AuthController.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
-
-    // ค้นหาผู้ใช้งานในตาราง user
-    $sql = "SELECT * FROM user WHERE username = ?";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("s", $username);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-        $user = $result->fetch_assoc();
-
-        // ตรวจสอบรหัสผ่าน (ในที่นี้เปรียบเทียบตรงๆ ก่อน ถ้าทำระบบ Password Hash ต้องใช้ password_verify)
-        if ($password === $user['password']) {
-            // ล็อกอินสำเร็จ: เก็บข้อมูลลง session
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['role'] = $user['role'];
-            $_SESSION['username'] = $user['username'];
-
-            // เปลี่ยนเส้นทางไปตาม Role ของผู้ใช้
-            header("Location: ../views/" . $user['role'] . "/index.php");
-            exit();
-        } else {
-            echo "รหัสผ่านไม่ถูกต้อง!";
-        }
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+    
+    // สร้าง instance ของ AuthController
+    $auth = new AuthController($conn);
+    
+    // ตรวจสอบการ Login
+    $result = $auth->login($username, $password);
+    
+    if ($result['success']) {
+        // ล็อกอินสำเร็จ: เปลี่ยนเส้นทางไปตาม Role ของผู้ใช้
+        $role = $result['role'];
+        
+        // กำหนดเส้นทางตาม Role
+        $redirect_map = [
+            'director' => 'director',
+            'plan' => 'plan',
+            'supply' => 'supply',
+            'finance' => 'finance'
+        ];
+        
+        $target_role = $redirect_map[$role] ?? 'plan';
+        header("Location: ../views/{$target_role}/index.php");
+        exit();
     } else {
-        echo "ไม่พบชื่อผู้ใช้งานนี้ในระบบ!";
+        // ล็อกอินล้มเหลว: เปลี่ยนกลับไปหน้า Login พร้อมข้อความข้อผิดพลาด
+        $_SESSION['error_message'] = $result['message'];
+        header("Location: ../auth/login.php");
+        exit();
     }
+} else {
+    // หากไม่ใช่ POST request ให้ เปลี่ยนกลับไปหน้า Login
+    header("Location: ../auth/login.php");
+    exit();
 }
 ?>
