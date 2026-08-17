@@ -11,10 +11,7 @@ $conn = new mysqli($host, $username, $password, $dbname);
 if ($conn->connect_error) {
     die("การเชื่อมต่อล้มเหลว: " . $conn->connect_error);
 }
-echo "เชื่อมต่อฐานข้อมูลสำเร็จ!"; 
 
 // ตั้งค่าให้รองรับภาษาไทย (สำคัญมากเพื่อไม่ให้สระหรือวรรณยุกต์เป็นภาษาต่างดาว)
 $conn->set_charset("utf8mb4");
-
-
 ?>

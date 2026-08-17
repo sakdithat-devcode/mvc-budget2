@@ -31,12 +31,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } else {
         // ล็อกอินล้มเหลว: เปลี่ยนกลับไปหน้า Login พร้อมข้อความข้อผิดพลาด
         $_SESSION['error_message'] = $result['message'];
-        header("Location: ../auth/login.php");
+        header("Location: login.php");
         exit();
     }
 } else {
     // หากไม่ใช่ POST request ให้ เปลี่ยนกลับไปหน้า Login
-    header("Location: ../auth/login.php");
+    header("Location: login.php");
     exit();
 }
 ?>
