@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ | ระบบบริหารจัดการงบประมาณ</title>
+    <!-- Bootstrap 5 -->
+    <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+    <!-- เรียกใช้ไฟล์ CSS ของเรา -->
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="login-card">
+    <div class="text-center mb-5">
+        <h4 class="text-primary-dark fw-bold">ระบบจัดการงบประมาณ</h4>
+        <p class="text-muted">กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ</p>
+    </div>
+    
+    <form action="process.php" method="POST">
+        <div class="mb-4">
+            <label for="username" class="form-label">ชื่อผู้ใช้งาน</label>
+            <input type="text" class="form-control" id="username" name="username" placeholder="กรุณาระบุชื่อผู้ใช้งาน" required>
+        </div>
+        <div class="mb-5">
+            <label for="password" class="form-label">รหัสผ่าน</label>
+            <input type="password" class="form-control" id="password" name="password" placeholder="กรุณาระบุรหัสผ่าน" required>
+        </div>
+        <button type="submit" class="btn btn-primary-dark w-100 py-2 fw-bold">เข้าสู่ระบบ</button>
+    </form>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

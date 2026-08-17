@@ -1,0 +1,9 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">ระบบจัดการงบประมาณ</a>
+    <div class="d-flex">
+      <span class="text-white me-3">สวัสดี, <?php echo $_SESSION['username']; ?></span>
+      <a href="../../auth/logout.php" class="btn btn-outline-light btn-sm">ออกจากระบบ</a>
+    </div>
+  </div>
+</nav>
