@@ -46,7 +46,7 @@ class TransactionController {
         
         if ($stmt->execute()) {
             $transaction_id = $this->conn->insert_id;
-            AuditLog::logAction($this->conn, $transaction_id, $created_by, "สร้างรายการ (จองงบ): {$type} จำนวน {$amount}");
+            AuditLog::logAction($this->conn, $transaction_id, null, $created_by, "สร้างรายการ (จองงบ): {$type} จำนวน {$amount}");
             return true;
         }
         return false;
@@ -76,7 +76,7 @@ class TransactionController {
         $stmt->bind_param("i", $transaction_id);
         
         if($stmt->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, $user_id, "งานแผนตัดงบและส่งเรื่องให้การเงิน");
+            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "งานแผนตัดงบและส่งเรื่องให้การเงิน");
             return true;
         }
         return false;
@@ -108,7 +108,7 @@ class TransactionController {
         $stmt->bind_param("i", $transaction_id);
         
         if($stmt->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, $user_id, $msg);
+            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, $msg);
             return true;
         }
         return false;
@@ -122,7 +122,7 @@ class TransactionController {
         $stmt->bind_param("di", $actual_amount, $transaction_id);
         
         if($stmt->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, $user_id, "บันทึกค่าใช้จ่ายจริง: {$actual_amount} และส่งให้งานแผน");
+            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "บันทึกค่าใช้จ่ายจริง: {$actual_amount} และส่งให้งานแผน");
             return true;
         }
         return false;

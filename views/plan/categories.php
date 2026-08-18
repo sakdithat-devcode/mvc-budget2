@@ -22,30 +22,70 @@ $categories = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <div class="row mb-4">
-                <div class="col-md-8">
-                    <h2>หมวดหมู่งบประมาณตายตัว</h2>
-                </div>
-                <div class="col-md-4 text-end">
-                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                        เพิ่มหมวดหมู่ใหม่
-                    </button>
-                </div>
+        <div class="content-wrapper">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">หมวดหมู่งบประมาณตายตัว</h4>
+                <button class="btn btn-primary px-4 py-2" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                    <i class="bi bi-plus-lg me-2"></i> เพิ่มหมวดหมู่ใหม่
+                </button>
             </div>
             
-            <div class="row">
+            <?php if (isset($_SESSION['success'])): ?>
+                <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i> <?php echo htmlspecialchars($_SESSION['success']); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                <?php unset($_SESSION['success']); ?>
+            <?php endif; ?>
+
+            <?php if (isset($_SESSION['error'])): ?>
+                <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> <?php echo htmlspecialchars($_SESSION['error']); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                <?php unset($_SESSION['error']); ?>
+            <?php endif; ?>
+
+            <div class="row g-4">
                 <?php foreach ($categories as $cat): ?>
-                <div class="col-md-4 mb-3">
-                    <div class="card h-100 shadow-sm">
+                <div class="col-md-4">
+                    <div class="card card-modern h-100 p-3">
                         <div class="card-body">
-                            <h5 class="card-title text-primary"><?php echo htmlspecialchars($cat['name']); ?></h5>
-                            <p class="card-text text-muted"><?php echo htmlspecialchars($cat['description'] ?? ''); ?></p>
-                            <small class="text-secondary">ID: <?php echo $cat['id']; ?></small>
+                            <h5 class="card-title text-brand fw-semibold mb-3">
+                                <?php echo htmlspecialchars($cat['name']); ?>
+                            </h5>
+                            <?php if (!empty($cat['description'])): ?>
+                            <p class="card-text text-muted small mb-3">
+                                <?php echo htmlspecialchars($cat['description']); ?>
+                            </p>
+                            <?php endif; ?>
+                            <div class="d-flex align-items-center justify-content-between mt-auto pt-3 border-top border-light">
+                                <small class="text-muted"><i class="bi bi-hash"></i> ID: <?php echo $cat['id']; ?></small>
+                                
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-three-dots"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="../../actions/plan/delete_category.php?id=<?php echo $cat['id']; ?>" onclick="return confirm('ยืนยันการลบหมวดหมู่นี้หรือไม่?');">
+                                                <i class="bi bi-trash me-2"></i> ลบหมวดหมู่
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <?php endforeach; ?>
+                
+                <?php if (empty($categories)): ?>
+                <div class="col-12 text-center text-muted py-5">
+                    <i class="bi bi-folder-x fs-1 d-block mb-3"></i>
+                    <p>ยังไม่มีข้อมูลหมวดหมู่ กรุณาเพิ่มหมวดหมู่ใหม่</p>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>

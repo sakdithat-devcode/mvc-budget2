@@ -23,37 +23,53 @@ $projects = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2 class="mb-4">🔄 ปรับปรุงงบประมาณโครงการ</h2>
+        <div class="content-wrapper">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);"><i class="bi bi-sliders text-info me-2"></i> ปรับปรุงงบประมาณโครงการ</h4>
+            </div>
             
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-primary">
-                        <tr>
-                            <th>โครงการ</th>
-                            <th>งบประมาณตั้งไว้</th>
-                            <th>ใช้จ่ายไป</th>
-                            <th>คงเหลือ</th>
-                            <th>การกระทำ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($projects as $p): ?>
-                        <tr>
-                            <td><?php echo htmlspecialchars($p['name']); ?></td>
-                            <td><?php echo number_format($p['estimated_amount'], 2); ?></td>
-                            <td><?php echo number_format($p['actual_amount'], 2); ?></td>
-                            <td><?php echo number_format($p['estimated_amount'] - $p['actual_amount'], 2); ?></td>
-                            <td>
-                                <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#adjustModal" 
-                                        onclick="setProjectId(<?php echo $p['id']; ?>)">
-                                    ปรับปรุง
-                                </button>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+            <div class="card card-modern">
+                <div class="card-body p-4">
+                    <h5 class="fw-semibold mb-4" style="color: var(--text-dark);">รายการโครงการที่กำลังดำเนินการ</h5>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead style="background-color: #f8fafc;">
+                                <tr>
+                                    <th class="text-muted fw-semibold">โครงการ</th>
+                                    <th class="text-muted fw-semibold text-end">งบประมาณตั้งไว้</th>
+                                    <th class="text-muted fw-semibold text-end">ใช้จ่ายไป</th>
+                                    <th class="text-muted fw-semibold text-end">คงเหลือ</th>
+                                    <th class="text-muted fw-semibold text-end">การกระทำ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($projects as $p): ?>
+                                <tr>
+                                    <td class="fw-medium text-dark"><?php echo htmlspecialchars($p['name']); ?></td>
+                                    <td class="text-end">฿<?php echo number_format($p['estimated_amount'], 2); ?></td>
+                                    <td class="text-end text-danger">฿<?php echo number_format($p['actual_amount'], 2); ?></td>
+                                    <td class="text-end text-success fw-semibold">฿<?php echo number_format($p['estimated_amount'] - $p['actual_amount'], 2); ?></td>
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-outline-info rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#adjustModal" 
+                                                onclick="setProjectId(<?php echo $p['id']; ?>)">
+                                            <i class="bi bi-sliders"></i> ปรับปรุง
+                                        </button>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($projects)): ?>
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-5">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2 text-black-50"></i>
+                                        ไม่มีโครงการที่สามารถปรับปรุงงบประมาณได้
+                                    </td>
+                                </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

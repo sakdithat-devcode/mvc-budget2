@@ -35,7 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         ];
         
         $target_role = $redirect_map[$role] ?? 'plan';
-        header("Location: ../views/{$target_role}/index.php");
+        header("Location: ../views/{$target_role}/index_{$target_role}.php");
         exit();
     } else {
         // ล็อกอินล้มเหลว: เปลี่ยนกลับไปหน้า Login พร้อมข้อความข้อผิดพลาด

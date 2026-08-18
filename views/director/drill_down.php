@@ -40,7 +40,7 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
             
             <!-- Main Content -->
             <div class="col-md-9 p-4">
-                <a href="index.php" class="btn btn-secondary btn-sm mb-3">← ย้อนกลับ</a>
+                <a href="index_director.php" class="btn btn-secondary btn-sm mb-3">← ย้อนกลับ</a>
                 
                 <h3 class="mb-4">🔍 เจาะลึกโครงการตามหมวดหมู่</h3>
                 

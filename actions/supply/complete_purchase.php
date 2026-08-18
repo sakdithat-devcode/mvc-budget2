@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // ตรวจสอบข้อมูล
     if (!$transaction_id || !$actual_amount || $actual_amount < 0 || !$user_id) {
         $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และจำนวนเงินต้องไม่ติดลบ';
-        header('Location: ' . __DIR__ . '/../../views/supply/index.php');
+        header('Location: ../../views/supply/index_supply.php');
         exit();
     }
     
@@ -38,6 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $_SESSION['error'] = 'Request ไม่ถูกต้อง';
 }
 
-header('Location: ' . __DIR__ . '/../../views/supply/index.php');
+header('Location: ../../views/supply/index_supply.php');
 exit();
 ?>

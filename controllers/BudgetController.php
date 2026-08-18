@@ -48,6 +48,28 @@ class BudgetController {
     }
     
     /**
+     * ฟังก์ชัน: ลบหมวดหมู่งบตายตัว
+     */
+    public function deleteCategory(int $category_id): bool {
+        // ตรวจสอบว่ามีโครงการใช้งานหมวดหมู่นี้อยู่หรือไม่
+        $check_sql = "SELECT id FROM {$this->table} WHERE category_id = ?";
+        $check_stmt = $this->conn->prepare($check_sql);
+        $check_stmt->bind_param("i", $category_id);
+        $check_stmt->execute();
+        $result = $check_stmt->get_result();
+        
+        if ($result->num_rows > 0) {
+            return false; // ไม่สามารถลบได้เพราะมีโครงการใช้งานอยู่
+        }
+        
+        $sql = "DELETE FROM budget_categories WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("i", $category_id);
+        return $stmt->execute();
+    }
+    
+    /**
      * ฟังก์ชัน: ดูโครงการตามหมวดหมู่
      */
     public function getProjectsByCategory($category_id) {
@@ -77,6 +99,7 @@ class BudgetController {
             // บันทึก Audit Log
             AuditLog::logAction(
                 $this->conn,
+                null,
                 $project_id,
                 $created_by,
                 "เพิ่มโครงการใหม่: {$name} (หมวดหมู่ ID: {$category_id})"
@@ -99,6 +122,7 @@ class BudgetController {
         if ($stmt->execute()) {
             AuditLog::logAction(
                 $this->conn,
+                null,
                 $project_id,
                 $updated_by,
                 "ปรับปรุงยอดงบประมาณจริงของโครงการ ID: {$project_id}"
@@ -117,7 +141,7 @@ class BudgetController {
         if (!$stmt) return false;
         $stmt->bind_param("i", $project_id);
         if ($stmt->execute()) {
-            AuditLog::logAction($this->conn, $project_id, $user_id, "ตัดงบประมาณและปิดโครงการ ID: {$project_id}");
+            AuditLog::logAction($this->conn, null, $project_id, $user_id, "ตัดงบประมาณและปิดโครงการ ID: {$project_id}");
             return true;
         }
         return false;
@@ -143,7 +167,7 @@ class BudgetController {
         $stmt->bind_param("di", $new_amount, $project_id);
         if ($stmt->execute()) {
             $action_text = $type === 'increase' ? "เพิ่มงบประมาณ" : "ลดงบประมาณ";
-            AuditLog::logAction($this->conn, $project_id, $user_id, "{$action_text} จำนวน {$amount} ของโครงการ ID: {$project_id}");
+            AuditLog::logAction($this->conn, null, $project_id, $user_id, "{$action_text} จำนวน {$amount} ของโครงการ ID: {$project_id}");
             return true;
         }
         return false;

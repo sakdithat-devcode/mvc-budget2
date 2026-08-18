@@ -94,7 +94,8 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `audit_logs` (
   `id` int(11) NOT NULL,
-  `transaction_id` int(11) NOT NULL,
+  `transaction_id` int(11) DEFAULT NULL,
+  `project_id` int(11) DEFAULT NULL,
   `user_id` int(11) NOT NULL,
   `action` varchar(255) NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
@@ -148,9 +149,11 @@ CREATE TABLE `transactions` (
   `created_by` int(11) NOT NULL,
   `transaction_type` enum('purchase','borrow') NOT NULL,
   `amount` decimal(15,2) NOT NULL,
+  `actual_amount` decimal(15,2) DEFAULT NULL,
   `status` enum('pending_supply','pending_plan','pending_finance','completed') NOT NULL,
   `current_assignee` enum('plan','supply','finance','director') NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT NULL,
   `remark` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

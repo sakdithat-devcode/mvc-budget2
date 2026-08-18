@@ -23,27 +23,25 @@ $categories = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2 class="mb-4">➕ เพิ่มโครงการใหม่</h2>
+        <div class="content-wrapper">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);"><i class="bi bi-folder-plus text-primary me-2"></i> เพิ่มโครงการใหม่</h4>
+            </div>
             
             <div class="row justify-content-center">
                 <div class="col-md-8">
-                    <div class="card shadow">
-                        <div class="card-body p-4">
+                    <div class="card card-modern border-0">
+                        <div class="card-body p-4 p-md-5">
                             <form action="../../actions/plan/add_project.php" method="POST">
-                                <div class="mb-3">
-                                    <label class="form-label">
-                                        <strong>ชื่อโครงการ</strong>
-                                    </label>
-                                    <input type="text" name="name" class="form-control form-control-lg" 
+                                <div class="mb-4">
+                                    <label class="form-label text-muted fw-semibold">ชื่อโครงการ</label>
+                                    <input type="text" name="name" class="form-control form-control-lg bg-light border-0" 
                                            placeholder="ระบุชื่อโครงการ" required>
                                 </div>
                                 
-                                <div class="mb-3">
-                                    <label class="form-label">
-                                        <strong>หมวดหมู่</strong>
-                                    </label>
-                                    <select name="category_id" class="form-select form-select-lg" required>
+                                <div class="mb-4">
+                                    <label class="form-label text-muted fw-semibold">หมวดหมู่</label>
+                                    <select name="category_id" class="form-select form-select-lg bg-light border-0" required>
                                         <option value="">-- เลือกหมวดหมู่ --</option>
                                         <?php foreach ($categories as $cat): ?>
                                         <option value="<?php echo $cat['id']; ?>">
@@ -53,32 +51,28 @@ $categories = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
                                     </select>
                                 </div>
                                 
-                                <div class="mb-3">
-                                    <label class="form-label">
-                                        <strong>งบประมาณตั้งไว้ (บาท)</strong>
-                                    </label>
-                                    <input type="number" name="amount" class="form-control form-control-lg" 
+                                <div class="mb-4">
+                                    <label class="form-label text-muted fw-semibold">งบประมาณตั้งไว้ (บาท)</label>
+                                    <input type="number" name="amount" class="form-control form-control-lg bg-light border-0" 
                                            step="0.01" placeholder="0.00" required>
-                                    <small class="text-muted">จำนวนเงินที่คาดการณ์จะใช้ในโครงการนี้</small>
+                                    <small class="text-muted mt-2 d-block">จำนวนเงินที่คาดการณ์จะใช้ในโครงการนี้</small>
                                 </div>
                                 
-                                <div class="mb-3">
-                                    <label class="form-label">
-                                        <strong>คำอธิบาย</strong>
-                                    </label>
-                                    <textarea name="description" class="form-control" rows="3" 
+                                <div class="mb-4">
+                                    <label class="form-label text-muted fw-semibold">คำอธิบาย</label>
+                                    <textarea name="description" class="form-control bg-light border-0" rows="3" 
                                               placeholder="ระบุรายละเอียดโครงการ..."></textarea>
                                 </div>
                                 
-                                <div class="row">
+                                <div class="row g-3 mt-2">
                                     <div class="col-md-6">
-                                        <button type="submit" class="btn btn-success btn-lg w-100">
-                                            ✓ เพิ่มโครงการ
+                                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3">
+                                            <i class="bi bi-check2 me-2"></i> เพิ่มโครงการ
                                         </button>
                                     </div>
                                     <div class="col-md-6">
-                                        <a href="index.php" class="btn btn-secondary btn-lg w-100">
-                                            ← ยกเลิก
+                                        <a href="index_plan.php" class="btn btn-light btn-lg w-100 rounded-3 text-muted">
+                                            <i class="bi bi-arrow-left me-2"></i> ยกเลิก
                                         </a>
                                     </div>
                                 </div>
@@ -86,14 +80,16 @@ $categories = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
                         </div>
                     </div>
                     
-                    <div class="alert alert-info mt-4">
-                        <h6>💡 ข้อมูลเพิ่มเติม</h6>
-                        <ul class="mb-0">
-                            <li>ระบุชื่อโครงการให้ชัดเจน</li>
-                            <li>เลือกหมวดหมู่ที่เกี่ยวข้อง</li>
-                            <li>ประมาณการงบประมาณให้สมเหตุสมผล</li>
-                            <li>ระบุคำอธิบายเพื่อให้ชัดเจน</li>
-                        </ul>
+                    <div class="card border-0 bg-info-subtle text-info-emphasis rounded-4 mt-4">
+                        <div class="card-body p-4">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i> ข้อมูลเพิ่มเติม</h6>
+                            <ul class="mb-0 text-muted ps-3" style="font-size: 0.9rem;">
+                                <li class="mb-1">ระบุชื่อโครงการให้ชัดเจน</li>
+                                <li class="mb-1">เลือกหมวดหมู่ที่เกี่ยวข้อง</li>
+                                <li class="mb-1">ประมาณการงบประมาณให้สมเหตุสมผล</li>
+                                <li>ระบุคำอธิบายเพื่อให้ชัดเจน</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>

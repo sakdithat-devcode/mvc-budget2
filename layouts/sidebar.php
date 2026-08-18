@@ -4,223 +4,195 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 $role = $_SESSION['role'] ?? 'unknown';
 $username = $_SESSION['username'] ?? 'Guest';
+$user_initial = mb_substr($username, 0, 1, 'UTF-8');
 ?>
-<style>
-    .sidebar {
-        width: 280px;
-        background: #4a5fc1;
-        min-height: 100vh;
-        overflow-y: auto;
-    }
-    .sidebar-menu {
-        margin-top: 1rem;
-    }
-    .menu-item {
-        color: rgba(255,255,255,0.85) !important;
-        padding: 0.75rem 1rem;
-        border-left: 3px solid transparent;
-        transition: all 0.3s ease;
-    }
-    .menu-item:hover {
-        background-color: rgba(255,255,255,0.1);
-        border-left-color: #fff;
-        color: #fff !important;
-    }
-    .menu-item.active {
-        background-color: rgba(255,255,255,0.2);
-        border-left-color: #fff;
-        color: #fff;
-    }
-    .submenu-item {
-        color: rgba(255,255,255,0.75) !important;
-        padding: 0.5rem 1rem 0.5rem 2.5rem;
-        font-size: 0.9rem;
-        border-left: 3px solid transparent;
-    }
-    .submenu-item:hover {
-        background-color: rgba(255,255,255,0.1);
-        border-left-color: rgba(255,255,255,0.5);
-        color: #fff !important;
-    }
-    .collapse-header {
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-    .collapse-header::after {
-        content: '▼';
-        font-size: 0.7rem;
-        transition: transform 0.3s;
-    }
-    .collapse-header[aria-expanded="true"]::after {
-        transform: rotate(180deg);
-    }
-</style>
 
-<div class="sidebar p-3 text-white">
-    <div class="mb-4">
-        <h5 class="fw-bold mb-1">ระบบบริหาร</h5>
-        <small class="text-white-50">งบประมาณ</small>
+<div class="sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+    <div class="offcanvas-header d-md-none px-4">
+        <h5 class="offcanvas-title text-white fw-bold" id="sidebarMenuLabel">เมนูหลัก</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
     </div>
-    
-    <hr class="text-white-50">
-    
-    <nav class="sidebar-menu">
-        <?php if ($role == 'director'): ?>
-            <!-- Director Menu -->
-            <div class="menu-item">
-                <a href="../../views/director/index.php" class="nav-link text-decoration-none text-white d-block">
-                    Dashboard
-                </a>
-            </div>
-            
-            <div class="mb-2">
-                <div class="collapse-header menu-item" data-bs-toggle="collapse" data-bs-target="#directorMenu">
-                    รายงาน &amp; การวิเคราะห์
-                </div>
-                <div class="collapse" id="directorMenu">
-                    <a href="../../views/director/audit.php" class="submenu-item nav-link text-decoration-none">
-                        บันทึกการทำงาน
-                    </a>
-                    <a href="../../views/director/analysis.php" class="submenu-item nav-link text-decoration-none">
-                        วิเคราะห์งบประมาณ
-                    </a>
-                </div>
-            </div>
+    <div class="offcanvas-body d-flex flex-column p-0 flex-grow-1">
         
-        <?php elseif ($role == 'plan'): ?>
-            <!-- Plan Menu -->
-            <div class="menu-item">
-                <a href="../../views/plan/index.php" class="nav-link text-decoration-none text-white d-block">
-                    Dashboard
-                </a>
-            </div>
-            
-            <div class="mb-2">
-                <div class="collapse-header menu-item" data-bs-toggle="collapse" data-bs-target="#planMenu">
-                    จัดการโครงการ
+        <!-- Brand Area -->
+        <div class="px-4 mb-4 d-none d-md-block">
+            <div class="sidebar-brand">
+                <div class="brand-icon shadow-sm">
+                    <i class="bi bi-wallet2 text-white fs-5"></i>
                 </div>
-                <div class="collapse" id="planMenu">
-                    <a href="../../views/plan/categories.php" class="submenu-item nav-link text-decoration-none">
-                        หมวดหมู่งบตายตัว
-                    </a>
-                    <a href="../../views/plan/add_project.php" class="submenu-item nav-link text-decoration-none">
-                        เพิ่มโครงการใหม่
-                    </a>
-                    <a href="../../views/plan/adjust_budget.php" class="submenu-item nav-link text-decoration-none">
-                        ปรับปรุงงบประมาณ
-                    </a>
-                    <a href="../../views/plan/cut_budget.php" class="submenu-item nav-link text-decoration-none">
-                        ตัดงบประมาณ
-                    </a>
+                <div class="brand-text text-white">
+                    <h6>MVC BUDGET PRO</h6>
+                    <small>ระบบบริหารงบประมาณวิทยาลัย</small>
                 </div>
             </div>
+        </div>
         
-        <?php elseif ($role == 'supply'): ?>
-            <!-- Supply Menu -->
-            <div class="menu-item">
-                <a href="../../views/supply/index.php" class="nav-link text-decoration-none text-white d-block">
-                    Dashboard
-                </a>
-            </div>
-            
-            <div class="mb-2">
-                <div class="collapse-header menu-item" data-bs-toggle="collapse" data-bs-target="#supplyMenu">
-                    จัดการการจัดซื้อ
-                </div>
-                <div class="collapse" id="supplyMenu">
-                    <a href="../../views/supply/record_expense.php" class="submenu-item nav-link text-decoration-none">
-                        บันทึกค่าใช้จ่ายจริง
-                    </a>
-                    <a href="../../views/supply/purchases.php" class="submenu-item nav-link text-decoration-none">
-                        ข้อมูลการจัดซื้อ
-                    </a>
-                </div>
-            </div>
+        <div class="menu-section-title px-4 mt-2">เมนูหลัก</div>
         
-        <?php elseif ($role == 'finance'): ?>
-            <!-- Finance Menu -->
-            <div class="menu-item">
-                <a href="../../views/finance/index.php" class="nav-link text-decoration-none text-white d-block">
-                    Dashboard
-                </a>
-            </div>
+        <!-- Main Navigation -->
+        <nav class="sidebar-menu flex-grow-1">
+            <?php if ($role == 'director'): ?>
+                <div class="menu-item">
+                    <a href="../../views/director/index_director.php" class="nav-link">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </div>
+                <div class="menu-section-title px-4 mt-4">รายงาน & การวิเคราะห์</div>
+                <div class="menu-item">
+                    <a href="../../views/director/audit.php" class="nav-link">
+                        <i class="bi bi-journal-text"></i>
+                        <span>บันทึกการทำงาน</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/director/analysis.php" class="nav-link">
+                        <i class="bi bi-graph-up"></i>
+                        <span>วิเคราะห์งบประมาณ</span>
+                    </a>
+                </div>
             
-            <div class="mb-2">
-                <div class="collapse-header menu-item" data-bs-toggle="collapse" data-bs-target="#financeMenu">
-                    จัดการเงิน
-                </div>
-                <div class="collapse" id="financeMenu">
-                    <a href="../../views/finance/transfer.php" class="submenu-item nav-link text-decoration-none">
-                        โอนเงินเบิกจ่าย
-                    </a>
-                    <a href="../../views/finance/loans.php" class="submenu-item nav-link text-decoration-none">
-                        จ่ายเงินยืมบุคลากร
-                    </a>
-                    <a href="../../views/finance/receipts.php" class="submenu-item nav-link text-decoration-none">
-                        รับบิล &amp; เงินทอน
+            <?php elseif ($role == 'plan'): ?>
+                <div class="menu-item">
+                    <a href="../../views/plan/index_plan.php" class="nav-link">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
                     </a>
                 </div>
-            </div>
+                <div class="menu-section-title px-4 mt-4">จัดการโครงการ</div>
+                <div class="menu-item">
+                    <a href="../../views/plan/categories.php" class="nav-link">
+                        <i class="bi bi-tags"></i>
+                        <span>หมวดหมู่งบตายตัว</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/add_project.php" class="nav-link">
+                        <i class="bi bi-folder-plus"></i>
+                        <span>เพิ่มโครงการใหม่</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/adjust_budget.php" class="nav-link">
+                        <i class="bi bi-sliders"></i>
+                        <span>ปรับปรุงงบประมาณ</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/cut_budget.php" class="nav-link">
+                        <i class="bi bi-scissors"></i>
+                        <span>ตัดงบประมาณ</span>
+                    </a>
+                </div>
+            
+            <?php elseif ($role == 'supply'): ?>
+                <div class="menu-item">
+                    <a href="../../views/supply/index_supply.php" class="nav-link">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </div>
+                <div class="menu-section-title px-4 mt-4">จัดการการจัดซื้อ</div>
+                <div class="menu-item">
+                    <a href="../../views/supply/record_expense.php" class="nav-link">
+                        <i class="bi bi-receipt"></i>
+                        <span>บันทึกค่าใช้จ่ายจริง</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/supply/purchases.php" class="nav-link">
+                        <i class="bi bi-bag-check"></i>
+                        <span>ข้อมูลการจัดซื้อ</span>
+                    </a>
+                </div>
+            
+            <?php elseif ($role == 'finance'): ?>
+                <div class="menu-item">
+                    <a href="../../views/finance/index_finance.php" class="nav-link">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </div>
+                <div class="menu-section-title px-4 mt-4">จัดการเงิน</div>
+                <div class="menu-item">
+                    <a href="../../views/finance/transfer.php" class="nav-link">
+                        <i class="bi bi-send-check"></i>
+                        <span>โอนเงินเบิกจ่าย</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/finance/loans.php" class="nav-link">
+                        <i class="bi bi-cash-coin"></i>
+                        <span>จ่ายเงินยืมบุคลากร</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/finance/receipts.php" class="nav-link">
+                        <i class="bi bi-file-earmark-check"></i>
+                        <span>รับบิล & เงินทอน</span>
+                    </a>
+                </div>
+            
+            <?php elseif ($role == 'admin'): ?>
+                <div class="menu-item">
+                    <a href="../../views/admin/index_admin.php" class="nav-link">
+                        <i class="bi bi-shield-lock"></i>
+                        <span>Admin Dashboard</span>
+                    </a>
+                </div>
+                <div class="menu-section-title px-4 mt-4">จัดการระบบ</div>
+                <div class="menu-item">
+                    <a href="../../views/admin/users.php" class="nav-link">
+                        <i class="bi bi-people"></i>
+                        <span>จัดการผู้ใช้</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/admin/logs.php" class="nav-link">
+                        <i class="bi bi-journal-code"></i>
+                        <span>บันทึกระบบ</span>
+                    </a>
+                </div>
+            <?php endif; ?>
+        </nav>
         
-        <?php elseif ($role == 'admin'): ?>
-            <!-- Admin Menu -->
-            <div class="menu-item">
-                <a href="../../views/admin/index.php" class="nav-link text-decoration-none text-white d-block">
-                    Admin Dashboard
+        <!-- User Info Footer -->
+        <div class="mt-auto pt-3 px-4" style="border-top: 1px solid rgba(255,255,255,0.05);">
+            <div class="d-flex align-items-center justify-content-between mb-3 text-white">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="avatar-circle shadow-sm" style="background-color: var(--brand-primary); width: 40px; height: 40px;">
+                        <?php echo htmlspecialchars($user_initial); ?>
+                    </div>
+                    <div>
+                        <p class="mb-0 fw-semibold" style="font-size: 0.9rem;"><?php echo htmlspecialchars($username); ?></p>
+                        <p class="mb-0 text-muted" style="font-size: 0.75rem;">
+                            <?php 
+                            $role_text = [
+                                'director' => 'ผู้บริหาร',
+                                'plan' => 'ฝ่ายแผนงาน',
+                                'supply' => 'งานพัสดุ',
+                                'finance' => 'งานการเงิน',
+                                'admin' => 'ผู้ดูแลระบบ'
+                            ];
+                            echo $role_text[$role] ?? $role;
+                            ?>
+                        </p>
+                    </div>
+                </div>
+                <a href="../../auth/logout.php" class="text-muted text-decoration-none" title="ออกจากระบบ">
+                    <i class="bi bi-box-arrow-right fs-5"></i>
                 </a>
             </div>
-            
-            <div class="mb-2">
-                <div class="collapse-header menu-item" data-bs-toggle="collapse" data-bs-target="#adminMenu">
-                    จัดการระบบ
-                </div>
-                <div class="collapse" id="adminMenu">
-                    <a href="../../views/admin/users.php" class="submenu-item nav-link text-decoration-none">
-                        จัดการผู้ใช้
-                    </a>
-                    <a href="../../views/admin/logs.php" class="submenu-item nav-link text-decoration-none">
-                        บันทึกระบบ
-                    </a>
-                </div>
-            </div>
-        <?php endif; ?>
-    </nav>
-    
-    <hr class="text-white-50 my-4">
-    
-    <!-- User Info -->
-    <div class="small text-white-50 mb-3">
-        <p class="mb-1"><strong class="text-white">ผู้ใช้:</strong></p>
-        <p class="mb-2"><?php echo htmlspecialchars($username); ?></p>
-        <p class="mb-1"><strong class="text-white">บทบาท:</strong></p>
-        <p>
-            <?php 
-            $role_text = [
-                'director' => 'ผู้บริหาร',
-                'plan' => 'งานแผน',
-                'supply' => 'งานพัสดุ',
-                'finance' => 'งานการเงิน',
-                'admin' => 'Admin'
-            ];
-            echo $role_text[$role] ?? $role;
-            ?>
-        </p>
+        </div>
     </div>
-    
-    <hr class="text-white-50">
-    <a class="menu-item nav-link text-decoration-none text-warning" href="../../auth/logout.php">
-        ออกจากระบบ
-    </a>
 </div>
 
 <script>
-    // Set active menu based on current URL
     document.querySelectorAll('.sidebar-menu a').forEach(link => {
-        if (link.href === window.location.href) {
+        // Checking for partial match (so sub-pages light up the main nav link too)
+        // Adjust logic if needed. Exact match:
+        if (window.location.href.includes(link.getAttribute('href').replace('../../', ''))) {
             link.parentElement.classList.add('active');
         }
     });
 </script>
-

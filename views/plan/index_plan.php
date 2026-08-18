@@ -40,65 +40,69 @@ if (isset($_SESSION['success'])) {
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2>งานแผน - จัดการโครงการและงบประมาณ</h2>
+        <div class="content-wrapper">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">งานแผน - จัดการโครงการและงบประมาณ</h4>
+            </div>
             
             <?php if ($message): ?>
-                <div class="alert alert-info alert-dismissible fade show" role="alert">
-                    <?php echo htmlspecialchars($message); ?>
+                <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-info-circle me-2"></i> <?php echo htmlspecialchars($message); ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php endif; ?>
             
-            <div class="row mb-4">
-                <div class="col-md-8">
-                    <h5>รายการโครงการ</h5>
+            <div class="card card-modern">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-semibold mb-0" style="color: var(--text-dark);">รายการโครงการ</h5>
+                        <button class="btn btn-primary px-4" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+                            <i class="bi bi-plus-lg me-2"></i> เพิ่มโครงการใหม่
+                        </button>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead style="background-color: #f8fafc;">
+                                <tr>
+                                    <th class="text-muted fw-semibold">ID</th>
+                                    <th class="text-muted fw-semibold">ชื่อโครงการ</th>
+                                    <th class="text-muted fw-semibold">หมวดหมู่</th>
+                                    <th class="text-muted fw-semibold">งบประมาณ</th>
+                                    <th class="text-muted fw-semibold">ใช้จ่ายจริง</th>
+                                    <th class="text-muted fw-semibold">คงเหลือ</th>
+                                    <th class="text-muted fw-semibold">สถานะ</th>
+                                    <th class="text-muted fw-semibold text-end">การกระทำ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($projects as $p): ?>
+                                <tr>
+                                    <td><span class="text-muted">#<?php echo htmlspecialchars($p['id']); ?></span></td>
+                                    <td class="fw-medium"><?php echo htmlspecialchars($p['name']); ?></td>
+                                    <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($p['category_name'] ?? '-'); ?></span></td>
+                                    <td>฿<?php echo number_format($p['estimated_amount'], 2); ?></td>
+                                    <td>฿<?php echo number_format($p['actual_amount'], 2); ?></td>
+                                    <td class="text-success fw-semibold">฿<?php echo number_format($p['estimated_amount'] - $p['actual_amount'], 2); ?></td>
+                                    <td>
+                                        <?php if($p['status'] === 'active'): ?>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Active</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3">Inactive</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createTransactionModal"
+                                                onclick="document.getElementById('transProjectId').value = <?php echo $p['id']; ?>;">
+                                            จองงบ/จัดซื้อ
+                                        </button>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                <div class="col-md-4 text-end">
-                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProjectModal">
-                        เพิ่มโครงการใหม่
-                    </button>
-                </div>
-            </div>
-            
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>ID</th>
-                            <th>ชื่อโครงการ</th>
-                            <th>หมวดหมู่</th>
-                            <th>งบประมาณ</th>
-                            <th>ใช้จ่ายจริง</th>
-                            <th>คงเหลือ</th>
-                            <th>สถานะ</th>
-                            <th>การกระทำ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($projects as $p): ?>
-                        <tr>
-                            <td><?php echo htmlspecialchars($p['id']); ?></td>
-                            <td><?php echo htmlspecialchars($p['name']); ?></td>
-                            <td><?php echo htmlspecialchars($p['category_name'] ?? '-'); ?></td>
-                            <td><?php echo number_format($p['estimated_amount'], 2); ?></td>
-                            <td><?php echo number_format($p['actual_amount'], 2); ?></td>
-                            <td><?php echo number_format($p['estimated_amount'] - $p['actual_amount'], 2); ?></td>
-                            <td>
-                                <span class="badge bg-<?php echo $p['status'] === 'active' ? 'success' : 'secondary'; ?>">
-                                    <?php echo ucfirst($p['status']); ?>
-                                </span>
-                            </td>
-                            <td>
-                                <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#createTransactionModal"
-                                        onclick="document.getElementById('transProjectId').value = <?php echo $p['id']; ?>;">
-                                    จองงบ / จัดซื้อ
-                                </button>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
             </div>
         </div>
     </div>

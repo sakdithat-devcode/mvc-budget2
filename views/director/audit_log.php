@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('director');
 
 // Fetch audit logs
-$sql = "SELECT a.*, u.username, u.role, t.transaction_type, p.name as project_name 
+$sql = "SELECT a.*, u.username, u.role, t.transaction_type, 
+        COALESCE(p_trans.name, p_direct.name) as project_name 
         FROM audit_logs a
         LEFT JOIN users u ON a.user_id = u.id
         LEFT JOIN transactions t ON a.transaction_id = t.id
-        LEFT JOIN projects p ON t.project_id = p.id
+        LEFT JOIN projects p_trans ON t.project_id = p_trans.id
+        LEFT JOIN projects p_direct ON a.project_id = p_direct.id
         ORDER BY a.created_at DESC
         LIMIT 200";
 $result = $conn->query($sql);
@@ -56,7 +58,12 @@ $logs = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
                             <td><?php echo htmlspecialchars($log['action']); ?></td>
                             <td>
                                 <?php if ($log['transaction_id']): ?>
-                                    <small>ID: <?php echo $log['transaction_id']; ?></small>
+                                    <small>รายการ (Tx) ID: <?php echo $log['transaction_id']; ?></small>
+                                    <?php if ($log['project_name']): ?>
+                                        <br><small class="text-muted"><?php echo htmlspecialchars($log['project_name']); ?></small>
+                                    <?php endif; ?>
+                                <?php elseif ($log['project_id']): ?>
+                                    <small>โครงการ ID: <?php echo $log['project_id']; ?></small>
                                     <?php if ($log['project_name']): ?>
                                         <br><small class="text-muted"><?php echo htmlspecialchars($log['project_name']); ?></small>
                                     <?php endif; ?>

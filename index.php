@@ -5,11 +5,11 @@ session_start();
 if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
     $role = $_SESSION['role'];
     $redirect_map = [
-        'director' => 'views/director/index.php',
-        'plan' => 'views/plan/index.php',
-        'supply' => 'views/supply/index.php',
-        'finance' => 'views/finance/index.php',
-        'admin' => 'views/admin/index.php'
+        'director' => 'views/director/index_director.php',
+        'plan' => 'views/plan/index_plan.php',
+        'supply' => 'views/supply/index_supply.php',
+        'finance' => 'views/finance/index_finance.php',
+        'admin' => 'views/admin/index_admin.php'
     ];
     
     $target = $redirect_map[$role] ?? 'auth/login.php';

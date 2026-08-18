@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // ตรวจสอบข้อมูล
     if (!$category_id || !$project_name || !$amount || $amount <= 0) {
         $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และจำนวนเงินต้องมากกว่า 0';
-        header('Location: ' . __DIR__ . '/../../views/plan/index.php');
+        header('Location: ../../views/plan/index_plan.php');
         exit();
     }
     
@@ -36,10 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $_SESSION['error'] = 'เกิดข้อผิดพลาด: ' . $e->getMessage();
     }
     
-    header('Location: ' . __DIR__ . '/../../views/plan/index.php');
+    header('Location: ../../views/plan/index_plan.php');
     exit();
 } else {
-    header('Location: ' . __DIR__ . '/../../views/plan/index.php');
+    header('Location: ../../views/plan/index_plan.php');
     exit();
 }
 ?>

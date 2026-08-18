@@ -23,6 +23,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['error'] = "ข้อมูลไม่ถูกต้อง";
     }
 }
-header("Location: ../../views/plan/index.php");
+header("Location: ../../views/plan/index_plan.php");
 exit();
 ?>
