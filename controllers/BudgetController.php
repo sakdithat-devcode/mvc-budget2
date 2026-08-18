@@ -28,6 +28,26 @@ class BudgetController {
     }
     
     /**
+     * ฟังก์ชัน: ดูรายการหมวดหมู่ทั้งหมด
+     */
+    public function getAllCategories() {
+        $sql = "SELECT * FROM budget_categories ORDER BY id";
+        $result = $this->conn->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /**
+     * ฟังก์ชัน: เพิ่มหมวดหมู่งบตายตัว
+     */
+    public function addCategory(string $name): bool {
+        $sql = "INSERT INTO budget_categories (name) VALUES (?)";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("s", $name);
+        return $stmt->execute();
+    }
+    
+    /**
      * ฟังก์ชัน: ดูโครงการตามหมวดหมู่
      */
     public function getProjectsByCategory($category_id) {
@@ -83,6 +103,47 @@ class BudgetController {
                 $updated_by,
                 "ปรับปรุงยอดงบประมาณจริงของโครงการ ID: {$project_id}"
             );
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * ฟังก์ชัน: ตัดงบประมาณ (สิทธิ์: Plan)
+     */
+    public function cutBudget(int $project_id, int $user_id): bool {
+        $sql = "UPDATE {$this->table} SET status = 'inactive' WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("i", $project_id);
+        if ($stmt->execute()) {
+            AuditLog::logAction($this->conn, $project_id, $user_id, "ตัดงบประมาณและปิดโครงการ ID: {$project_id}");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * ฟังก์ชัน: ปรับปรุงงบประมาณ (เพิ่ม/ลดงบประมาณ)
+     */
+    public function adjustBudget(int $project_id, float $amount, string $type, int $user_id): bool {
+        $project = $this->getProjectDetail($project_id);
+        if (!$project) return false;
+
+        $new_amount = $project['estimated_amount'];
+        if ($type === 'increase') {
+            $new_amount += $amount;
+        } elseif ($type === 'decrease') {
+            $new_amount -= $amount;
+        }
+
+        $sql = "UPDATE {$this->table} SET estimated_amount = ? WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("di", $new_amount, $project_id);
+        if ($stmt->execute()) {
+            $action_text = $type === 'increase' ? "เพิ่มงบประมาณ" : "ลดงบประมาณ";
+            AuditLog::logAction($this->conn, $project_id, $user_id, "{$action_text} จำนวน {$amount} ของโครงการ ID: {$project_id}");
             return true;
         }
         return false;

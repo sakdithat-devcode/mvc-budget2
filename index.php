@@ -8,7 +8,8 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
         'director' => 'views/director/index.php',
         'plan' => 'views/plan/index.php',
         'supply' => 'views/supply/index.php',
-        'finance' => 'views/finance/index.php'
+        'finance' => 'views/finance/index.php',
+        'admin' => 'views/admin/index.php'
     ];
     
     $target = $redirect_map[$role] ?? 'auth/login.php';
