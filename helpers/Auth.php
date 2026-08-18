@@ -1,42 +1,38 @@
 <?php
 // ไฟล์: helpers/Auth.php
-// Helper ฟังก์ชันเพื่อตรวจสอบสิทธิ์การใช้งาน
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 class Auth {
-    /**
-     * ตรวจสอบว่าผู้ใช้ Login แล้วหรือไม่
-     */
-    public static function requireLogin() {
+    // ฟังก์ชันบังคับสิทธิ์การเข้าถึง (รองรับ role เดียวหรือหลาย role)
+    public static function requireRole($role): void {
         if (!isset($_SESSION['user_id'])) {
-            header("Location: ../auth/login.php");
+            header("Location: ../../auth/login.php");
             exit();
         }
-    }
-    
-    /**
-     * ตรวจสอบว่าผู้ใช้มีบทบาทที่กำหนดหรือไม่
-     */
-    public static function requireRole($roles) {
-        self::requireLogin();
         
-        if (!is_array($roles)) {
-            $roles = [$roles];
-        }
-        
-        if (!in_array($_SESSION['role'], $roles)) {
-            die("คุณไม่มีสิทธิ์เข้าถึงหน้านี้!");
+        $allowed = is_array($role) ? $role : [$role];
+        if (!in_array($_SESSION['role'], $allowed)) {
+            http_response_code(403);
+            die('ข้อผิดพลาด: คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
         }
     }
-    
-    /**
-     * ดึงข้อมูลผู้ใช้ปัจจุบัน
-     */
-    public static function user() {
+
+    // ฟังก์ชันดึงข้อมูลผู้ใช้ที่กำลังล็อกอิน
+    public static function user(): array {
         return [
-            'user_id' => $_SESSION['user_id'] ?? null,
-            'username' => $_SESSION['username'] ?? null,
+            'id' => $_SESSION['user_id'] ?? null,
+            'username' => $_SESSION['username'] ?? 'Unknown',
             'role' => $_SESSION['role'] ?? null
         ];
+    }
+    
+    // ตรวจสอบสิทธิ์ (ส่งคืน boolean แทนการ redirect)
+    public static function hasRole($role): bool {
+        if (!isset($_SESSION['user_id'])) return false;
+        $allowed = is_array($role) ? $role : [$role];
+        return in_array($_SESSION['role'], $allowed);
     }
 }
 ?>

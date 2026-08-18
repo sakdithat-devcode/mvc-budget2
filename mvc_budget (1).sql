@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Aug 17, 2026 at 09:27 AM
+-- Generation Time: Aug 18, 2026 at 03:49 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -45,6 +45,16 @@ CREATE TABLE `budget_categories` (
   `id` int(11) NOT NULL,
   `name` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `budget_categories`
+--
+
+INSERT INTO `budget_categories` (`id`, `name`) VALUES
+(1, 'เงินเดือนและค่าตอบแทน'),
+(2, 'สิ่งก่อสร้างและปรับปรุง'),
+(3, 'ครุภัณฑ์และอุปกรณ์'),
+(4, 'บริการและการประกอบการ');
 
 -- --------------------------------------------------------
 
@@ -89,9 +99,20 @@ CREATE TABLE `user` (
   `id` int(11) NOT NULL,
   `username` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
-  `role` enum('plan','supply','finance','director') NOT NULL,
+  `role` enum('plan','supply','finance','director','admin') NOT NULL,
   `status` enum('active','inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `user`
+--
+
+INSERT INTO `user` (`id`, `username`, `password`, `role`, `status`) VALUES
+(1, 'admin', '1234', 'admin', 'active'),
+(3, 'director', '1234', 'director', 'active'),
+(4, 'plan', '1234', 'plan', 'active'),
+(5, 'supply', '1234', 'supply', 'active'),
+(6, 'finance', '1234', 'finance', 'active');
 
 --
 -- Indexes for dumped tables
@@ -141,7 +162,7 @@ ALTER TABLE `audit_logs`
 -- AUTO_INCREMENT for table `budget_categories`
 --
 ALTER TABLE `budget_categories`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `projects`
@@ -159,7 +180,7 @@ ALTER TABLE `transactions`
 -- AUTO_INCREMENT for table `user`
 --
 ALTER TABLE `user`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

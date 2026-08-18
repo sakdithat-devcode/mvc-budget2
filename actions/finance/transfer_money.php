@@ -1,29 +1,39 @@
 <?php
-session_start();
-require_once '../../config/db.php';
-require_once '../../helpers/Auth.php';
-require_once '../../controllers/TransactionController.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 // ตรวจสอบสิทธิ์
 Auth::requireRole('finance');
 
-if (isset($_GET['id'])) {
-    $transaction_id = $_GET['id'];
-    $user_id = $_SESSION['user_id'];
+if (!empty($_GET['id'])) {
+    $transaction_id = (int)$_GET['id'];
+    $user_id = $_SESSION['user_id'] ?? null;
     
-    // โอนเงินและเสร็จสิ้นรายการ
-    $transactionCtrl = new TransactionController($conn);
-    $result = $transactionCtrl->financeTransferMoneyAndComplete($transaction_id, $user_id);
-    
-    if ($result) {
-        $_SESSION['success'] = 'โอนเงินเสร็จสิ้น';
+    if ($transaction_id <= 0 || !$user_id) {
+        $_SESSION['error'] = 'ข้อมูลรายการไม่ถูกต้อง';
     } else {
-        $_SESSION['error'] = 'เกิดข้อผิดพลาดในการโอนเงิน';
+        try {
+            // โอนเงินและเสร็จสิ้นรายการ
+            $transactionCtrl = new TransactionController($conn);
+            $result = $transactionCtrl->financeTransferMoneyAndComplete($transaction_id, $user_id);
+            
+            if ($result) {
+                $_SESSION['success'] = 'โอนเงินเสร็จสิ้น';
+            } else {
+                $_SESSION['error'] = 'เกิดข้อผิดพลาดในการโอนเงิน';
+            }
+        } catch (Exception $e) {
+            $_SESSION['error'] = 'เกิดข้อผิดพลาด: ' . $e->getMessage();
+        }
     }
 } else {
     $_SESSION['error'] = 'ไม่พบรหัสรายการ';
 }
 
-header('Location: ../../views/finance/index.php');
+header('Location: ' . __DIR__ . '/../../views/finance/index.php');
 exit();
 ?>

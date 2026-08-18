@@ -1,11 +1,20 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once '../config/db.php';
 require_once '../controllers/AuthController.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $username = trim($_POST['username'] ?? '');
     $password = trim($_POST['password'] ?? '');
+    
+    // ตรวจสอบข้อมูลพื้นฐาน
+    if (empty($username) || empty($password)) {
+        $_SESSION['error_message'] = 'กรุณากรอกชื่อผู้ใช้งานและรหัสผ่าน';
+        header("Location: login.php");
+        exit();
+    }
     
     // สร้าง instance ของ AuthController
     $auth = new AuthController($conn);

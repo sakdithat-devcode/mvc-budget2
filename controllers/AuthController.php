@@ -2,8 +2,10 @@
 // ไฟล์: controllers/AuthController.php
 // จัดการการ Login, Logout และ Session
 
-session_start();
-require_once '../config/db.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../config/db.php';
 
 class AuthController {
     private $conn;
@@ -15,10 +17,13 @@ class AuthController {
     /**
      * ฟังก์ชัน: ตรวจสอบการ Login
      */
-    public function login($username, $password) {
+    public function login(string $username, string $password): array {
         // ค้นหาผู้ใช้งานในตาราง user
         $sql = "SELECT * FROM user WHERE username = ? AND status = 'active'";
         $stmt = $this->conn->prepare($sql);
+        if (!$stmt) {
+            return ['success' => false, 'message' => 'Database error'];
+        }
         $stmt->bind_param("s", $username);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -26,9 +31,8 @@ class AuthController {
         if ($result->num_rows > 0) {
             $user = $result->fetch_assoc();
             
-            // ตรวจสอบรหัสผ่าน
-            // หมายเหตุ: ควรใช้ password_hash() และ password_verify() สำหรับความปลอดภัย
-            if ($password === $user['password']) {
+            // ตรวจสอบรหัสผ่านด้วย password_verify (ความปลอดภัยสูง)
+            if (password_verify($password, $user['password'])) {
                 // ล็อกอินสำเร็จ: เก็บข้อมูลลง session
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['role'] = $user['role'];
@@ -56,16 +60,16 @@ class AuthController {
     }
     
     /**
-     * ฟังก์ชัน: ตรวจสอบการ Login
+     * ฟังก์ชัน: ตรวจสอบว่าล็อกอินแล้วหรือไม่
      */
-    public function isLoggedIn() {
+    public function isLoggedIn(): bool {
         return isset($_SESSION['user_id']) && isset($_SESSION['role']);
     }
     
     /**
      * ฟังก์ชัน: ตรวจสอบสิทธิ์ตามบทบาท
      */
-    public function hasRole($required_role) {
+    public function hasRole($required_role): bool {
         if (!$this->isLoggedIn()) {
             return false;
         }
@@ -81,7 +85,7 @@ class AuthController {
     /**
      * ฟังก์ชัน: ออกจากระบบ
      */
-    public function logout() {
+    public function logout(): bool {
         session_unset();
         session_destroy();
         return true;
@@ -90,7 +94,7 @@ class AuthController {
     /**
      * ฟังก์ชัน: ได้ข้อมูลผู้ใช้ปัจจุบัน
      */
-    public static function getCurrentUser() {
+    public static function getCurrentUser(): ?array {
         if (isset($_SESSION['user_id'])) {
             return [
                 'user_id' => $_SESSION['user_id'],

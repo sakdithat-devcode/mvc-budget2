@@ -2,9 +2,11 @@
 // ไฟล์: controllers/BudgetController.php
 // จัดการการสร้างหมวดหมู่งบ และเพิ่มโครงการ
 
-session_start();
-require_once '../config/db.php';
-require_once '../helpers/AuditLog.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../helpers/AuditLog.php';
 
 class BudgetController {
     private $conn;
@@ -39,14 +41,15 @@ class BudgetController {
     /**
      * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
      */
-    public function addProject($category_id, $name, $estimated_amount, $created_by) {
+    public function addProject(int $category_id, string $name, float $estimated_amount, int $created_by): int|false {
         $status = 'active';
-        $actual_amount = 0;
+        $actual_amount = 0.0;
         
         $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, actual_amount, status) 
                 VALUES (?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("isds", $category_id, $name, $estimated_amount, $actual_amount, $status);
+        if (!$stmt) return false;
+        $stmt->bind_param("isdds", $category_id, $name, $estimated_amount, $actual_amount, $status);
         
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
@@ -54,7 +57,7 @@ class BudgetController {
             // บันทึก Audit Log
             AuditLog::logAction(
                 $this->conn,
-                0,
+                $project_id,
                 $created_by,
                 "เพิ่มโครงการใหม่: {$name} (หมวดหมู่ ID: {$category_id})"
             );
@@ -67,15 +70,16 @@ class BudgetController {
     /**
      * ฟังก์ชัน: ปรับปรุงยอดงบประมาณจริง (สิทธิ์: Supply)
      */
-    public function updateActualAmount($project_id, $actual_amount, $updated_by) {
+    public function updateActualAmount(int $project_id, float $actual_amount, int $updated_by): bool {
         $sql = "UPDATE {$this->table} SET actual_amount = ? WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
         $stmt->bind_param("di", $actual_amount, $project_id);
         
         if ($stmt->execute()) {
             AuditLog::logAction(
                 $this->conn,
-                0,
+                $project_id,
                 $updated_by,
                 "ปรับปรุงยอดงบประมาณจริงของโครงการ ID: {$project_id}"
             );

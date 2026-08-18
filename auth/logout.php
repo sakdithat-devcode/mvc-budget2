@@ -1,14 +1,12 @@
 <?php
-session_start();
-require_once '../controllers/AuthController.php';
-
-// ดึงการเชื่อมต่อถ้าจำเป็น
-if (file_exists('../config/db.php')) {
-    require_once '../config/db.php';
-    $auth = new AuthController($conn ?? null);
-} else {
-    $auth = new AuthController(null);
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
+require_once __DIR__ . '/../controllers/AuthController.php';
+require_once __DIR__ . '/../config/db.php';
+
+// สร้าง AuthController instance
+$auth = new AuthController($conn);
 
 // ออกจากระบบ
 $auth->logout();
