@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 // ตรวจสอบสิทธิ์
 Auth::requireRole('plan');
 
-if (!empty($_GET['id'])) {
+if (isset($_GET['id'])) {
     $transaction_id = (int)$_GET['id'];
     $user_id = $_SESSION['user_id'] ?? null;
     
@@ -34,6 +34,6 @@ if (!empty($_GET['id'])) {
     $_SESSION['error'] = 'ไม่พบรหัสรายการ';
 }
 
-header('Location: ../../views/plan/cut_budget.php');
+header('Location: ../../views/plan/tracking.php');
 exit();
 ?>

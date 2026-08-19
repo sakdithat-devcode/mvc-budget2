@@ -71,7 +71,46 @@ if (isset($_SESSION['success'])) {
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($transactions as $t): ?>
+                            <?php 
+                            $modals_html = '';
+                            foreach ($transactions as $t): 
+                                $modals_html .= '
+                                    <!-- Modal บันทึก -->
+                                    <div class="modal fade" id="recordModal'.$t['id'].'" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered text-start">
+                                            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                                                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                                                    <h5 class="modal-title fw-bold text-dark">
+                                                        <i class="bi bi-receipt text-primary me-2"></i> บันทึกค่าใช้จ่ายจริง
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form action="../../actions/supply/complete_purchase.php" method="POST">
+                                                    <div class="modal-body p-4">
+                                                        <input type="hidden" name="transaction_id" value="'.$t['id'].'">
+                                                        <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>
+                                                        โครงการ: <strong>'.htmlspecialchars($t['project_name']).'</strong><br>
+                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 2).' บาท</strong></p>
+                                                        
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">ยอดเงินที่จ่ายจริง (บาท)</label>
+                                                            <input type="number" name="actual_amount" class="form-control form-control-enterprise" step="0.01" value="'.$t['amount'].'" required>
+                                                            <small class="text-muted mt-1 d-block">ระบบดึงยอดที่ขอไว้มาเป็นค่าเริ่มต้น หากจ่ายจริงน้อยกว่าให้แก้ไขได้เลย</small>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">หมายเหตุเพิ่มเติม</label>
+                                                            <textarea name="note" class="form-control form-control-enterprise" rows="2" placeholder="ใส่เลขที่ใบเสร็จ หรือข้อความเตือนความจำ"></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
+                                                        <button type="button" class="btn btn-light px-4" style="border-radius: 8px;" data-bs-dismiss="modal">ยกเลิก</button>
+                                                        <button type="submit" class="btn btn-primary px-4" style="border-radius: 8px;">ส่งยอดให้งานแผน</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>';
+                            ?>
                             <tr>
                                 <td class="ps-4 text-muted">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></td>
                                 <td>
@@ -87,42 +126,6 @@ if (isset($_SESSION['success'])) {
                                     <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#recordModal<?php echo $t['id']; ?>">
                                         บันทึกยอดจริง
                                     </button>
-                                    
-                                    <!-- Modal บันทึก -->
-                                    <div class="modal fade" id="recordModal<?php echo $t['id']; ?>" tabindex="-1">
-                                        <div class="modal-dialog modal-dialog-centered text-start">
-                                            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
-                                                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                                                    <h5 class="modal-title fw-bold text-dark">
-                                                        <i class="bi bi-receipt text-primary me-2"></i> บันทึกค่าใช้จ่ายจริง
-                                                    </h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                </div>
-                                                <form action="../../actions/supply/complete_purchase.php" method="POST">
-                                                    <div class="modal-body p-4">
-                                                        <input type="hidden" name="transaction_id" value="<?php echo $t['id']; ?>">
-                                                        <p class="text-muted mb-3">รหัสคำขอ: <strong>#<?php echo $t['id']; ?></strong><br>
-                                                        โครงการ: <strong><?php echo htmlspecialchars($t['project_name']); ?></strong><br>
-                                                        ยอดที่ขอไว้: <strong class="text-primary"><?php echo number_format($t['amount'], 2); ?> บาท</strong></p>
-                                                        
-                                                        <div class="mb-3">
-                                                            <label class="form-label-enterprise">ยอดเงินที่จ่ายจริง (บาท)</label>
-                                                            <input type="number" name="actual_amount" class="form-control form-control-enterprise" step="0.01" value="<?php echo $t['amount']; ?>" required>
-                                                            <small class="text-muted mt-1 d-block">ระบบดึงยอดที่ขอไว้มาเป็นค่าเริ่มต้น หากจ่ายจริงน้อยกว่าให้แก้ไขได้เลย</small>
-                                                        </div>
-                                                        <div class="mb-3">
-                                                            <label class="form-label-enterprise">หมายเหตุเพิ่มเติม</label>
-                                                            <textarea name="note" class="form-control form-control-enterprise" rows="2" placeholder="ใส่เลขที่ใบเสร็จ หรือข้อความเตือนความจำ"></textarea>
-                                                        </div>
-                                                    </div>
-                                                    <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
-                                                        <button type="button" class="btn btn-light px-4" style="border-radius: 8px;" data-bs-dismiss="modal">ยกเลิก</button>
-                                                        <button type="submit" class="btn btn-primary px-4" style="border-radius: 8px;">ส่งยอดให้งานแผน</button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </td>
                             </tr>
                             <?php endforeach; ?>
@@ -140,6 +143,9 @@ if (isset($_SESSION['success'])) {
             </div>
         </div>
     </div>
+    
+    <!-- Modals (Moved outside of table to fix layout flickering) -->
+    <?php echo $modals_html ?? ''; ?>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>

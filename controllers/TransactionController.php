@@ -63,7 +63,7 @@ class TransactionController {
         
         if ($t) {
             $amount_to_add = $t['actual_amount'] ?? $t['amount'];
-            // Update project actual amount
+            // Update project actual amount (overall total)
             $sql_proj = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
             $stmt_proj = $this->conn->prepare($sql_proj);
             $stmt_proj->bind_param("di", $amount_to_add, $t['project_id']);

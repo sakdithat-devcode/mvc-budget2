@@ -51,6 +51,12 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                         <span>วิเคราะห์งบประมาณ</span>
                     </a>
                 </div>
+                <div class="menu-item">
+                    <a href="../../views/director/tracking.php" class="nav-link">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>ติดตามสถานะเบิกจ่าย</span>
+                    </a>
+                </div>
             
             <?php elseif ($role == 'plan'): ?>
                 <div class="menu-section-title px-4 mt-4">จัดการโครงการ</div>
@@ -100,6 +106,12 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                         <span>ข้อมูลการจัดซื้อ</span>
                     </a>
                 </div>
+                <div class="menu-item">
+                    <a href="../../views/supply/tracking.php" class="nav-link">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>ติดตามสถานะเบิกจ่าย</span>
+                    </a>
+                </div>
             
             <?php elseif ($role == 'finance'): ?>
                 <div class="menu-item">
@@ -113,6 +125,12 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                     <a href="../../views/finance/transfer.php" class="nav-link">
                         <i class="bi bi-send-check"></i>
                         <span>โอนเงินเบิกจ่าย</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/finance/tracking.php" class="nav-link">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>ติดตามสถานะเบิกจ่าย</span>
                     </a>
                 </div>
                 <div class="menu-item">

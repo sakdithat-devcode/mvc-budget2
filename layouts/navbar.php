@@ -19,9 +19,35 @@ $page_title = $page_title ?? 'หน้าหลัก';
     </div>
     
     <div class="d-flex ms-auto align-items-center gap-4">
-        <!-- Year Badge -->
-        <div class="year-badge d-none d-sm-block">
-            ปีการศึกษา 2569
+        <!-- Fiscal Year Switcher -->
+        <?php
+        if (!isset($_SESSION['fiscal_year_id'])) {
+            $fy_res = $conn->query("SELECT id, year_name FROM fiscal_years WHERE is_active = 1 LIMIT 1");
+            if ($fy_res && $fy_res->num_rows > 0) {
+                $fy_row = $fy_res->fetch_assoc();
+                $_SESSION['fiscal_year_id'] = $fy_row['id'];
+                $_SESSION['fiscal_year_name'] = $fy_row['year_name'];
+            }
+        }
+        $fiscal_years_res = $conn->query("SELECT id, year_name FROM fiscal_years ORDER BY year_name DESC");
+        ?>
+        <div class="dropdown d-none d-sm-block">
+            <button class="btn btn-light btn-sm dropdown-toggle rounded-pill px-3 fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--brand-dark); background-color: #f3f6fa; border: 1px solid #e0e6ed;">
+                <i class="bi bi-calendar3 me-1 text-primary"></i> ปีงบประมาณ <?php echo $_SESSION['fiscal_year_name'] ?? '2569'; ?>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px; overflow: hidden;">
+                <li><h6 class="dropdown-header">เลือกปีงบประมาณ</h6></li>
+                <?php if ($fiscal_years_res): while($fy = $fiscal_years_res->fetch_assoc()): ?>
+                <li>
+                    <form action="../../actions/switch_fiscal_year.php" method="POST" class="m-0 p-0">
+                        <input type="hidden" name="fiscal_year_id" value="<?php echo $fy['id']; ?>">
+                        <button type="submit" class="dropdown-item py-2 <?php echo (isset($_SESSION['fiscal_year_id']) && $_SESSION['fiscal_year_id'] == $fy['id']) ? 'active bg-primary text-white' : ''; ?>">
+                            ปีงบประมาณ <?php echo htmlspecialchars($fy['year_name']); ?>
+                        </button>
+                    </form>
+                </li>
+                <?php endwhile; endif; ?>
+            </ul>
         </div>
         
         <!-- Notification -->

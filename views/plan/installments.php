@@ -40,34 +40,25 @@ $page_title = 'จัดการงบตามงวด';
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">
-                    <i class="bi bi-table text-primary me-2"></i> จัดการงบตามงวด (Installment Matrix)
-                </h4>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addPeriodModal">
-                        <i class="bi bi-plus-circle me-1"></i> เพิ่มงวดใหม่
-                    </button>
-                    <button class="btn btn-primary shadow-sm" onclick="document.getElementById('matrixForm').submit();">
-                        <i class="bi bi-save me-1"></i> บันทึกข้อมูล
-                    </button>
+                <div>
+                    <h4 class="mb-1 fw-bold text-dark">
+                        <i class="bi bi-table text-primary me-2"></i> แผนงบประมาณรายงวด (Installment Matrix)
+                    </h4>
+                    <p class="text-muted mb-0">รายงานแสดงการแจกแจงงบประมาณในแต่ละงวด (Read-only)</p>
                 </div>
             </div>
 
             <div class="card card-modern shadow-sm border-0">
                 <div class="card-body p-0">
-                    <form id="matrixForm" action="../../actions/plan/save_installments.php" method="POST">
-                        <div class="table-responsive">
-                            <table class="table table-bordered mb-0 table-matrix" id="matrixTable">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0 table-matrix" id="matrixTable">
                                 <thead>
                                     <tr>
                                         <th style="min-width: 300px; text-align: left;">รายการ / โครงการ</th>
                                         <?php foreach ($periods as $period): ?>
                                         <th>
-                                            <div class="d-flex justify-content-between align-items-center">
+                                            <div class="text-center">
                                                 <span><?php echo htmlspecialchars($period['name']); ?></span>
-                                                <a href="../../actions/plan/delete_period.php?id=<?php echo $period['id']; ?>" class="text-white opacity-50 ms-2" title="ลบงวดนี้" onclick="return confirm('ยืนยันการลบงวดนี้? ข้อมูลเงินในงวดนี้จะหายไปทั้งหมด');">
-                                                    <i class="bi bi-x-circle-fill"></i>
-                                                </a>
                                             </div>
                                         </th>
                                         <?php endforeach; ?>
@@ -95,9 +86,9 @@ $page_title = 'จัดการงบตามงวด';
                                                     <?php echo htmlspecialchars($catData['category_name']); ?>
                                                 </td>
                                                 <?php foreach ($periods as $period): ?>
-                                                    <td class="text-end category-total-<?php echo $period['id']; ?>">0.00</td>
+                                                    <td class="text-end"></td>
                                                 <?php endforeach; ?>
-                                                <td class="text-end category-total-all">0.00</td>
+                                                <td class="text-end"></td>
                                             </tr>
                                             <?php foreach ($catData['projects'] as $projId => $projData): 
                                                 $rowTotal = 0;
@@ -107,14 +98,11 @@ $page_title = 'จัดการงบตามงวด';
                                                     <?php echo htmlspecialchars($projData['project_name']); ?>
                                                 </td>
                                                 <?php foreach ($periods as $period): 
-                                                    $amt = $projData['installments'][$period['id']] ?? 0;
+                                                    $amt = $projData['installments'][$period['id']]['amount'] ?? 0;
                                                     $rowTotal += $amt;
                                                 ?>
-                                                <td>
-                                                    <input type="text" class="amount-input format-number" 
-                                                           name="installments[<?php echo $projId; ?>][<?php echo $period['id']; ?>]" 
-                                                           value="<?php echo number_format($amt, 2); ?>"
-                                                           data-period="<?php echo $period['id']; ?>">
+                                                <td class="text-end">
+                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 2); ?></span>
                                                 </td>
                                                 <?php endforeach; ?>
                                                 <td class="total-cell row-total">
@@ -136,165 +124,49 @@ $page_title = 'จัดการงบตามงวด';
                                 </tfoot>
                             </table>
                         </div>
-                    </form>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Add Period -->
-    <div class="modal fade" id="addPeriodModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">เพิ่มงวดใหม่</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <form action="../../actions/plan/add_period.php" method="POST">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">ชื่องวด (เช่น งวดที่ 5)</label>
-                            <input type="text" name="name" class="form-control" required>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
-                        <button type="submit" class="btn btn-primary">เพิ่มงวด</button>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
 
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script>
-        function formatNumber(num) {
-            return num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        }
-        
-        function parseNumber(str) {
-            let val = parseFloat(str.toString().replace(/,/g, ''));
-            return isNaN(val) ? 0 : val;
-        }
-
-        document.querySelectorAll('.format-number').forEach(input => {
-            input.addEventListener('input', function(e) {
-                let val = this.value.replace(/[^0-9.]/g, '');
-                let parts = val.split('.');
-                if(parts.length > 2) {
-                    parts.pop();
-                    val = parts.join('.');
-                }
-                this.value = val;
-                calculateTotals();
-            });
-
-            input.addEventListener('blur', function(e) {
-                let val = parseNumber(this.value);
-                this.value = formatNumber(val);
-                calculateTotals();
-            });
+        document.addEventListener('DOMContentLoaded', function() {
+            calculateTotals();
         });
 
         function calculateTotals() {
             let grandTotalAll = 0;
-            let colTotals = {};
-            let categoryTotals = {}; // category_id -> { period_id -> amount, all -> amount }
-            
-            // Initialize category totals
-            document.querySelectorAll('.category-row').forEach(row => {
-                const catId = row.getAttribute('data-category-id');
-                categoryTotals[catId] = { all: 0 };
+            const categoryTotals = {};
+            const periodTotals = {};
+
+            document.querySelectorAll('.amount-val').forEach(span => {
+                const tr = span.closest('tr.project-row');
+                const catId = tr.dataset.categoryId;
+                const periodId = span.dataset.period;
+                const val = parseFloat(span.innerText.replace(/,/g, '')) || 0;
+
+                if (!categoryTotals[catId]) categoryTotals[catId] = {};
+                if (!categoryTotals[catId][periodId]) categoryTotals[catId][periodId] = 0;
+                categoryTotals[catId][periodId] += val;
+
+                if (!periodTotals[periodId]) periodTotals[periodId] = 0;
+                periodTotals[periodId] += val;
+                
+                grandTotalAll += val;
+            });
+
+            // Remove category totals (no longer displayed as per user request)
+
+            // Update grand totals
+            Object.keys(periodTotals).forEach(periodId => {
+                const cell = document.getElementById('col-total-' + periodId);
+                if (cell) cell.innerText = periodTotals[periodId].toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             });
             
-            // Calculate Row Totals and collect column sums
-            document.querySelectorAll('.project-row').forEach(row => {
-                let rowTotal = 0;
-                let catId = row.getAttribute('data-category-id');
-                
-                row.querySelectorAll('.amount-input').forEach(input => {
-                    let val = parseNumber(input.value);
-                    let periodId = input.getAttribute('data-period');
-                    
-                    rowTotal += val;
-                    colTotals[periodId] = (colTotals[periodId] || 0) + val;
-                    
-                    if (!categoryTotals[catId][periodId]) categoryTotals[catId][periodId] = 0;
-                    categoryTotals[catId][periodId] += val;
-                });
-                
-                row.querySelector('.row-total').textContent = formatNumber(rowTotal);
-                categoryTotals[catId].all += rowTotal;
-                grandTotalAll += rowTotal;
-            });
-            
-            // Update Category Row Totals
-            document.querySelectorAll('.category-row').forEach(row => {
-                let catId = row.getAttribute('data-category-id');
-                let catData = categoryTotals[catId];
-                
-                for (let periodId in catData) {
-                    if (periodId === 'all') continue;
-                    let cell = row.querySelector('.category-total-' + periodId);
-                    if (cell) cell.textContent = formatNumber(catData[periodId] || 0);
-                }
-                
-                let allCell = row.querySelector('.category-total-all');
-                if (allCell) allCell.textContent = formatNumber(catData.all);
-            });
-            
-            // Update Column Totals
-            for (let periodId in colTotals) {
-                let cell = document.getElementById('col-total-' + periodId);
-                if(cell) cell.textContent = formatNumber(colTotals[periodId]);
-            }
-            
-            // Update Grand Total
-            let gtCell = document.getElementById('grand-total');
-            if(gtCell) gtCell.textContent = formatNumber(grandTotalAll);
+            const grandCell = document.getElementById('grand-total');
+            if (grandCell) grandCell.innerText = grandTotalAll.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
         }
-
-        // Autosave Functionality
-        let autosaveTimeout;
-        const ToastAlert = Swal.mixin({
-            toast: true,
-            position: 'bottom-end',
-            showConfirmButton: false,
-            timer: 2000,
-            timerProgressBar: true,
-        });
-
-        function triggerAutosave() {
-            clearTimeout(autosaveTimeout);
-            autosaveTimeout = setTimeout(() => {
-                // Collect form data manually to avoid full page reload
-                const formData = new FormData(document.getElementById('matrixForm'));
-                
-                fetch('../../actions/plan/autosave_installments.php', {
-                    method: 'POST',
-                    body: formData
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        ToastAlert.fire({ icon: 'success', title: 'บันทึกข้อมูลอัตโนมัติแล้ว' });
-                    } else {
-                        ToastAlert.fire({ icon: 'error', title: 'ไม่สามารถบันทึกข้อมูลอัตโนมัติได้' });
-                    }
-                })
-                .catch(error => {
-                    console.error('Autosave Error:', error);
-                });
-            }, 1000); // 1 second debounce
-        }
-
-        // Attach autosave trigger to input blur events
-        document.querySelectorAll('.amount-input').forEach(input => {
-            input.addEventListener('blur', triggerAutosave);
-        });
-
-        // Run once on load
-        calculateTotals();
 
         // Toasts
         const Toast = Swal.mixin({
@@ -306,12 +178,12 @@ $page_title = 'จัดการงบตามงวด';
         });
 
         <?php if (isset($_SESSION['success'])): ?>
-            Toast.fire({ icon: 'success', title: '<?php echo $_SESSION['success']; ?>' });
+            Toast.fire({ icon: 'success', title: '<?php echo addslashes($_SESSION['success']); ?>' });
             <?php unset($_SESSION['success']); ?>
         <?php endif; ?>
 
         <?php if (isset($_SESSION['error'])): ?>
-            Toast.fire({ icon: 'error', title: '<?php echo $_SESSION['error']; ?>' });
+            Toast.fire({ icon: 'error', title: '<?php echo addslashes($_SESSION['error']); ?>' });
             <?php unset($_SESSION['error']); ?>
         <?php endif; ?>
     </script>

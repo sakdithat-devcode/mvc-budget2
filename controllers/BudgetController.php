@@ -20,12 +20,19 @@ class BudgetController {
      * ฟังก์ชัน: ดูรายการโครงการทั้งหมด
      */
     public function getAllProjects() {
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name, et.name as expenditure_type_name
                 FROM {$this->table} p 
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id 
                 LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
                 LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id
-                ORDER BY p.id DESC";
+                WHERE 1=1 ";
+        
+        if ($fiscal_year_id) {
+            $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
+        }
+        
+        $sql .= " ORDER BY p.id DESC";
         $result = $this->conn->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
@@ -34,7 +41,7 @@ class BudgetController {
      * ฟังก์ชัน: ดูรายการหมวดหมู่ทั้งหมด
      */
     public function getAllCategories() {
-        $sql = "SELECT * FROM budget_categories ORDER BY id";
+        $sql = "SELECT * FROM budget_categories ORDER BY sort_order ASC, id ASC";
         $result = $this->conn->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
@@ -55,10 +62,15 @@ class BudgetController {
      * ฟังก์ชัน: เพิ่มหมวดหมู่งบตายตัว (เป็นแค่หัวข้อ ไม่เก็บงบ)
      */
     public function addCategory(string $name, string $icon = 'bi-folder'): bool {
-        $sql = "INSERT INTO budget_categories (name, icon) VALUES (?, ?)";
+        // Find max sort_order
+        $max_res = $this->conn->query("SELECT MAX(sort_order) as max_order FROM budget_categories");
+        $max_row = $max_res->fetch_assoc();
+        $next_order = ($max_row['max_order'] ?? 0) + 1;
+        
+        $sql = "INSERT INTO budget_categories (name, icon, sort_order) VALUES (?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("ss", $name, $icon);
+        $stmt->bind_param("ssi", $name, $icon, $next_order);
         return $stmt->execute();
     }
     
@@ -101,12 +113,13 @@ class BudgetController {
     public function addProject(int $category_id, string $name, float $estimated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null): int|false {
         $status = 'active';
         $actual_amount = 0.0;
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         
-        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, actual_amount, status, funding_source_id, other_funding_source, expenditure_type_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, actual_amount, status, funding_source_id, other_funding_source, expenditure_type_id, fiscal_year_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isddisii", $category_id, $name, $estimated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $expenditure_type_id);
+        $stmt->bind_param("isddsisii", $category_id, $name, $estimated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $expenditure_type_id, $fiscal_year_id);
         
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
@@ -248,20 +261,55 @@ class BudgetController {
      * ฟังก์ชัน: ดู Dashboard ภาพรวม (สิทธิ์: Director)
      */
     public function getDashboardSummary() {
-        $sql = "SELECT 
-                    bc.id,
-                    bc.name as category_name,
-                    COUNT(p.id) as project_count,
-                    SUM(p.estimated_amount) as total_estimated,
-                    SUM(p.actual_amount) as total_actual,
-                    (SUM(p.estimated_amount) - SUM(p.actual_amount)) as remaining_budget
-                FROM budget_categories bc
-                LEFT JOIN {$this->table} p ON bc.id = p.category_id
-                GROUP BY bc.id, bc.name
-                ORDER BY bc.id";
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         
+        // Category Summary
+        $sql = "SELECT c.id, c.name, 
+                       SUM(p.estimated_amount) as total_estimated,
+                       SUM(p.actual_amount) as total_actual
+                FROM budget_categories c
+                LEFT JOIN {$this->table} p ON c.id = p.category_id ";
+                
+        if ($fiscal_year_id) {
+            $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
+        }
+        
+        $sql .= " GROUP BY c.id, c.name";
         $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        $summary = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+        
+        // Funding Source Summary
+        $sql_fs = "SELECT fs.name, 
+                          SUM(p.estimated_amount) as total_estimated,
+                          SUM(p.actual_amount) as total_actual
+                   FROM funding_sources fs
+                   LEFT JOIN {$this->table} p ON fs.id = p.funding_source_id ";
+                   
+        if ($fiscal_year_id) {
+            $sql_fs .= " AND p.fiscal_year_id = $fiscal_year_id ";
+        }
+        
+        $sql_fs .= " GROUP BY fs.id, fs.name";
+        $result_fs = $this->conn->query($sql_fs);
+        $funding_summary = $result_fs ? $result_fs->fetch_all(MYSQLI_ASSOC) : [];
+        
+        // Top 5 Projects
+        $sql_top = "SELECT p.name, p.actual_amount, p.estimated_amount, bc.name as category_name
+                    FROM {$this->table} p
+                    LEFT JOIN budget_categories bc ON p.category_id = bc.id
+                    WHERE 1=1 ";
+        if ($fiscal_year_id) {
+            $sql_top .= " AND p.fiscal_year_id = $fiscal_year_id ";
+        }
+        $sql_top .= " ORDER BY p.actual_amount DESC LIMIT 5";
+        $result_top = $this->conn->query($sql_top);
+        $top_projects = $result_top ? $result_top->fetch_all(MYSQLI_ASSOC) : [];
+        
+        return [
+            'categories' => $summary,
+            'funding_sources' => $funding_summary,
+            'top_projects' => $top_projects
+        ];
     }
     
     /**
@@ -325,14 +373,19 @@ class BudgetController {
      * ฟังก์ชัน: ดึงข้อมูลตาราง Matrix แจกแจงงวด
      */
     public function getInstallmentMatrix() {
-        // ดึงโครงการทั้งหมดและงวดที่เกี่ยวข้อง
-        $sql = "SELECT p.id as project_id, p.name as project_name, p.category_id, bc.name as category_name,
-                       pi.period_id, pi.amount
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+        
+        $sql = "SELECT p.id as project_id, p.name as project_name, p.category_id, bc.name as category_name, 
+                       pi.period_id, pi.amount, pi.actual_amount
                 FROM projects p
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id
                 LEFT JOIN project_installments pi ON p.id = pi.project_id
-                WHERE p.status = 'active'
-                ORDER BY bc.id, p.id";
+                WHERE p.status = 'active' ";
+        
+        if ($fiscal_year_id) {
+            $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
+        }
+        $sql .= " ORDER BY bc.sort_order ASC, bc.id ASC, p.id";
         
         $result = $this->conn->query($sql);
         $raw = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
@@ -356,7 +409,10 @@ class BudgetController {
             }
             
             if ($row['period_id']) {
-                $matrix[$catId]['projects'][$projId]['installments'][$row['period_id']] = $row['amount'];
+                $matrix[$catId]['projects'][$projId]['installments'][$row['period_id']] = [
+                    'amount' => $row['amount'],
+                    'actual_amount' => $row['actual_amount']
+                ];
             }
         }
         return $matrix;
@@ -389,6 +445,44 @@ class BudgetController {
             }
             
             AuditLog::logAction($this->conn, null, null, $user_id, "อัปเดตข้อมูลตารางงบประมาณแบบงวด (Matrix)");
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
+        }
+    }
+    
+    /**
+     * ฟังก์ชัน: บันทึกข้อมูลเฉพาะงวด (จากหน้า Manage Structure)
+     */
+    public function savePeriodInstallments(int $period_id, array $data, int $user_id): bool {
+        $this->conn->begin_transaction();
+        try {
+            $stmt = $this->conn->prepare("INSERT INTO project_installments (project_id, period_id, amount) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE amount = ?");
+            
+            foreach ($data as $projId => $amount) {
+                $amt = (float)str_replace(',', '', $amount);
+                if ($amt < 0) $amt = 0;
+                
+                $stmt->bind_param("iidd", $projId, $period_id, $amt, $amt);
+                $stmt->execute();
+                
+                // อัปเดตยอด estimated_amount ใน projects ด้วยผลรวมของทุกงวด
+                $upd = $this->conn->prepare("
+                    UPDATE projects p 
+                    SET estimated_amount = (
+                        SELECT COALESCE(SUM(amount), 0) 
+                        FROM project_installments 
+                        WHERE project_id = ?
+                    ) 
+                    WHERE id = ?
+                ");
+                $upd->bind_param("ii", $projId, $projId);
+                $upd->execute();
+            }
+            
+            AuditLog::logAction($this->conn, null, null, $user_id, "อัปเดตข้อมูลการจัดสรรงบประมาณ (งวดที่ {$period_id})");
             $this->conn->commit();
             return true;
         } catch (Exception $e) {

@@ -16,6 +16,12 @@ if (isset($_GET['id'])) {
         $_SESSION['error'] = "เกิดข้อผิดพลาดในการลบงวด";
     }
 }
-header("Location: ../../views/plan/installments.php");
+
+$source = $_GET['source'] ?? '';
+if ($source === 'manage_structure') {
+    header("Location: ../../views/plan/manage_structure.php");
+} else {
+    header("Location: ../../views/plan/installments.php");
+}
 exit();
 ?>

@@ -3,12 +3,22 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../controllers/BudgetController.php';
 Auth::requireRole('plan');
 
+$budgetCtrl = new BudgetController($conn);
+$periods = $budgetCtrl->getActivePeriods();
+
+$fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
 $sql = "SELECT t.*, p.name as project_name 
         FROM transactions t 
         LEFT JOIN projects p ON t.project_id = p.id
-        ORDER BY t.id DESC";
+        WHERE 1=1 ";
+        
+if ($fiscal_year_id) {
+    $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
+}
+$sql .= " ORDER BY t.id DESC";
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
@@ -22,6 +32,7 @@ $page_title = 'ติดตามสถานะเบิกจ่าย';
     <title>ติดตามสถานะ | งานแผน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -43,6 +54,7 @@ $page_title = 'ติดตามสถานะเบิกจ่าย';
                                     <th>จำนวนเงิน (จ่ายจริง)</th>
                                     <th>สถานะ</th>
                                     <th>อัปเดตล่าสุด</th>
+                                    <th class="text-center">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -73,6 +85,13 @@ $page_title = 'ติดตามสถานะเบิกจ่าย';
                                     <td class="text-muted small">
                                         <?php echo date('d/m/Y H:i', strtotime($t['updated_at'] ?? $t['created_at'])); ?>
                                     </td>
+                                    <td class="text-center">
+                                        <?php if ($t['status'] === 'pending_plan'): ?>
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="confirmCutBudget(<?php echo $t['id']; ?>, '<?php echo htmlspecialchars($t['project_name'], ENT_QUOTES); ?>', <?php echo $t['actual_amount'] ?? $t['amount']; ?>)">
+                                            <i class="bi bi-scissors me-1"></i> ตัดงบ
+                                        </button>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($transactions)): ?>
@@ -86,5 +105,24 @@ $page_title = 'ติดตามสถานะเบิกจ่าย';
         </div>
     </div>
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
+    <script>
+        function confirmCutBudget(id, projectName, amount) {
+            Swal.fire({
+                title: 'ยืนยันการตัดงบประมาณ?',
+                html: `คุณกำลังจะตัดงบจากยอดรวมของโครงการ<br><strong>${projectName}</strong><br><br>จำนวนเงิน: <strong class="text-success fs-4">฿${new Intl.NumberFormat('en-US', {minimumFractionDigits: 2}).format(amount)}</strong>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="bi bi-check-circle me-1"></i> ยืนยันตัดงบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = `../../actions/plan/cut_budget.php?id=${id}`;
+                }
+            });
+        }
+    </script>
 </body>
 </html>
