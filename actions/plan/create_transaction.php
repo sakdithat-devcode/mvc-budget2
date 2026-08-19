@@ -22,14 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$proj) {
         $_SESSION['error'] = 'ไม่พบข้อมูลโครงการ';
-        header("Location: ../../views/plan/index_plan.php");
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+        header("Location: " . $redirect);
         exit;
     }
 
     $remaining = $proj['estimated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
         $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบประมาณที่เหลืออยู่ (' . number_format($remaining, 2) . ' บาท)';
-        header("Location: ../../views/plan/index_plan.php");
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+        header("Location: " . $redirect);
         exit;
     }
 
@@ -42,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-header("Location: ../../views/plan/index_plan.php");
+$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+header("Location: " . $redirect);
 exit;
 ?>

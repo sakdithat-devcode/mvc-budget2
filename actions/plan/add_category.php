@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-header("Location: ../../views/plan/categories.php");
+$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/categories.php';
+header("Location: " . $redirect);
 exit();
 ?>

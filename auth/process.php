@@ -28,14 +28,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         
         // กำหนดเส้นทางตาม Role
         $redirect_map = [
-            'director' => 'director',
-            'plan' => 'plan',
-            'supply' => 'supply',
-            'finance' => 'finance'
+            'director' => '../views/director/index_director.php',
+            'plan' => '../views/plan/manage_structure.php',
+            'supply' => '../views/supply/index_supply.php',
+            'finance' => '../views/finance/index_finance.php'
         ];
         
-        $target_role = $redirect_map[$role] ?? 'plan';
-        header("Location: ../views/{$target_role}/index_{$target_role}.php");
+        $target_url = $redirect_map[$role] ?? '../views/plan/manage_structure.php';
+        header("Location: {$target_url}");
         exit();
     } else {
         // ล็อกอินล้มเหลว: เปลี่ยนกลับไปหน้า Login พร้อมข้อความข้อผิดพลาด

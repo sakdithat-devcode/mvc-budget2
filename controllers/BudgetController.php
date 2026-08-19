@@ -20,8 +20,11 @@ class BudgetController {
      * ฟังก์ชัน: ดูรายการโครงการทั้งหมด
      */
     public function getAllProjects() {
-        $sql = "SELECT p.*, bc.name as category_name FROM {$this->table} p 
+        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name, et.name as expenditure_type_name
+                FROM {$this->table} p 
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id 
+                LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
+                LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id
                 ORDER BY p.id DESC";
         $result = $this->conn->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
@@ -32,6 +35,18 @@ class BudgetController {
      */
     public function getAllCategories() {
         $sql = "SELECT * FROM budget_categories ORDER BY id";
+        $result = $this->conn->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function getFundingSources() {
+        $sql = "SELECT * FROM funding_sources ORDER BY id";
+        $result = $this->conn->query($sql);
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function getExpenditureTypes() {
+        $sql = "SELECT * FROM expenditure_types ORDER BY id";
         $result = $this->conn->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
@@ -83,15 +98,15 @@ class BudgetController {
     /**
      * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
      */
-    public function addProject(int $category_id, string $name, float $estimated_amount, int $created_by): int|false {
+    public function addProject(int $category_id, string $name, float $estimated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null): int|false {
         $status = 'active';
         $actual_amount = 0.0;
         
-        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, actual_amount, status) 
-                VALUES (?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, actual_amount, status, funding_source_id, other_funding_source, expenditure_type_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isdds", $category_id, $name, $estimated_amount, $actual_amount, $status);
+        $stmt->bind_param("isddisii", $category_id, $name, $estimated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $expenditure_type_id);
         
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
@@ -137,6 +152,52 @@ class BudgetController {
                 $updated_by,
                 "ปรับปรุงยอดงบประมาณจริงของโครงการ ID: {$project_id}"
             );
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * ฟังก์ชัน: แก้ไขโครงการ (สิทธิ์: Plan)
+     */
+    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null): bool {
+        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, funding_source_id = ?, other_funding_source = ?, expenditure_type_id = ? WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("isdisii", $category_id, $name, $estimated_amount, $funding_source_id, $other_funding_source, $expenditure_type_id, $project_id);
+        
+        if ($stmt->execute()) {
+            AuditLog::logAction($this->conn, null, $project_id, $updated_by, "แก้ไขข้อมูลโครงการ: {$name}");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * ฟังก์ชัน: ลบโครงการ (ลบได้เฉพาะโครงการที่ยังไม่มีการเบิกจ่ายจริง)
+     */
+    public function deleteProject(int $project_id, int $deleted_by): bool {
+        // ตรวจสอบว่ามีการใช้จ่ายไปแล้วหรือไม่
+        $check_sql = "SELECT actual_amount FROM {$this->table} WHERE id = ?";
+        $check_stmt = $this->conn->prepare($check_sql);
+        $check_stmt->bind_param("i", $project_id);
+        $check_stmt->execute();
+        $res = $check_stmt->get_result()->fetch_assoc();
+
+        if (!$res || $res['actual_amount'] > 0) {
+            return false; // ห้ามลบถ้ามีการเบิกจ่ายแล้ว
+        }
+
+        // ลบจาก project_installments ก่อน
+        $this->conn->query("DELETE FROM project_installments WHERE project_id = $project_id");
+
+        $sql = "DELETE FROM {$this->table} WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("i", $project_id);
+        
+        if ($stmt->execute()) {
+            AuditLog::logAction($this->conn, null, null, $deleted_by, "ลบโครงการ ID: {$project_id}");
             return true;
         }
         return false;
@@ -207,8 +268,11 @@ class BudgetController {
      * ฟังก์ชัน: ดูรายละเอียดโครงการ (Drill-down)
      */
     public function getProjectDetail($project_id) {
-        $sql = "SELECT p.*, bc.name as category_name FROM {$this->table} p 
+        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name, et.name as expenditure_type_name
+                FROM {$this->table} p 
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id 
+                LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
+                LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id
                 WHERE p.id = ?";
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("i", $project_id);

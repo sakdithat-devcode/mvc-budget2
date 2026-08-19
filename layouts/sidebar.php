@@ -53,31 +53,20 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                 </div>
             
             <?php elseif ($role == 'plan'): ?>
-                <div class="menu-item">
-                    <a href="../../views/plan/index_plan.php" class="nav-link">
-                        <i class="bi bi-grid-1x2"></i>
-                        <span>Dashboard</span>
-                    </a>
-                </div>
                 <div class="menu-section-title px-4 mt-4">จัดการโครงการ</div>
                 <div class="menu-item">
-                    <a href="../../views/plan/categories.php" class="nav-link">
-                        <i class="bi bi-tags"></i>
-                        <span>หมวดหมู่งบตายตัว</span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/plan/add_project.php" class="nav-link">
+                    <a href="../../views/plan/manage_structure.php" class="nav-link">
                         <i class="bi bi-folder-plus"></i>
-                        <span>เพิ่มโครงการใหม่</span>
+                        <span>จัดการโครงการและหมวดหมู่</span>
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/plan/adjust_budget.php" class="nav-link">
-                        <i class="bi bi-sliders"></i>
-                        <span>ปรับปรุงงบประมาณ</span>
+                    <a href="../../views/plan/installments.php" class="nav-link">
+                        <i class="bi bi-calendar-check"></i>
+                        <span>แผนงบประมาณรายงวด</span>
                     </a>
                 </div>
+
                 <div class="menu-item">
                     <a href="../../views/plan/cut_budget.php" class="nav-link">
                         <i class="bi bi-scissors"></i>
