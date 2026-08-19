@@ -7,8 +7,22 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('plan');
 
+$page_title = 'ตัดงบประมาณ';
+
 $transactionCtrl = new TransactionController($conn);
 $transactions = $transactionCtrl->getAllTransactions('plan');
+
+$message = '';
+$messageType = 'info';
+if (isset($_SESSION['success'])) {
+    $message = $_SESSION['success'];
+    $messageType = 'success';
+    unset($_SESSION['success']);
+} elseif (isset($_SESSION['error'])) {
+    $message = $_SESSION['error'];
+    $messageType = 'error';
+    unset($_SESSION['error']);
+}
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -25,74 +39,117 @@ $transactions = $transactionCtrl->getAllTransactions('plan');
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);"><i class="bi bi-scissors text-danger me-2"></i> ตัดงบประมาณ</h4>
-            </div>
-            
-            <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center">
-                <i class="bi bi-exclamation-triangle-fill fs-4 me-3 text-warning"></i>
                 <div>
-                    <strong>ข้อควรระวัง:</strong> การตัดงบจะคืนเงินที่เหลือจากการใช้จ่ายจริงเข้าสู่กองกลางทันที
+                    <h4 class="mb-1 fw-bold text-dark">
+                        <i class="bi bi-scissors icon-gradient-danger me-2"></i> ตัดงบประมาณ
+                    </h4>
+                    <p class="text-muted mb-0">เคลียร์ยอดเงินคงเหลือจากโครงการที่เสร็จสิ้นกลับเข้าสู่ระบบ</p>
                 </div>
             </div>
             
-            <div class="card card-modern">
-                <div class="card-body p-4">
-                    <h5 class="fw-semibold mb-4" style="color: var(--text-dark);">รายการที่รอการตัดงบ</h5>
-                    
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead style="background-color: #fff5f5;">
-                                <tr>
-                                    <th class="text-danger fw-semibold">รายการ ID</th>
-                                    <th class="text-danger fw-semibold">โครงการ</th>
-                                    <th class="text-danger fw-semibold">ประเภท</th>
-                                    <th class="text-danger fw-semibold text-end">ใช้จ่ายแล้ว (จริง)</th>
-                                    <th class="text-danger fw-semibold text-center">สถานะ</th>
-                                    <th class="text-danger fw-semibold text-end">การกระทำ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($transactions as $t): ?>
-                                <tr>
-                                    <td><span class="text-muted">#<?php echo htmlspecialchars($t['id']); ?></span></td>
-                                    <td class="fw-medium text-dark"><?php echo htmlspecialchars($t['project_name']); ?></td>
-                                    <td>
-                                        <span class="badge bg-light text-dark border">
-                                            <?php echo htmlspecialchars($t['transaction_type'] === 'purchase' ? 'จัดซื้อจัดจ้าง' : 'เงินยืม'); ?>
-                                        </span>
-                                    </td>
-                                    <td class="text-end text-danger fw-bold">
-                                        ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3">
-                                            <?php echo htmlspecialchars($t['status']); ?>
-                                        </span>
-                                    </td>
-                                    <td class="text-end">
-                                        <a href="../../actions/plan/cut_budget.php?id=<?php echo $t['id']; ?>" 
-                                           class="btn btn-sm btn-outline-danger" onclick="return confirm('ยืนยันการตัดงบรายการนี้และส่งเรื่องให้การเงินใช่หรือไม่?')">
-                                            <i class="bi bi-scissors"></i> ตัดงบ
-                                        </a>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
-                                <?php if (empty($transactions)): ?>
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-5">
-                                        <i class="bi bi-check2-circle fs-1 d-block text-success mb-2"></i>
-                                        ไม่มีรายการที่ต้องตัดงบในขณะนี้
-                                    </td>
-                                </tr>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
+            <div class="alert bg-danger-subtle border-danger border-start border-4 shadow-sm mb-4" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-4 text-danger me-3"></i>
+                    <div>
+                        <h6 class="fw-bold text-danger mb-1">ข้อควรระวังในการตัดงบ</h6>
+                        <span class="text-danger-emphasis small">การกระทำนี้จะเปลี่ยนสถานะโครงการเป็นระงับ/เสร็จสิ้น และเงินที่เหลือจากการใช้จ่ายจริงทั้งหมดจะถูกดึงกลับเข้าสู่กองกลางทันที (ไม่สามารถเรียกคืนได้)</span>
                     </div>
+                </div>
+            </div>
+            
+            <div class="card card-enterprise overflow-hidden border-0">
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold text-dark mb-0">รายการเบิกจ่าย/โครงการ ที่สามารถตัดงบได้</h5>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-enterprise mb-0">
+                        <thead style="background-color: #fef2f2;">
+                            <tr>
+                                <th class="text-danger fw-semibold ps-4">รายการ ID</th>
+                                <th class="text-danger fw-semibold">โครงการอ้างอิง</th>
+                                <th class="text-danger fw-semibold">ประเภท</th>
+                                <th class="text-danger fw-semibold text-end">ใช้จ่ายจริง</th>
+                                <th class="text-danger fw-semibold text-center">สถานะ</th>
+                                <th class="text-danger fw-semibold text-end pe-4">การกระทำ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($transactions as $t): ?>
+                            <tr>
+                                <td class="ps-4"><span class="badge bg-light text-muted border px-2 py-1">#<?php echo htmlspecialchars($t['id']); ?></span></td>
+                                <td class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></td>
+                                <td>
+                                    <span class="badge badge-finance info">
+                                        <?php echo htmlspecialchars($t['transaction_type'] === 'purchase' ? 'จัดซื้อจัดจ้าง' : 'เงินยืม'); ?>
+                                    </span>
+                                </td>
+                                <td class="text-end text-danger fw-bold">
+                                    ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-finance warning">
+                                        <?php echo htmlspecialchars($t['status']); ?>
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-outline-danger px-3 rounded-pill" style="font-size: 0.85rem;" onclick="confirmCut(<?php echo $t['id']; ?>)">
+                                        <i class="bi bi-scissors me-1"></i> ยืนยันตัดงบ
+                                    </button>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($transactions)): ?>
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
+                                    <h6 class="fw-bold text-dark">ยอดเยี่ยม!</h6>
+                                    <span class="small">ไม่มีรายการที่รอดำเนินการตัดงบในขณะนี้</span>
+                                </td>
+                            </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmCut(id) {
+            Swal.fire({
+                title: 'ยืนยันการตัดงบ?',
+                html: 'เงินที่เหลือจะถูกดึงกลับเข้ากองกลาง และโครงการจะสิ้นสุดลง',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'ใช่, ดำเนินการตัดงบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = `../../actions/plan/cut_budget.php?id=${id}`;
+                }
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            <?php if ($message): ?>
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+            });
+            Toast.fire({
+                icon: '<?php echo $messageType; ?>',
+                title: '<?php echo addslashes($message); ?>'
+            });
+            <?php endif; ?>
+        });
+    </script>
 </body>
 </html>

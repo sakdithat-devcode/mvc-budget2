@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('supply');
+$page_title = 'หน้าหลักงานพัสดุ';
 
 $transactionCtrl = new TransactionController($conn);
 $transactions = [];

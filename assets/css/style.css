@@ -202,3 +202,135 @@ body.d-flex .flex-grow-1 {
 .table td {
     vertical-align: middle;
 }
+
+/* =========================================
+   Enterprise Finance UI Additions
+   ========================================= */
+
+/* Premium Cards */
+.card-enterprise {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-enterprise:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05), 0 3px 6px rgba(0, 0, 0, 0.03);
+}
+
+/* Financial Badges & Indicators */
+.badge-finance {
+    font-size: 0.75rem;
+    padding: 0.35em 0.8em;
+    font-weight: 600;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+}
+.badge-finance.success {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+.badge-finance.danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+.badge-finance.warning {
+    background-color: #fef9c3;
+    color: #854d0e;
+    border: 1px solid #fef08a;
+}
+.badge-finance.info {
+    background-color: #e0f2fe;
+    color: #075985;
+    border: 1px solid #bae6fd;
+}
+
+/* Enterprise Data Table */
+.table-enterprise {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+}
+.table-enterprise th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 1rem;
+    border-bottom: 2px solid #e2e8f0;
+    border-top: none;
+    font-weight: 600;
+}
+.table-enterprise th:first-child {
+    border-top-left-radius: 12px;
+}
+.table-enterprise th:last-child {
+    border-top-right-radius: 12px;
+}
+.table-enterprise td {
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 0.95rem;
+}
+.table-enterprise tbody tr {
+    transition: background-color 0.15s ease;
+}
+.table-enterprise tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Gradient Icons */
+.icon-gradient-primary {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.icon-gradient-success {
+    background: linear-gradient(135deg, #10b981, #059669);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.icon-gradient-danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Progress Bars */
+.progress-finance {
+    height: 8px;
+    border-radius: 4px;
+    background-color: #e2e8f0;
+    overflow: hidden;
+}
+.progress-finance .progress-bar {
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Form Upgrades */
+.form-control-enterprise {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+}
+.form-control-enterprise:focus {
+    background-color: #ffffff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+.form-label-enterprise {
+    font-weight: 600;
+    color: #475569;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}

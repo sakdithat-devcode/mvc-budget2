@@ -84,6 +84,12 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                         <span>ตัดงบประมาณ</span>
                     </a>
                 </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/tracking.php" class="nav-link">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>ติดตามสถานะเบิกจ่าย</span>
+                    </a>
+                </div>
             
             <?php elseif ($role == 'supply'): ?>
                 <div class="menu-item">
@@ -160,12 +166,12 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
         <div class="mt-auto pt-3 px-4" style="border-top: 1px solid rgba(255,255,255,0.05);">
             <div class="d-flex align-items-center justify-content-between mb-3 text-white">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="avatar-circle shadow-sm" style="background-color: var(--brand-primary); width: 40px; height: 40px;">
+                    <div class="avatar-circle shadow-sm text-white d-flex align-items-center justify-content-center fw-bold" style="background-color: var(--brand-primary); width: 40px; height: 40px; border-radius: 50%;">
                         <?php echo htmlspecialchars($user_initial); ?>
                     </div>
                     <div>
-                        <p class="mb-0 fw-semibold" style="font-size: 0.9rem;"><?php echo htmlspecialchars($username); ?></p>
-                        <p class="mb-0 text-muted" style="font-size: 0.75rem;">
+                        <p class="mb-0 fw-semibold text-white" style="font-size: 0.9rem;"><?php echo htmlspecialchars($username); ?></p>
+                        <p class="mb-0 text-white-50" style="font-size: 0.75rem;">
                             <?php 
                             $role_text = [
                                 'director' => 'ผู้บริหาร',
@@ -179,7 +185,7 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                         </p>
                     </div>
                 </div>
-                <a href="../../auth/logout.php" class="text-muted text-decoration-none" title="ออกจากระบบ">
+                <a href="../../auth/logout.php" class="text-white-50 text-decoration-none hover-text-white" title="ออกจากระบบ">
                     <i class="bi bi-box-arrow-right fs-5"></i>
                 </a>
             </div>

@@ -8,12 +8,13 @@ Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim($_POST['name'] ?? '');
+    $icon = trim($_POST['icon'] ?? 'bi-folder');
     
     if (empty($name)) {
         $_SESSION['error'] = "กรุณากรอกชื่อหมวดหมู่";
     } else {
         $budgetCtrl = new BudgetController($conn);
-        if ($budgetCtrl->addCategory($name)) {
+        if ($budgetCtrl->addCategory($name, $icon)) {
             $_SESSION['success'] = "เพิ่มหมวดหมู่เรียบร้อยแล้ว";
         } else {
             $_SESSION['error'] = "เกิดข้อผิดพลาดในการเพิ่มหมวดหมู่";

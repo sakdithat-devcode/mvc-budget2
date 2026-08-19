@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('finance');
+$page_title = 'โอนเงินและจ่ายเงิน';
 
 $transactionCtrl = new TransactionController($conn);
 $transactions = [];

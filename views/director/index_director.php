@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('director');
+$page_title = 'ภาพรวมผู้บริหาร';
 
 $budgetCtrl = new BudgetController($conn);
 $summary = [];

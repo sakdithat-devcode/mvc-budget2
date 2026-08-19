@@ -34,6 +34,6 @@ if (!empty($_GET['id'])) {
     $_SESSION['error'] = 'ไม่พบรหัสรายการ';
 }
 
-header('Location: ../../views/plan/index_plan.php');
+header('Location: ../../views/plan/cut_budget.php');
 exit();
 ?>

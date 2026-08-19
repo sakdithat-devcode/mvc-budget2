@@ -11,6 +11,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header("Location: ../../auth/login.php");
     exit();
 }
+$page_title = 'ผู้ดูแลระบบ';
 
 $message = '';
 if (isset($_SESSION['success'])) {

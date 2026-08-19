@@ -39,7 +39,13 @@ $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
                     <div class="card bg-success text-white">
                         <div class="card-body">
                             <h6>โอนแล้ว</h6>
-                            <h3>24</h3>
+                            <h3>
+                                <?php
+                                $sql_completed = "SELECT COUNT(*) as count FROM transactions WHERE status = 'completed'";
+                                $result_completed = $conn->query($sql_completed);
+                                $completed_count = $result_completed ? $result_completed->fetch_assoc()['count'] : 0;
+                                echo $completed_count;
+                                ?>
                         </div>
                     </div>
                 </div>

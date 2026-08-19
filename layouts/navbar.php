@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 $username = isset($_SESSION['username']) ? htmlspecialchars($_SESSION['username']) : 'Unknown';
 $user_initial = mb_substr($username, 0, 1, 'UTF-8');
+$page_title = $page_title ?? 'หน้าหลัก';
 ?>
 <nav class="navbar navbar-expand bg-white px-4 py-2">
   <div class="container-fluid p-0">
@@ -13,7 +14,7 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
         </button>
         <!-- Breadcrumbs Placeholder -->
         <div class="breadcrumb-text d-none d-sm-block">
-            ระบบจัดการงบประมาณ <span class="mx-2 text-muted">></span> <span class="active">หน้าหลัก</span>
+            <a href="../../views/<?php echo $_SESSION['role'] ?? 'plan'; ?>/index_<?php echo $_SESSION['role'] ?? 'plan'; ?>.php" class="text-decoration-none text-dark">ระบบจัดการงบประมาณ</a> <span class="mx-2 text-muted">></span> <span class="active"><?php echo htmlspecialchars($page_title); ?></span>
         </div>
     </div>
     

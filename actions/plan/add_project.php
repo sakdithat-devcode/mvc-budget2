@@ -11,26 +11,21 @@ Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $category_id = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
-    $project_name = !empty($_POST['project_name']) ? trim($_POST['project_name']) : null;
+    $name = !empty($_POST['name']) ? trim($_POST['name']) : null;
     $amount = !empty($_POST['amount']) ? (float)$_POST['amount'] : null;
-    $user_id = $_SESSION['user_id'] ?? null;
-    
-    // ตรวจสอบข้อมูล
-    if (!$category_id || !$project_name || !$amount || $amount <= 0) {
-        $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และจำนวนเงินต้องมากกว่า 0';
-        header('Location: ../../views/plan/index_plan.php');
-        exit();
-    }
     
     try {
-        // สร้างโครงการ
-        $budgetCtrl = new BudgetController($conn);
-        $result = $budgetCtrl->addProject($category_id, $project_name, $amount, $user_id);
-        
-        if ($result) {
-            $_SESSION['success'] = 'เพิ่มโครงการสำเร็จ';
+        if (empty($name) || empty($category_id) || $amount <= 0) {
+            $_SESSION['error'] = "กรุณากรอกข้อมูลให้ครบถ้วนและจำนวนเงินต้องมากกว่า 0";
         } else {
-            $_SESSION['error'] = 'เกิดข้อผิดพลาดในการเพิ่มโครงการ';
+            $budgetCtrl = new BudgetController($conn);
+            $project_id = $budgetCtrl->addProject($category_id, $name, $amount, $_SESSION['user_id'] ?? 0);
+            
+            if ($project_id) {
+                $_SESSION['success'] = "เพิ่มโครงการเรียบร้อยแล้ว";
+            } else {
+                $_SESSION['error'] = "เกิดข้อผิดพลาดในการเพิ่มโครงการ";
+            }
         }
     } catch (Exception $e) {
         $_SESSION['error'] = 'เกิดข้อผิดพลาด: ' . $e->getMessage();

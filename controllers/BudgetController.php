@@ -37,13 +37,13 @@ class BudgetController {
     }
 
     /**
-     * ฟังก์ชัน: เพิ่มหมวดหมู่งบตายตัว
+     * ฟังก์ชัน: เพิ่มหมวดหมู่งบตายตัว (เป็นแค่หัวข้อ ไม่เก็บงบ)
      */
-    public function addCategory(string $name): bool {
-        $sql = "INSERT INTO budget_categories (name) VALUES (?)";
+    public function addCategory(string $name, string $icon = 'bi-folder'): bool {
+        $sql = "INSERT INTO budget_categories (name, icon) VALUES (?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("s", $name);
+        $stmt->bind_param("ss", $name, $icon);
         return $stmt->execute();
     }
     
@@ -96,6 +96,16 @@ class BudgetController {
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
             
+            // Seed the initial amount to the first active period
+            $pRes = $this->conn->query("SELECT id FROM budget_periods WHERE status = 'active' ORDER BY order_num ASC LIMIT 1");
+            if ($pRes && $pRow = $pRes->fetch_assoc()) {
+                $periodId = $pRow['id'];
+                $seedSql = "INSERT INTO project_installments (project_id, period_id, amount) VALUES (?, ?, ?)";
+                $seedStmt = $this->conn->prepare($seedSql);
+                $seedStmt->bind_param("iid", $project_id, $periodId, $estimated_amount);
+                $seedStmt->execute();
+            }
+
             // บันทึก Audit Log
             AuditLog::logAction(
                 $this->conn,
@@ -204,6 +214,123 @@ class BudgetController {
         $stmt->bind_param("i", $project_id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
+    }
+    /**
+     * ฟังก์ชัน: จัดการงวด (Periods)
+     */
+    public function getActivePeriods() {
+        $sql = "SELECT * FROM budget_periods WHERE status = 'active' ORDER BY order_num, id";
+        $result = $this->conn->query($sql);
+        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    public function addPeriod(string $name): bool {
+        // หา order_num สูงสุด
+        $res = $this->conn->query("SELECT MAX(order_num) as max_order FROM budget_periods");
+        $row = $res->fetch_assoc();
+        $order = ($row['max_order'] ?? 0) + 1;
+        
+        $sql = "INSERT INTO budget_periods (name, order_num) VALUES (?, ?)";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("si", $name, $order);
+        return $stmt->execute();
+    }
+
+    public function deletePeriod(int $id): bool {
+        // ลบงวด (จะลบข้อมูลใน project_installments ด้วยเพราะมี ON DELETE CASCADE)
+        $sql = "DELETE FROM budget_periods WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("i", $id);
+        $result = $stmt->execute();
+        
+        if ($result) {
+            // อัปเดตยอดรวมให้ทุกโครงการใหม่
+            $this->conn->query("
+                UPDATE projects p 
+                SET estimated_amount = (
+                    SELECT COALESCE(SUM(amount), 0) 
+                    FROM project_installments 
+                    WHERE project_id = p.id
+                )
+            ");
+        }
+        return $result;
+    }
+
+    /**
+     * ฟังก์ชัน: ดึงข้อมูลตาราง Matrix แจกแจงงวด
+     */
+    public function getInstallmentMatrix() {
+        // ดึงโครงการทั้งหมดและงวดที่เกี่ยวข้อง
+        $sql = "SELECT p.id as project_id, p.name as project_name, p.category_id, bc.name as category_name,
+                       pi.period_id, pi.amount
+                FROM projects p
+                LEFT JOIN budget_categories bc ON p.category_id = bc.id
+                LEFT JOIN project_installments pi ON p.id = pi.project_id
+                WHERE p.status = 'active'
+                ORDER BY bc.id, p.id";
+        
+        $result = $this->conn->query($sql);
+        $raw = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+        
+        $matrix = [];
+        foreach ($raw as $row) {
+            $catId = $row['category_id'];
+            $projId = $row['project_id'];
+            
+            if (!isset($matrix[$catId])) {
+                $matrix[$catId] = [
+                    'category_name' => $row['category_name'],
+                    'projects' => []
+                ];
+            }
+            if (!isset($matrix[$catId]['projects'][$projId])) {
+                $matrix[$catId]['projects'][$projId] = [
+                    'project_name' => $row['project_name'],
+                    'installments' => []
+                ];
+            }
+            
+            if ($row['period_id']) {
+                $matrix[$catId]['projects'][$projId]['installments'][$row['period_id']] = $row['amount'];
+            }
+        }
+        return $matrix;
+    }
+
+    /**
+     * ฟังก์ชัน: บันทึกตาราง Matrix แจกแจงงวด และอัปเดตยอดรวมใน projects
+     */
+    public function saveInstallmentMatrix(array $data, int $user_id): bool {
+        $this->conn->begin_transaction();
+        try {
+            $stmt = $this->conn->prepare("INSERT INTO project_installments (project_id, period_id, amount) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE amount = ?");
+            
+            foreach ($data as $projId => $periods) {
+                $total_estimated = 0;
+                foreach ($periods as $periodId => $amount) {
+                    $amt = (float)str_replace(',', '', $amount);
+                    if ($amt < 0) $amt = 0;
+                    
+                    $stmt->bind_param("iidd", $projId, $periodId, $amt, $amt);
+                    $stmt->execute();
+                    
+                    $total_estimated += $amt;
+                }
+                
+                // อัปเดตยอด estimated_amount ใน projects ด้วยผลรวมของทุกงวด
+                $upd = $this->conn->prepare("UPDATE projects SET estimated_amount = ? WHERE id = ?");
+                $upd->bind_param("di", $total_estimated, $projId);
+                $upd->execute();
+            }
+            
+            AuditLog::logAction($this->conn, null, null, $user_id, "อัปเดตข้อมูลตารางงบประมาณแบบงวด (Matrix)");
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
+        }
     }
 }
 ?>

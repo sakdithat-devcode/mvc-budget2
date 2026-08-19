@@ -5,6 +5,8 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('plan');
 
+$page_title = 'เพิ่มโครงการใหม่';
+
 $categories = [];
 $sql = "SELECT id, name FROM budget_categories ORDER BY name ASC";
 $result = $conn->query($sql);
@@ -25,70 +27,68 @@ $categories = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);"><i class="bi bi-folder-plus text-primary me-2"></i> เพิ่มโครงการใหม่</h4>
+                <div>
+                    <h4 class="mb-1 fw-bold text-dark">
+                        <i class="bi bi-folder-plus icon-gradient-primary me-2"></i> สร้างโครงการใหม่
+                    </h4>
+                    <p class="text-muted mb-0">กำหนดงบประมาณตั้งต้นสำหรับโครงการ</p>
+                </div>
             </div>
             
             <div class="row justify-content-center">
                 <div class="col-md-8">
-                    <div class="card card-modern border-0">
-                        <div class="card-body p-4 p-md-5">
+                    <div class="card card-enterprise">
+                        <div class="card-body p-5">
                             <form action="../../actions/plan/add_project.php" method="POST">
                                 <div class="mb-4">
-                                    <label class="form-label text-muted fw-semibold">ชื่อโครงการ</label>
-                                    <input type="text" name="name" class="form-control form-control-lg bg-light border-0" 
-                                           placeholder="ระบุชื่อโครงการ" required>
-                                </div>
-                                
-                                <div class="mb-4">
-                                    <label class="form-label text-muted fw-semibold">หมวดหมู่</label>
-                                    <select name="category_id" class="form-select form-select-lg bg-light border-0" required>
-                                        <option value="">-- เลือกหมวดหมู่ --</option>
-                                        <?php foreach ($categories as $cat): ?>
-                                        <option value="<?php echo $cat['id']; ?>">
-                                            <?php echo htmlspecialchars($cat['name']); ?>
-                                        </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                
-                                <div class="mb-4">
-                                    <label class="form-label text-muted fw-semibold">งบประมาณตั้งไว้ (บาท)</label>
-                                    <input type="number" name="amount" class="form-control form-control-lg bg-light border-0" 
-                                           step="0.01" placeholder="0.00" required>
-                                    <small class="text-muted mt-2 d-block">จำนวนเงินที่คาดการณ์จะใช้ในโครงการนี้</small>
-                                </div>
-                                
-                                <div class="mb-4">
-                                    <label class="form-label text-muted fw-semibold">คำอธิบาย</label>
-                                    <textarea name="description" class="form-control bg-light border-0" rows="3" 
-                                              placeholder="ระบุรายละเอียดโครงการ..."></textarea>
-                                </div>
-                                
-                                <div class="row g-3 mt-2">
-                                    <div class="col-md-6">
-                                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3">
-                                            <i class="bi bi-check2 me-2"></i> เพิ่มโครงการ
-                                        </button>
+                                    <label class="form-label-enterprise">ชื่อโครงการ</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-fonts"></i></span>
+                                        <input type="text" name="name" class="form-control form-control-enterprise border-start-0 ps-0" 
+                                               placeholder="ระบุชื่อโครงการ..." required>
                                     </div>
-                                    <div class="col-md-6">
-                                        <a href="index_plan.php" class="btn btn-light btn-lg w-100 rounded-3 text-muted">
-                                            <i class="bi bi-arrow-left me-2"></i> ยกเลิก
-                                        </a>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-4">
+                                        <label class="form-label-enterprise">หมวดหมู่งบประมาณ</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-collection"></i></span>
+                                            <select name="category_id" class="form-select form-control-enterprise border-start-0 ps-0" required>
+                                                <option value="">-- เลือกหมวดหมู่ --</option>
+                                                <?php foreach ($categories as $cat): ?>
+                                                <option value="<?php echo $cat['id']; ?>">
+                                                    <?php echo htmlspecialchars($cat['name']); ?>
+                                                </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
                                     </div>
+                                    <div class="col-md-6 mb-4">
+                                        <label class="form-label-enterprise">งบประมาณตั้งไว้ (Estimated Budget)</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light border-end-0 text-muted">฿</span>
+                                            <input type="number" name="amount" class="form-control form-control-enterprise border-start-0 ps-0" 
+                                                   step="0.01" placeholder="0.00" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-5">
+                                    <label class="form-label-enterprise">คำอธิบายเพิ่มเติม</label>
+                                    <textarea name="description" class="form-control form-control-enterprise" rows="3" 
+                                              placeholder="ระบุรายละเอียดโครงการ เพื่อความชัดเจนในการอนุมัติงบ..."></textarea>
+                                </div>
+                                
+                                <div class="d-flex justify-content-end gap-3 pt-3 border-top">
+                                    <a href="index_plan.php" class="btn btn-light px-4 py-2" style="border-radius: 8px;">
+                                        ยกเลิก
+                                    </a>
+                                    <button type="submit" class="btn btn-primary px-5 py-2" style="border-radius: 8px;">
+                                        <i class="bi bi-save me-2"></i> บันทึกโครงการ
+                                    </button>
                                 </div>
                             </form>
-                        </div>
-                    </div>
-                    
-                    <div class="card border-0 bg-info-subtle text-info-emphasis rounded-4 mt-4">
-                        <div class="card-body p-4">
-                            <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i> ข้อมูลเพิ่มเติม</h6>
-                            <ul class="mb-0 text-muted ps-3" style="font-size: 0.9rem;">
-                                <li class="mb-1">ระบุชื่อโครงการให้ชัดเจน</li>
-                                <li class="mb-1">เลือกหมวดหมู่ที่เกี่ยวข้อง</li>
-                                <li class="mb-1">ประมาณการงบประมาณให้สมเหตุสมผล</li>
-                                <li>ระบุคำอธิบายเพื่อให้ชัดเจน</li>
-                            </ul>
                         </div>
                     </div>
                 </div>

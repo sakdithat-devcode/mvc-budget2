@@ -1,4 +1,5 @@
 <?php
+// ไฟล์: actions/plan/create_transaction.php
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
@@ -7,22 +8,40 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $project_id = intval($_POST['project_id'] ?? 0);
-    $transaction_type = $_POST['transaction_type'] ?? '';
-    $amount = floatval($_POST['amount'] ?? 0);
-    $remark = trim($_POST['remark'] ?? '');
-    
-    if ($project_id > 0 && $amount > 0 && in_array($transaction_type, ['purchase', 'borrow'])) {
-        $transactionCtrl = new TransactionController($conn);
-        if ($transactionCtrl->createTransaction($project_id, $_SESSION['user_id'], $transaction_type, $amount, $remark)) {
-            $_SESSION['success'] = "สร้างรายการจองงบสำเร็จ";
-        } else {
-            $_SESSION['error'] = "เกิดข้อผิดพลาดในการสร้างรายการ";
-        }
+    $project_id = intval($_POST['project_id']);
+    $amount = floatval($_POST['amount']);
+    $remark = $_POST['remark'] ?? '';
+    $type = 'purchase'; // 'purchase' = จัดซื้อจัดจ้าง
+
+    $user_id = $_SESSION['user_id'];
+
+    $stmt = $conn->prepare("SELECT estimated_amount, actual_amount FROM projects WHERE id = ?");
+    $stmt->bind_param("i", $project_id);
+    $stmt->execute();
+    $proj = $stmt->get_result()->fetch_assoc();
+
+    if (!$proj) {
+        $_SESSION['error'] = 'ไม่พบข้อมูลโครงการ';
+        header("Location: ../../views/plan/index_plan.php");
+        exit;
+    }
+
+    $remaining = $proj['estimated_amount'] - $proj['actual_amount'];
+    if ($amount > $remaining) {
+        $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบประมาณที่เหลืออยู่ (' . number_format($remaining, 2) . ' บาท)';
+        header("Location: ../../views/plan/index_plan.php");
+        exit;
+    }
+
+    $transactionCtrl = new TransactionController($conn);
+
+    if ($transactionCtrl->createTransaction($project_id, $user_id, $type, $amount, $remark)) {
+        $_SESSION['success'] = 'ส่งคำขอจัดซื้อไปยังพัสดุเรียบร้อยแล้ว';
     } else {
-        $_SESSION['error'] = "ข้อมูลไม่ถูกต้อง";
+        $_SESSION['error'] = 'เกิดข้อผิดพลาดในการส่งคำขอจัดซื้อ';
     }
 }
+
 header("Location: ../../views/plan/index_plan.php");
-exit();
+exit;
 ?>
