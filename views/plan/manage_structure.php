@@ -139,7 +139,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                     </h4>
                     <p class="text-muted mb-0">รวมศูนย์การจัดการโครงการและการจัดสรรงบประมาณรายงวด</p>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 align-items-center">
+                    <div class="input-group me-2" style="width: 250px;">
+                        <span class="input-group-text bg-white border-end-0 text-muted border-secondary-subtle"><i class="bi bi-search"></i></span>
+                        <input type="text" id="projectSearch" class="form-control border-start-0 ps-0 border-secondary-subtle" placeholder="ค้นหาโครงการ..." onkeyup="filterProjects()">
+                    </div>
                     <button class="btn btn-outline-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                         <i class="bi bi-folder-plus me-1"></i> เพิ่มหมวดหมู่
                     </button>
@@ -580,6 +584,21 @@ $page_title = 'จัดการโครงการและหมวดห�
     </div>
     
     <script>
+        function filterProjects() {
+            let input = document.getElementById('projectSearch');
+            let filter = input.value.toLowerCase();
+            let rows = document.querySelectorAll('.project-row');
+            
+            rows.forEach(row => {
+                let text = row.querySelector('.indent-project').textContent || row.querySelector('.indent-project').innerText;
+                if (text.toLowerCase().indexOf(filter) > -1) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+        
         function toggleOtherFundingSource() {
             var select = document.getElementById('fundingSourceSelect');
             var otherDiv = document.getElementById('otherFundingSourceDiv');

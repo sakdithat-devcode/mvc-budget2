@@ -167,6 +167,17 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
                     </a>
                 </div>
             <?php endif; ?>
+            
+            <?php if ($role !== 'admin' && $role !== 'unknown'): ?>
+                <div class="mt-4"></div>
+                <div class="menu-section-title px-4">การตั้งค่า</div>
+                <div class="menu-item">
+                    <a href="../../views/settings/index_setting.php" class="nav-link">
+                        <i class="bi bi-gear"></i>
+                        <span>การตั้งค่า</span>
+                    </a>
+                </div>
+            <?php endif; ?>
         </nav>
         
         <!-- User Info Footer -->
