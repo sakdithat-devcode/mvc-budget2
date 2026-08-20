@@ -53,6 +53,24 @@ foreach ($projects as $p) {
 $total_remaining = $total_estimated - $total_actual;
 $overall_percent = $total_estimated > 0 ? min(100, ($total_actual / $total_estimated) * 100) : 0;
 
+// คำนวณยอดเงินรายได้ที่รับเข้ามาจริง (สำหรับแสดงสถานะ)
+$sql_incomes_total = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
+$res_inc = $conn->query($sql_incomes_total);
+$incomes_summary = [];
+if($res_inc) {
+    while($r = $res_inc->fetch_assoc()) {
+        $incomes_summary[$r['funding_source_id']] = $r['total_received'];
+    }
+}
+
+// ยอดจัดสรรไปแล้วของแต่ละ funding_source (ID 2, 4, 5)
+$allocated_summary = [];
+foreach ($projects as $p) {
+    $fs_id = $p['funding_source_id'];
+    if (!isset($allocated_summary[$fs_id])) $allocated_summary[$fs_id] = 0;
+    $allocated_summary[$fs_id] += $p['estimated_amount'];
+}
+
 $message = '';
 $messageType = 'info';
 if (isset($_SESSION['success'])) {
@@ -151,6 +169,37 @@ $page_title = 'จัดการโครงการและหมวดห�
                         <i class="bi bi-plus-lg me-1"></i> เพิ่มโครงการ
                     </button>
                 </div>
+            </div>
+
+            <!-- Income Validation Summary -->
+            <div class="row g-2 mb-3">
+                <?php foreach([2, 4, 5] as $track_id): 
+                    $fs_name = '';
+                    foreach($funding_sources as $fs) {
+                        if($fs['id'] == $track_id) { $fs_name = $fs['name']; break; }
+                    }
+                    if(!$fs_name) continue;
+                    
+                    $inc = $incomes_summary[$track_id] ?? 0;
+                    $alloc = $allocated_summary[$track_id] ?? 0;
+                    $rem = $inc - $alloc;
+                    
+                    if($inc > 0 || $alloc > 0):
+                ?>
+                <div class="col-md-4">
+                    <div class="alert <?php echo $rem < 0 ? 'alert-danger border-danger border-start border-4' : 'alert-info border-info border-start border-4'; ?> py-2 mb-0 shadow-sm d-flex justify-content-between align-items-center">
+                        <div class="small fw-bold">
+                            <i class="bi bi-wallet2 me-1"></i> <?php echo htmlspecialchars($fs_name); ?>
+                        </div>
+                        <div class="text-end small">
+                            <div class="text-muted" style="font-size: 0.75rem;">รับเข้าจริง: ฿<?php echo number_format($inc, 2); ?></div>
+                            <div class="<?php echo $rem < 0 ? 'text-danger fw-bold' : 'text-success fw-bold'; ?>" style="font-size: 0.8rem;">
+                                <?php if($rem < 0): ?><i class="bi bi-exclamation-triangle-fill"></i> เกินงบ: ฿<?php echo number_format(abs($rem), 2); ?><?php else: ?>ว่างให้ตั้งงบ: ฿<?php echo number_format($rem, 2); ?><?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; endforeach; ?>
             </div>
 
             <!-- Summary Cards -->

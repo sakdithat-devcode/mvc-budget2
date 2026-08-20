@@ -6,9 +6,9 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
     $role = $_SESSION['role'];
     $redirect_map = [
         'director' => 'views/director/index_director.php',
-        'plan' => 'views/plan/index_plan.php',
-        'supply' => 'views/supply/index_supply.php',
-        'finance' => 'views/finance/index_finance.php',
+        'plan' => 'views/plan/manage_structure.php',
+        'supply' => 'views/supply/record_expense.php',
+        'finance' => 'views/finance/manage_incomes.php',
         'admin' => 'views/admin/index_admin.php'
     ];
     

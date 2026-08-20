@@ -34,6 +34,6 @@ if (isset($_GET['id'])) {
     $_SESSION['error'] = 'ไม่พบรหัสรายการ';
 }
 
-header('Location: ../../views/plan/tracking.php');
+header('Location: ../../views/shared/tracking.php');
 exit();
 ?>

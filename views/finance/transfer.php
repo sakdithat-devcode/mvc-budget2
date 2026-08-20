@@ -13,6 +13,34 @@ $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 $sql_fs = "SELECT * FROM funding_sources ORDER BY id ASC";
 $res_fs = $conn->query($sql_fs);
 $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
+
+// คำนวณยอดเงินคงเหลือแต่ละกระเป๋า
+$sql_incomes = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
+$res_inc = $conn->query($sql_incomes);
+$incomes_data = [];
+if($res_inc) { while($r = $res_inc->fetch_assoc()) { $incomes_data[$r['funding_source_id']] = $r['total_received']; } }
+
+$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL GROUP BY actual_funding_source_id";
+$res_used = $conn->query($sql_used);
+$used_data = [];
+if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
+
+$sql_proj = "SELECT funding_source_id, SUM(estimated_amount) as total_budget FROM projects GROUP BY funding_source_id";
+$res_proj = $conn->query($sql_proj);
+$proj_data = [];
+if($res_proj) { while($r = $res_proj->fetch_assoc()) { $proj_data[$r['funding_source_id']] = $r['total_budget']; } }
+
+$fs_balances = [];
+foreach($funding_sources as $fs) {
+    $id = $fs['id'];
+    if($id == 1) { 
+        $received = floatval($proj_data[$id] ?? 0); // เงินงบประมาณ ถือยอดจัดสรรเป็นรายรับ
+    } else {
+        $received = floatval($incomes_data[$id] ?? 0);
+    }
+    $used = floatval($used_data[$id] ?? 0);
+    $fs_balances[$id] = $received - $used;
+}
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -106,13 +134,31 @@ $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
-                            <select name="funding_source_id" class="form-select" required>
+                            <select name="funding_source_id" class="form-select fs-select" data-tx-id="<?php echo $t['id']; ?>" data-amount="<?php echo isset($t['amount']) ? $t['amount'] : 0; ?>" required>
                                 <option value="">-- กรุณาเลือกกระเป๋าเงิน --</option>
-                                <?php foreach ($funding_sources as $fs): ?>
+                                <?php foreach ($funding_sources as $fs): 
+                                    // โชว์แค่ เงินอุดหนุน (1) และ เงินรายได้ (2) ตามที่ผู้ใช้ขอ
+                                    if(!in_array($fs['id'], [1, 2])) continue;
+                                ?>
                                 <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <small class="text-muted mt-1">ยอดเงินจะถูกบันทึกว่าดึงออกจากแหล่งเงินนี้</small>
+                        </div>
+                        
+                        <!-- Slip Preview -->
+                        <div class="slip-preview bg-light p-3 rounded border d-none" id="slipPreview<?php echo $t['id']; ?>">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">ยอดคงเหลือในกระเป๋า:</span>
+                                <span class="fw-bold text-dark" id="slipBalance<?php echo $t['id']; ?>">฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                                <span class="text-muted">หักโอนจ่ายรอบนี้:</span>
+                                <span class="fw-bold text-danger">-฿<?php echo isset($t['amount']) ? number_format($t['amount'], 2) : '0.00'; ?></span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold">ยอดเงินคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-success fs-5" id="slipNet<?php echo $t['id']; ?>">฿0.00</span>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
@@ -126,5 +172,41 @@ $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
     <?php endforeach; ?>
 
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const fsBalances = <?php echo json_encode($fs_balances); ?>;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const selects = document.querySelectorAll('.fs-select');
+            selects.forEach(select => {
+                select.addEventListener('change', function() {
+                    const txId = this.getAttribute('data-tx-id');
+                    const txAmount = parseFloat(this.getAttribute('data-amount')) || 0;
+                    const slipPreview = document.getElementById('slipPreview' + txId);
+                    const slipBalance = document.getElementById('slipBalance' + txId);
+                    const slipNet = document.getElementById('slipNet' + txId);
+                    
+                    if (this.value && fsBalances[this.value] !== undefined) {
+                        const balance = parseFloat(fsBalances[this.value]);
+                        const net = balance - txAmount;
+                        
+                        slipBalance.textContent = '฿' + balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        slipNet.textContent = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        
+                        if (net < 0) {
+                            slipNet.classList.remove('text-success');
+                            slipNet.classList.add('text-danger');
+                        } else {
+                            slipNet.classList.remove('text-danger');
+                            slipNet.classList.add('text-success');
+                        }
+                        
+                        slipPreview.classList.remove('d-none');
+                    } else {
+                        slipPreview.classList.add('d-none');
+                    }
+                });
+            });
+        });
+    </script>
 </body>
 </html>

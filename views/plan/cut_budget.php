@@ -47,12 +47,12 @@ if (isset($_SESSION['success'])) {
                 </div>
             </div>
             
-            <div class="alert bg-danger-subtle border-danger border-start border-4 shadow-sm mb-4" role="alert">
+            <div class="alert bg-info-subtle border-info border-start border-4 shadow-sm mb-4" role="alert">
                 <div class="d-flex align-items-center">
-                    <i class="bi bi-exclamation-triangle-fill fs-4 text-danger me-3"></i>
+                    <i class="bi bi-info-circle-fill fs-4 text-info me-3"></i>
                     <div>
-                        <h6 class="fw-bold text-danger mb-1">ข้อควรระวังในการตัดงบ</h6>
-                        <span class="text-danger-emphasis small">การกระทำนี้จะเปลี่ยนสถานะโครงการเป็นระงับ/เสร็จสิ้น และเงินที่เหลือจากการใช้จ่ายจริงทั้งหมดจะถูกดึงกลับเข้าสู่กองกลางทันที (ไม่สามารถเรียกคืนได้)</span>
+                        <h6 class="fw-bold text-info mb-1">การตัดงบ (อนุมัติยอดเบิกจ่าย)</h6>
+                        <span class="text-info-emphasis small">การกระทำนี้คือการยืนยันอนุมัติยอดที่พัสดุเบิกจ่าย โดยระบบจะบันทึกยอดเข้าโครงการ และส่งเรื่องต่อให้การเงิน (โครงการยังคงเปิดใช้งานได้ตามปกติ)</span>
                     </div>
                 </div>
             </div>
@@ -120,11 +120,11 @@ if (isset($_SESSION['success'])) {
     <script>
         function confirmCut(id) {
             Swal.fire({
-                title: 'ยืนยันการตัดงบ?',
-                html: 'เงินที่เหลือจะถูกดึงกลับเข้ากองกลาง และโครงการจะสิ้นสุดลง',
-                icon: 'warning',
+                title: 'ยืนยันการตัดงบ (อนุมัติยอด)?',
+                html: 'ระบบจะส่งเรื่องต่อไปยังงานการเงินเพื่อดำเนินการโอนเงิน',
+                icon: 'info',
                 showCancelButton: true,
-                confirmButtonColor: '#dc3545',
+                confirmButtonColor: '#0dcaf0',
                 cancelButtonColor: '#6c757d',
                 confirmButtonText: 'ใช่, ดำเนินการตัดงบ',
                 cancelButtonText: 'ยกเลิก'

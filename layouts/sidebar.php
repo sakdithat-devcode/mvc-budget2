@@ -75,7 +75,7 @@ Language::setLang($current_lang);
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/director/tracking.php" class="nav-link">
+                    <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
                         <span><?php echo __('menu_tracking'); ?></span>
                     </a>
@@ -103,19 +103,13 @@ Language::setLang($current_lang);
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/plan/tracking.php" class="nav-link">
+                    <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
                         <span><?php echo __('menu_tracking'); ?></span>
                     </a>
                 </div>
             
             <?php elseif ($role == 'supply'): ?>
-                <div class="menu-item">
-                    <a href="../../views/supply/index_supply.php" class="nav-link">
-                        <i class="bi bi-grid-1x2"></i>
-                        <span><?php echo __('menu_dashboard'); ?></span>
-                    </a>
-                </div>
                 <div class="menu-section-title px-4 mt-4"><?php echo __('menu_supply_management'); ?></div>
                 <div class="menu-item">
                     <a href="../../views/supply/record_expense.php" class="nav-link">
@@ -130,19 +124,13 @@ Language::setLang($current_lang);
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/supply/tracking.php" class="nav-link">
+                    <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
                         <span><?php echo __('menu_tracking'); ?></span>
                     </a>
                 </div>
             
             <?php elseif ($role == 'finance'): ?>
-                <div class="menu-item">
-                    <a href="../../views/finance/index_finance.php" class="nav-link">
-                        <i class="bi bi-grid-1x2"></i>
-                        <span><?php echo __('menu_dashboard'); ?></span>
-                    </a>
-                </div>
                 <div class="menu-section-title px-4 mt-4"><?php echo __('menu_finance_management'); ?></div>
                 <div class="menu-item">
                     <a href="../../views/finance/manage_incomes.php" class="nav-link">
@@ -157,7 +145,7 @@ Language::setLang($current_lang);
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/finance/tracking.php" class="nav-link">
+                    <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
                         <span><?php echo __('menu_tracking'); ?></span>
                     </a>
