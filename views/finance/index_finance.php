@@ -23,13 +23,45 @@ try {
     $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
     
     // สรุปยอดจ่ายแยกตามแหล่งเงิน (ที่ดำเนินการแล้ว)
-    $sql_fund_summary = "SELECT fs.name, SUM(IFNULL(t.actual_amount, t.amount)) as total_used 
+    $sql_fund_summary = "SELECT fs.id, fs.name, SUM(IFNULL(t.actual_amount, t.amount)) as total_used 
                          FROM transactions t 
                          JOIN funding_sources fs ON t.actual_funding_source_id = fs.id 
                          WHERE t.actual_funding_source_id IS NOT NULL 
                          GROUP BY fs.id";
     $res_summary = $conn->query($sql_fund_summary);
-    $fund_summary = $res_summary ? $res_summary->fetch_all(MYSQLI_ASSOC) : [];
+    $fund_summary = [];
+    if($res_summary) {
+        while($r = $res_summary->fetch_assoc()) {
+            $fund_summary[$r['id']] = $r;
+        }
+    }
+
+    // สรุปยอดรับเข้าแยกตามแหล่งเงิน
+    $sql_incomes_total = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
+    $res_inc = $conn->query($sql_incomes_total);
+    $incomes_summary = [];
+    if($res_inc) {
+        while($r = $res_inc->fetch_assoc()) {
+            $incomes_summary[$r['funding_source_id']] = $r['total_received'];
+        }
+    }
+    
+    $display_funds = [];
+    foreach($funding_sources as $fs) {
+        $id = $fs['id'];
+        $received = floatval($incomes_summary[$id] ?? 0);
+        $used = floatval($fund_summary[$id]['total_used'] ?? 0);
+        
+        if ($received > 0 || $used > 0) {
+            $display_funds[] = [
+                'name' => $fs['name'],
+                'received' => $received,
+                'used' => $used,
+                'balance' => $received - $used,
+                'is_income_tracked' => in_array($id, [2, 4]) // ID 2,4 are income types that we track
+            ];
+        }
+    }
 } catch (Exception $e) {
     $message = 'เกิดข้อผิดพลาด: ' . htmlspecialchars($e->getMessage());
 }
@@ -82,12 +114,32 @@ if (isset($_SESSION['success'])) {
                     </div>
                 </div>
                 
-                <?php foreach ($fund_summary as $summary): ?>
+                <?php foreach ($display_funds as $fund): ?>
                 <div class="col-md-3">
-                    <div class="card card-modern h-100 border-start border-4 border-info">
+                    <div class="card card-modern h-100 border-start border-4 <?php echo $fund['balance'] < 0 ? 'border-danger' : 'border-info'; ?>">
                         <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">จ่ายจาก <?php echo htmlspecialchars($summary['name']); ?></h6>
-                            <h4 class="text-dark fw-bold mb-0">฿<?php echo number_format($summary['total_used'], 2); ?></h4>
+                            <h6 class="card-title text-muted fw-semibold mb-3"><?php echo htmlspecialchars($fund['name']); ?></h6>
+                            
+                            <?php if($fund['is_income_tracked']): ?>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small class="text-success">ยอดรับ:</small>
+                                    <small class="fw-bold">฿<?php echo number_format($fund['received'], 2); ?></small>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <small class="text-danger">ยอดจ่าย:</small>
+                                    <small class="fw-bold">฿<?php echo number_format($fund['used'], 2); ?></small>
+                                </div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted fw-bold">คงเหลือ:</small>
+                                    <h5 class="<?php echo $fund['balance'] < 0 ? 'text-danger' : 'text-primary'; ?> fw-bold mb-0">฿<?php echo number_format($fund['balance'], 2); ?></h5>
+                                </div>
+                            <?php else: ?>
+                                <div class="d-flex justify-content-between align-items-center mt-4">
+                                    <small class="text-muted fw-bold">ยอดเบิกจ่าย:</small>
+                                    <h5 class="text-danger fw-bold mb-0">฿<?php echo number_format($fund['used'], 2); ?></h5>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

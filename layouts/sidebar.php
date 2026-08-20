@@ -145,6 +145,12 @@ Language::setLang($current_lang);
                 </div>
                 <div class="menu-section-title px-4 mt-4"><?php echo __('menu_finance_management'); ?></div>
                 <div class="menu-item">
+                    <a href="../../views/finance/manage_incomes.php" class="nav-link">
+                        <i class="bi bi-wallet2"></i>
+                        <span>จัดการรายรับ (Income)</span>
+                    </a>
+                </div>
+                <div class="menu-item">
                     <a href="../../views/finance/transfer.php" class="nav-link">
                         <i class="bi bi-send-check"></i>
                         <span><?php echo __('menu_transfer'); ?></span>
