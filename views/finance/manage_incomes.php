@@ -17,7 +17,7 @@ $result = $conn->query($sql);
 $incomes = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
 // ดึงตัวเลือกแหล่งเงิน (เอาเฉพาะเงินรายได้สถานศึกษา เบื้องต้นอาจฟิกไว้ หรือให้เลือกก็ได้)
-$sql_fs = "SELECT * FROM funding_sources WHERE id IN (2, 4) ORDER BY id ASC"; // 2=รายรับสถานศึกษา, 4=บริจาค (สมมติ)
+$sql_fs = "SELECT * FROM funding_sources WHERE id IN (2, 4, 5) ORDER BY id ASC"; // 2=รายรับสถานศึกษา, 4=บริจาค, 5=อื่นๆ
 $res_fs = $conn->query($sql_fs);
 $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
 

@@ -58,7 +58,7 @@ try {
                 'received' => $received,
                 'used' => $used,
                 'balance' => $received - $used,
-                'is_income_tracked' => in_array($id, [2, 4]) // ID 2,4 are income types that we track
+                'is_income_tracked' => in_array($id, [2, 4, 5]) // ID 2,4,5 are income types that we track
             ];
         }
     }
