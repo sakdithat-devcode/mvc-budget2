@@ -1,0 +1,45 @@
+<?php
+session_start();
+require_once '../../config/db.php';
+require_once '../../helpers/Auth.php';
+if (!isset($_SESSION['user_id'])) {
+    header("Location: ../../index.php");
+    exit();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['profile_image'])) {
+    $username = $_SESSION['username'];
+    $file = $_FILES['profile_image'];
+    
+    // Check for errors
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        $_SESSION['settings_error'] = "เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ";
+        header("Location: ../../views/settings/index_setting.php");
+        exit();
+    }
+    
+    // Validate file type
+    $allowed_types = ['image/jpeg', 'image/png', 'image/gif'];
+    if (!in_array($file['type'], $allowed_types)) {
+        $_SESSION['settings_error'] = "อนุญาตเฉพาะไฟล์ JPG, PNG และ GIF เท่านั้น";
+        header("Location: ../../views/settings/index_setting.php");
+        exit();
+    }
+    
+    // Process upload
+    $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
+    $filename = $username . '_' . time() . '.' . $ext;
+    $target_dir = '../../assets/images/profiles/';
+    
+    if (move_uploaded_file($file['tmp_name'], $target_dir . $filename)) {
+        // Update DB
+        $stmt = $conn->prepare("UPDATE user SET profile_pic = ? WHERE username = ?");
+        $stmt->bind_param("ss", $filename, $username);
+        $stmt->execute();
+        $_SESSION['settings_success'] = "เปลี่ยนรูปโปรไฟล์สำเร็จ";
+    } else {
+        $_SESSION['settings_error'] = "ไม่สามารถบันทึกไฟล์รูปภาพได้";
+    }
+    header("Location: ../../views/settings/index_setting.php");
+    exit();
+}

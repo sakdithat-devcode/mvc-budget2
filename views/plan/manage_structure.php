@@ -78,7 +78,7 @@ $page_title = 'จัดการโครงการและหมวดห�
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
     <style>
         .category-row {
-            background-color: #f8f9fa;
+            /* Styles moved to style.css for dark mode support */
         }
         .project-row td {
             vertical-align: middle;
@@ -134,7 +134,7 @@ $page_title = 'จัดการโครงการและหมวดห�
             
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h4 class="mb-1 fw-bold theme-text">
                         <i class="bi bi-folder-plus icon-gradient-primary me-2"></i> จัดการโครงการและหมวดหมู่
                     </h4>
                     <p class="text-muted mb-0">รวมศูนย์การจัดการโครงการและการจัดสรรงบประมาณรายงวด</p>

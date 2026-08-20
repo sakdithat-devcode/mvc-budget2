@@ -55,7 +55,9 @@ $totalRemaining = $totalEstimated - $totalActual;
     <title>ผู้บริหาร | ระบบบริหารจัดการงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="d-flex bg-light">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -66,12 +68,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                 <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">Dashboard ผู้บริหาร - ภาพรวมงบประมาณ</h4>
             </div>
             
-            <?php if ($message): ?>
-                <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
-                    <i class="bi bi-exclamation-triangle me-2"></i> <?php echo htmlspecialchars($message); ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            <?php endif; ?>
+            <!-- Alerts handled by SweetAlert2 -->
             
             <!-- Summary Cards -->
             <div class="row mb-4 g-4">
@@ -255,15 +252,25 @@ $totalRemaining = $totalEstimated - $totalActual;
         
         // Donut Chart: Budget Usage
         const ctxDonut = document.getElementById('budgetDonutChart').getContext('2d');
+        
+        const gradWarning = ctxDonut.createLinearGradient(0, 0, 0, 250);
+        gradWarning.addColorStop(0, '#f59e0b');
+        gradWarning.addColorStop(1, '#d97706');
+        
+        const gradSuccess = ctxDonut.createLinearGradient(0, 0, 0, 250);
+        gradSuccess.addColorStop(0, '#10b981');
+        gradSuccess.addColorStop(1, '#059669');
+
         new Chart(ctxDonut, {
             type: 'doughnut',
             data: {
                 labels: ['ใช้จ่ายไปแล้ว', 'งบประมาณคงเหลือ'],
                 datasets: [{
                     data: [totalActual, totalRemaining],
-                    backgroundColor: ['#ffc107', '#198754'],
+                    backgroundColor: [gradWarning, gradSuccess],
                     borderWidth: 0,
-                    hoverOffset: 4
+                    hoverOffset: 6,
+                    borderRadius: 4
                 }]
             },
             options: {
@@ -272,9 +279,17 @@ $totalRemaining = $totalEstimated - $totalActual;
                 plugins: {
                     legend: {
                         position: 'bottom',
+                        labels: { font: { family: "'Sarabun', sans-serif" } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleFont: { size: 14, family: "'Sarabun', sans-serif" },
+                        bodyFont: { size: 13, family: "'Sarabun', sans-serif" },
+                        padding: 12,
+                        cornerRadius: 8
                     }
                 },
-                cutout: '70%'
+                cutout: '75%'
             }
         });
 
@@ -284,6 +299,15 @@ $totalRemaining = $totalEstimated - $totalActual;
         const catActual = <?php echo json_encode($catActual); ?>;
         
         const ctxBar = document.getElementById('categoryBarChart').getContext('2d');
+        
+        const gradDanger = ctxBar.createLinearGradient(0, 0, 0, 300);
+        gradDanger.addColorStop(0, '#ef4444');
+        gradDanger.addColorStop(1, '#dc2626');
+
+        const gradPrimary = ctxBar.createLinearGradient(0, 0, 0, 300);
+        gradPrimary.addColorStop(0, '#3b82f6');
+        gradPrimary.addColorStop(1, '#2563eb');
+
         new Chart(ctxBar, {
             type: 'bar',
             data: {
@@ -292,14 +316,16 @@ $totalRemaining = $totalEstimated - $totalActual;
                     {
                         label: 'ใช้จ่ายจริง',
                         data: catActual,
-                        backgroundColor: '#dc3545',
-                        borderRadius: 4
+                        backgroundColor: gradDanger,
+                        borderRadius: 6,
+                        borderSkipped: false
                     },
                     {
                         label: 'งบตั้งไว้',
                         data: catEstimated,
-                        backgroundColor: '#0d6efd',
-                        borderRadius: 4
+                        backgroundColor: gradPrimary,
+                        borderRadius: 6,
+                        borderSkipped: false
                     }
                 ]
             },
@@ -307,17 +333,50 @@ $totalRemaining = $totalEstimated - $totalActual;
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { family: "'Sarabun', sans-serif" } }
+                    },
                     y: {
-                        beginAtZero: true
+                        beginAtZero: true,
+                        grid: { borderDash: [4, 4] },
+                        ticks: { font: { family: "'Sarabun', sans-serif" } }
                     }
                 },
                 plugins: {
                     legend: {
                         position: 'top',
+                        labels: { font: { family: "'Sarabun', sans-serif" } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleFont: { size: 14, family: "'Sarabun', sans-serif" },
+                        bodyFont: { size: 13, family: "'Sarabun', sans-serif" },
+                        padding: 12,
+                        cornerRadius: 8
                     }
                 }
             }
         });
+
+        // SweetAlert2 Toast for Error Messages
+        <?php if ($message): ?>
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+                toast.addEventListener('mouseenter', Swal.stopTimer)
+                toast.addEventListener('mouseleave', Swal.resumeTimer)
+            }
+        });
+        Toast.fire({
+            icon: 'error',
+            title: '<?php echo addslashes($message); ?>'
+        });
+        <?php endif; ?>
     </script>
 </body>
 </html>

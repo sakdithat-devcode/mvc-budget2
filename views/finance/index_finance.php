@@ -16,6 +16,20 @@ $message = '';
 
 try {
     $transactions = $transactionCtrl->getAllTransactions('finance') ?? [];
+    
+    // ดึงแหล่งเงินทั้งหมด
+    $sql_fs = "SELECT * FROM funding_sources ORDER BY id ASC";
+    $res_fs = $conn->query($sql_fs);
+    $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
+    
+    // สรุปยอดจ่ายแยกตามแหล่งเงิน (ที่ดำเนินการแล้ว)
+    $sql_fund_summary = "SELECT fs.name, SUM(IFNULL(t.actual_amount, t.amount)) as total_used 
+                         FROM transactions t 
+                         JOIN funding_sources fs ON t.actual_funding_source_id = fs.id 
+                         WHERE t.actual_funding_source_id IS NOT NULL 
+                         GROUP BY fs.id";
+    $res_summary = $conn->query($sql_fund_summary);
+    $fund_summary = $res_summary ? $res_summary->fetch_all(MYSQLI_ASSOC) : [];
 } catch (Exception $e) {
     $message = 'เกิดข้อผิดพลาด: ' . htmlspecialchars($e->getMessage());
 }
@@ -36,6 +50,8 @@ if (isset($_SESSION['success'])) {
     <title>งานการเงิน | ระบบบริหารจัดการงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -46,12 +62,7 @@ if (isset($_SESSION['success'])) {
                 <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">งานการเงิน - โอนเงินและจ่ายเงิน</h4>
             </div>
             
-            <?php if ($message): ?>
-                <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm" role="alert">
-                    <i class="bi bi-info-circle me-2"></i> <?php echo htmlspecialchars($message); ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            <?php endif; ?>
+            <!-- Alerts handled by SweetAlert2 -->
             
             <div class="row mb-4 g-4">
                 <div class="col-md-6">
@@ -70,6 +81,17 @@ if (isset($_SESSION['success'])) {
                         </div>
                     </div>
                 </div>
+                
+                <?php foreach ($fund_summary as $summary): ?>
+                <div class="col-md-3">
+                    <div class="card card-modern h-100 border-start border-4 border-info">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted fw-semibold">จ่ายจาก <?php echo htmlspecialchars($summary['name']); ?></h6>
+                            <h4 class="text-dark fw-bold mb-0">฿<?php echo number_format($summary['total_used'], 2); ?></h4>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
             </div>
             
             <div class="card card-modern">
@@ -112,18 +134,24 @@ if (isset($_SESSION['success'])) {
                                     </td>
                                     <td class="text-muted"><?php echo date('d/m/Y H:i', strtotime($t['created_at'])); ?></td>
                                     <td class="text-end">
-                                        <a href="../../actions/finance/transfer_money.php?id=<?php echo $t['id']; ?>" 
-                                           class="btn btn-sm btn-outline-success" onclick="return confirm('ดำเนินการโอน/จ่ายเงินใช่หรือไม่?')">
-                                            ดำเนินการ
-                                        </a>
+                                        <?php if($t['status'] === 'pending_finance'): ?>
+                                            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#transferModal<?php echo $t['id']; ?>">
+                                                ดำเนินการ
+                                            </button>
+                                        <?php else: ?>
+                                            <button type="button" class="btn btn-sm btn-secondary" disabled>ดำเนินการแล้ว</button>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($transactions)): ?>
                                 <tr>
-                                    <td colspan="7" class="text-center text-muted py-4">
-                                        <i class="bi bi-wallet2 fs-2 d-block mb-2 text-black-50"></i>
-                                        ไม่มีรายการเงิน
+                                    <td colspan="7">
+                                        <div class="empty-state">
+                                            <i class="bi bi-wallet2 empty-state-icon"></i>
+                                            <h6 class="empty-state-title">ไม่มีรายการรอดำเนินการ</h6>
+                                            <p class="empty-state-desc">ยังไม่มีการร้องขอโอนเงินหรือจ่ายเงินในขณะนี้</p>
+                                        </div>
                                     </td>
                                 </tr>
                                 <?php endif; ?>
@@ -135,6 +163,64 @@ if (isset($_SESSION['success'])) {
         </div>
     </div>
     
+    <!-- Modals -->
+    <?php foreach ($transactions as $t): 
+        if($t['status'] !== 'pending_finance') continue;
+    ?>
+    <div class="modal fade" id="transferModal<?php echo $t['id']; ?>" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-send-check text-success me-2"></i> ดำเนินการจ่ายเงิน (ID: <?php echo $t['id']; ?>)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="../../actions/finance/transfer_money.php" method="POST">
+                    <input type="hidden" name="transaction_id" value="<?php echo $t['id']; ?>">
+                    <div class="modal-body p-4">
+                        <div class="mb-3 text-center">
+                            <p class="text-muted mb-1">ยอดเงิน</p>
+                            <h2 class="fw-bold text-dark">฿<?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? number_format($t['actual_amount'], 2) : number_format($t['amount'], 2); ?></h2>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
+                            <select name="funding_source_id" class="form-select" required>
+                                <option value="">-- กรุณาเลือกกระเป๋าเงิน --</option>
+                                <?php foreach ($funding_sources as $fs): ?>
+                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-success px-4" onclick="return confirm('ยืนยันการตัดเงินจากแหล่งที่เลือก?')">ยืนยันการจ่าย</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <?php endforeach; ?>
+    
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // SweetAlert2 Toast for Messages
+        <?php if ($message): ?>
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+                toast.addEventListener('mouseenter', Swal.stopTimer)
+                toast.addEventListener('mouseleave', Swal.resumeTimer)
+            }
+        });
+        Toast.fire({
+            icon: '<?php echo isset($_SESSION['error']) ? 'error' : 'info'; ?>',
+            title: '<?php echo addslashes($message); ?>'
+        });
+        <?php endif; ?>
+    </script>
 </body>
 </html>

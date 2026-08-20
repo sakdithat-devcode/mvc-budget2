@@ -9,8 +9,9 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 // ตรวจสอบสิทธิ์
 Auth::requireRole('finance');
 
-if (!empty($_GET['id'])) {
-    $transaction_id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['transaction_id'])) {
+    $transaction_id = (int)$_POST['transaction_id'];
+    $funding_source_id = !empty($_POST['funding_source_id']) ? (int)$_POST['funding_source_id'] : null;
     $user_id = $_SESSION['user_id'] ?? null;
     
     if ($transaction_id <= 0 || !$user_id) {
@@ -19,7 +20,7 @@ if (!empty($_GET['id'])) {
         try {
             // โอนเงินและเสร็จสิ้นรายการ
             $transactionCtrl = new TransactionController($conn);
-            $result = $transactionCtrl->financeTransferMoneyAndComplete($transaction_id, $user_id);
+            $result = $transactionCtrl->financeTransferMoneyAndComplete($transaction_id, $user_id, $funding_source_id);
             
             if ($result) {
                 $_SESSION['success'] = 'โอนเงินเสร็จสิ้น';

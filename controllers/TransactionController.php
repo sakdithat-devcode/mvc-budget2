@@ -83,7 +83,7 @@ class TransactionController {
     }
     
     // การเงินโอนเงินและปิดรายการ หรือถ้าเป็นเงินยืมให้ส่งไปพัสดุ
-    public function financeTransferMoneyAndComplete(int $transaction_id, int $user_id): bool {
+    public function financeTransferMoneyAndComplete(int $transaction_id, int $user_id, int $funding_source_id = null): bool {
         // Fetch transaction details
         $sql_select = "SELECT transaction_type, status FROM {$this->table} WHERE id = ?";
         $stmt_select = $this->conn->prepare($sql_select);
@@ -93,13 +93,15 @@ class TransactionController {
         
         if (!$t) return false;
         
+        $source_clause = $funding_source_id ? ", actual_funding_source_id = {$funding_source_id}" : "";
+        
         if ($t['transaction_type'] === 'borrow' && $t['status'] === 'pending_finance') {
             // จ่ายเงินยืม -> ส่งต่อให้พัสดุดำเนินการ
-            $sql = "UPDATE {$this->table} SET status = 'pending_supply', current_assignee = 'supply', updated_at = NOW() WHERE id = ?";
+            $sql = "UPDATE {$this->table} SET status = 'pending_supply', current_assignee = 'supply', updated_at = NOW(){$source_clause} WHERE id = ?";
             $msg = "จ่ายเงินยืมให้บุคลากร/พัสดุ และส่งต่อให้พัสดุ";
         } else {
             // โอนเงินเบิกจ่ายปกติ -> เสร็จสิ้น
-            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, updated_at = NOW() WHERE id = ?";
+            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, updated_at = NOW(){$source_clause} WHERE id = ?";
             $msg = "โอนเงินและปิดรายการเรียบร้อย";
         }
         

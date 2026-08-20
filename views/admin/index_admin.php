@@ -40,6 +40,8 @@ try {
     <title>Admin | ระบบบริหารจัดการงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -50,12 +52,7 @@ try {
                 <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">Admin Dashboard - จัดการระบบ</h4>
             </div>
             
-            <?php if ($message): ?>
-                <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm" role="alert">
-                    <i class="bi bi-info-circle me-2"></i> <?php echo htmlspecialchars($message); ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            <?php endif; ?>
+            <!-- Alerts handled by SweetAlert2 -->
             
             <!-- Admin Stats -->
             <div class="row mb-4 g-4">
@@ -190,8 +187,32 @@ try {
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script>
         function editUser(id) {
-            alert('ยังไม่พร้อมแก้ไข (ID: ' + id + ')');
+            Swal.fire({
+                title: 'เร็วๆ นี้!',
+                text: 'ระบบแก้ไขผู้ใช้อยู่ระหว่างการพัฒนา (ID: ' + id + ')',
+                icon: 'info',
+                confirmButtonColor: 'var(--brand-primary)'
+            });
         }
+
+        // SweetAlert2 Toast for Messages
+        <?php if ($message): ?>
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+                toast.addEventListener('mouseenter', Swal.stopTimer)
+                toast.addEventListener('mouseleave', Swal.resumeTimer)
+            }
+        });
+        Toast.fire({
+            icon: '<?php echo isset($_SESSION['error']) ? 'error' : 'success'; ?>',
+            title: '<?php echo addslashes($message); ?>'
+        });
+        <?php endif; ?>
     </script>
 </body>
 </html>

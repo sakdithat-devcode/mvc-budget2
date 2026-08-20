@@ -9,6 +9,10 @@ $transactions = [];
 $sql = "SELECT * FROM transactions WHERE status = 'pending_finance' ORDER BY id DESC LIMIT 15";
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+
+$sql_fs = "SELECT * FROM funding_sources ORDER BY id ASC";
+$res_fs = $conn->query($sql_fs);
+$funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -72,10 +76,9 @@ $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
                             <td><span class="badge bg-warning">รอโอน</span></td>
                             <td><?php echo isset($t['created_at']) ? date('d/m/Y', strtotime($t['created_at'])) : '-'; ?></td>
                             <td>
-                                <a href="../../actions/finance/transfer_money.php?id=<?php echo $t['id']; ?>" 
-                                   class="btn btn-sm btn-success" onclick="return confirm('โอนเงินใช่หรือไม่?')">
+                                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#transferModal<?php echo $t['id']; ?>">
                                     โอนเงิน
-                                </a>
+                                </button>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -85,6 +88,43 @@ $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
         </div>
     </div>
     
+    <!-- Modals -->
+    <?php foreach ($transactions as $t): ?>
+    <div class="modal fade" id="transferModal<?php echo $t['id']; ?>" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-send-check text-success me-2"></i> โอนเงินเบิกจ่าย (ID: <?php echo $t['id']; ?>)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="../../actions/finance/transfer_money.php" method="POST">
+                    <input type="hidden" name="transaction_id" value="<?php echo $t['id']; ?>">
+                    <div class="modal-body p-4">
+                        <div class="mb-3 text-center">
+                            <p class="text-muted mb-1">ยอดเงินที่ต้องการโอน</p>
+                            <h2 class="fw-bold text-dark">฿<?php echo isset($t['amount']) ? number_format($t['amount'], 2) : '0.00'; ?></h2>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
+                            <select name="funding_source_id" class="form-select" required>
+                                <option value="">-- กรุณาเลือกกระเป๋าเงิน --</option>
+                                <?php foreach ($funding_sources as $fs): ?>
+                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <small class="text-muted mt-1">ยอดเงินจะถูกบันทึกว่าดึงออกจากแหล่งเงินนี้</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-success px-4" onclick="return confirm('ยืนยันการทำรายการด้วยแหล่งเงินที่เลือก?')">ยืนยันโอนเงิน</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <?php endforeach; ?>
+
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
