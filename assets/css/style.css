@@ -53,15 +53,30 @@ body.d-flex .flex-grow-1 {
     color: #6c757d;
     position: relative;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+}
+.navbar .nav-icon:hover {
+    color: var(--brand-primary);
+    background-color: rgba(0, 0, 0, 0.04);
+}
+.navbar .nav-icon.dropdown-toggle::after {
+    display: none !important;
 }
 .navbar .nav-icon .indicator {
     position: absolute;
-    top: 0px;
-    right: 0px;
-    width: 8px;
-    height: 8px;
+    top: 4px;
+    right: 4px;
+    width: 9px;
+    height: 9px;
     background-color: #ef4444;
     border-radius: 50%;
+    border: 2px solid #fff;
 }
 .navbar .user-profile {
     display: flex;
@@ -599,4 +614,59 @@ body.d-flex .flex-grow-1 {
 [data-theme="dark"] .table-hover > tbody > tr:hover > * {
     --bs-table-accent-bg: #1e293b;
     color: #e2e8f0;
+}
+
+/* Notification Dropdown Styling */
+.notif-dropdown-menu {
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+.notif-icon-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.notif-item {
+    transition: all 0.2s ease;
+    text-decoration: none;
+    cursor: pointer;
+}
+.notif-item:hover {
+    background-color: #f8fafc !important;
+}
+.notif-item.notif-unread {
+    background-color: #f0f7ff !important;
+    border-left: 3px solid var(--brand-primary) !important;
+}
+.notif-item.notif-unread:hover {
+    background-color: #e5f0fe !important;
+}
+[data-theme="dark"] .notif-dropdown-menu {
+    background-color: #1e293b !important;
+    border-color: var(--border-color) !important;
+}
+[data-theme="dark"] .notif-dropdown-menu .bg-light {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+}
+[data-theme="dark"] .notif-item {
+    background-color: #1e293b !important;
+    border-color: var(--border-color) !important;
+    color: #e2e8f0 !important;
+}
+[data-theme="dark"] .notif-item h6 {
+    color: #f8fafc !important;
+}
+[data-theme="dark"] .notif-item p {
+    color: #cbd5e1 !important;
+}
+[data-theme="dark"] .notif-item:hover {
+    background-color: #334155 !important;
+}
+[data-theme="dark"] .notif-item.notif-unread {
+    background-color: #1e3a5f !important;
+    border-left: 3px solid #38bdf8 !important;
 }
