@@ -1,0 +1,174 @@
+<?php
+// ไฟล์: views/supply/record_expense.php
+if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/Auth.php';
+Auth::requireRole('supply');
+
+$transactions = [];
+$sql = "SELECT t.*, p.name as project_name 
+        FROM transactions t 
+        LEFT JOIN projects p ON t.project_id = p.id
+        WHERE t.current_assignee = 'supply' AND t.transaction_type = 'borrow_project'
+        ORDER BY t.id DESC";
+$result = $conn->query($sql);
+$transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+
+$page_title = 'เคลียร์เงินยืมโครงการ';
+$message = '';
+$messageType = 'info';
+if (isset($_SESSION['success'])) {
+    $message = $_SESSION['success'];
+    $messageType = 'success';
+    unset($_SESSION['success']);
+} elseif (isset($_SESSION['error'])) {
+    $message = $_SESSION['error'];
+    $messageType = 'error';
+    unset($_SESSION['error']);
+}
+?>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เคลียร์เงินยืมโครงการ | งานพัสดุ</title>
+    <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
+</head>
+<body class="d-flex bg-light">
+    <?php include '../../layouts/sidebar.php'; ?>
+    <div class="flex-grow-1">
+        <?php include '../../layouts/navbar.php'; ?>
+        <div class="content-wrapper">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="mb-1 fw-bold text-dark">
+                        <i class="bi bi-wallet2 icon-gradient-primary me-2"></i> เคลียร์เงินยืมโครงการ
+                    </h4>
+                    <p class="text-muted mb-0">บันทึกยอดเงินจริงพร้อมแนบร้านค้าที่ซื้อ เพื่อทำหลักฐานและส่งตัดงบ</p>
+                </div>
+            </div>
+            
+            <div class="card card-enterprise border-0 overflow-hidden mb-4">
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold text-dark mb-0">รายการรอดำเนินการ (Pending Requests)</h5>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-enterprise mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">ID</th>
+                                <th>โครงการ</th>
+                                <th>รายการ / หมายเหตุ</th>
+                                <th class="text-end">ยอดตั้งไว้ (บาท)</th>
+                                <th>สถานะ</th>
+                                <th>วันที่ขอ</th>
+                                <th class="text-center pe-4">การกระทำ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php 
+                            $modals_html = '';
+                            foreach ($transactions as $t): 
+                                $modals_html .= '
+                                    <!-- Modal บันทึก -->
+                                    <div class="modal fade" id="recordModal'.$t['id'].'" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered text-start">
+                                            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                                                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                                                    <h5 class="modal-title fw-bold text-dark">
+                                                        <i class="bi bi-wallet2 text-primary me-2"></i> เคลียร์เงินยืมและบันทึกจัดซื้อ
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form action="../../actions/supply/complete_borrow.php" method="POST">
+                                                    <div class="modal-body p-4">
+                                                        <input type="hidden" name="transaction_id" value="'.$t['id'].'">
+                                                        <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>
+                                                        โครงการ: <strong>'.htmlspecialchars($t['project_name']).'</strong><br>
+                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 2).' บาท</strong></p>
+                                                        
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">ร้านค้า/ผู้ขาย (Vendor) <span class="text-danger">*</span></label>
+                                                            <input type="text" name="vendor_name" class="form-control form-control-enterprise" placeholder="ระบุชื่อร้านค้าที่จัดซื้อ" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">ยอดเงินที่จ่ายจริงตามบิล (บาท) <span class="text-danger">*</span></label>
+                                                            <input type="number" name="actual_amount" class="form-control form-control-enterprise" step="0.01" value="'.$t['amount'].'" required>
+                                                            <small class="text-muted mt-1 d-block">หากมีเงินทอน ให้ใส่เฉพาะยอดที่จ่ายจริงตามบิลเท่านั้น</small>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">หมายเหตุเพิ่มเติม</label>
+                                                            <textarea name="note" class="form-control form-control-enterprise" rows="2" placeholder="ใส่เลขที่ใบเสร็จ หรือข้อความเตือนความจำ"></textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
+                                                        <button type="button" class="btn btn-light px-4" style="border-radius: 8px;" data-bs-dismiss="modal">ยกเลิก</button>
+                                                        <button type="submit" class="btn btn-primary px-4" style="border-radius: 8px;">ส่งยอดให้งานแผน</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>';
+                            ?>
+                            <tr>
+                                <td class="ps-4 text-muted">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></td>
+                                <td>
+                                    <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></div>
+                                </td>
+                                <td><?php echo htmlspecialchars($t['remark']); ?></td>
+                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                <td>
+                                    <span class="badge badge-finance info"><i class="bi bi-hourglass-split me-1"></i> รอดำเนินการ</span>
+                                </td>
+                                <td><?php echo date('d/m/Y H:i', strtotime($t['created_at'])); ?></td>
+                                <td class="text-center pe-4">
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#recordModal<?php echo $t['id']; ?>">
+                                        บันทึกยอดจริง
+                                    </button>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($transactions)): ?>
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                                    ไม่มีรายการขอจัดซื้อที่รอดำเนินการ
+                                </td>
+                            </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modals (Moved outside of table to fix layout flickering) -->
+    <?php echo $modals_html ?? ''; ?>
+    
+    <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            <?php if ($message): ?>
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+            });
+            Toast.fire({
+                icon: '<?php echo $messageType; ?>',
+                title: '<?php echo addslashes($message); ?>'
+            });
+            <?php endif; ?>
+        });
+    </script>
+</body>
+</html>

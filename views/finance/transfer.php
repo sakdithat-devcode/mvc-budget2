@@ -104,8 +104,11 @@ foreach($funding_sources as $fs) {
                             <td><span class="badge bg-warning">รอโอน</span></td>
                             <td><?php echo isset($t['created_at']) ? date('d/m/Y', strtotime($t['created_at'])) : '-'; ?></td>
                             <td>
-                                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#transferModal<?php echo $t['id']; ?>">
-                                    โอนเงิน
+                                <button type="button" class="btn btn-sm btn-success me-1" data-bs-toggle="modal" data-bs-target="#transferModal<?php echo $t['id']; ?>">
+                                    <i class="bi bi-send-check"></i> โอนเงิน
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmReject(<?php echo $t['id']; ?>)">
+                                    <i class="bi bi-x-circle"></i> ตีกลับ
                                 </button>
                             </td>
                         </tr>
@@ -172,7 +175,48 @@ foreach($funding_sources as $fs) {
     <?php endforeach; ?>
 
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        function confirmReject(id) {
+            Swal.fire({
+                title: 'ยืนยันการตีกลับ?',
+                text: 'กรุณาระบุเหตุผลในการตีกลับรายการนี้',
+                input: 'textarea',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'ยืนยันการตีกลับ',
+                cancelButtonText: 'ยกเลิก',
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'กรุณาระบุเหตุผลในการตีกลับ!';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '../../actions/shared/reject_transaction.php';
+                    
+                    const idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'transaction_id';
+                    idInput.value = id;
+                    
+                    const reasonInput = document.createElement('input');
+                    reasonInput.type = 'hidden';
+                    reasonInput.name = 'rejection_reason';
+                    reasonInput.value = result.value;
+                    
+                    form.appendChild(idInput);
+                    form.appendChild(reasonInput);
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+        
         const fsBalances = <?php echo json_encode($fs_balances); ?>;
         
         document.addEventListener('DOMContentLoaded', function() {

@@ -178,7 +178,8 @@ if (isset($_SESSION['success'])) {
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="../../actions/supply/create_purchase.php" method="POST">
+                <form action="../../actions/supply/create_transaction.php" method="POST">
+                    <input type="hidden" name="transaction_type" value="purchase">
                     <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
@@ -202,8 +203,8 @@ if (isset($_SESSION['success'])) {
                             <input type="number" name="amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">ผู้ขาย/ร้านค้า</label>
-                            <input type="text" name="vendor" class="form-control" placeholder="ชื่อร้าน/บริษัท (ถ้ามี)">
+                            <label class="form-label fw-semibold">ร้านค้า/ผู้ขาย (ถ้ามี)</label>
+                            <input type="text" name="vendor" class="form-control" placeholder="เช่น บริษัท เอ บี ซี จำกัด">
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
@@ -218,6 +219,7 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             <?php if ($message): ?>

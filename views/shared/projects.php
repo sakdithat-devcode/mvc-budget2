@@ -35,17 +35,51 @@ $sql_proj .= " ORDER BY p.id DESC";
 $res_proj = $conn->query($sql_proj);
 $projects = $res_proj ? $res_proj->fetch_all(MYSQLI_ASSOC) : [];
 
-// จัดกลุ่มโครงการตามหมวดหมู่
+// ดึงข้อมูลแหล่งเงินรายได้ที่มีการรับเข้า
+$sql_incomes_sources = "SELECT i.funding_source_id, fs.name as source_name, SUM(i.amount) as total_received 
+                        FROM incomes i 
+                        LEFT JOIN funding_sources fs ON i.funding_source_id = fs.id 
+                        GROUP BY i.funding_source_id, fs.name";
+$res_inc_src = $conn->query($sql_incomes_sources);
+$income_sources = [];
+$total_income_received = 0;
+
+if ($res_inc_src) {
+    while ($row = $res_inc_src->fetch_assoc()) {
+        $income_sources[$row['funding_source_id']] = [
+            'name' => $row['source_name'],
+            'received' => $row['total_received'],
+            'used' => 0
+        ];
+        $total_income_received += $row['total_received'];
+    }
+}
+
+// จัดกลุ่มโครงการตามหมวดหมู่และแยกคำนวณงบประมาณ vs เงินรายได้
 $cat_projects = [];
-$total_estimated = 0;
-$total_actual = 0;
+$total_budget_estimated = 0;
+$total_budget_actual = 0;
+$total_income_actual = 0;
+
 foreach ($projects as $p) {
     $cat_projects[$p['category_id']][] = $p;
-    $total_estimated += $p['estimated_amount'];
-    $total_actual += $p['actual_amount'];
+    
+    // ตรวจสอบว่าโครงการนี้ใช้แหล่งเงินที่เป็นรายได้หรือไม่
+    if (isset($income_sources[$p['funding_source_id']])) {
+        $income_sources[$p['funding_source_id']]['used'] += $p['actual_amount'];
+        $total_income_actual += $p['actual_amount'];
+    } else {
+        // ถือเป็นงบประมาณปกติ
+        $total_budget_estimated += $p['estimated_amount'];
+        $total_budget_actual += $p['actual_amount'];
+    }
 }
-$total_remaining = $total_estimated - $total_actual;
-$overall_percent = $total_estimated > 0 ? min(100, ($total_actual / $total_estimated) * 100) : 0;
+
+$total_budget_remaining = $total_budget_estimated - $total_budget_actual;
+$budget_percent = $total_budget_estimated > 0 ? min(100, ($total_budget_actual / $total_budget_estimated) * 100) : 0;
+
+$total_income_remaining = $total_income_received - $total_income_actual;
+$income_percent = $total_income_received > 0 ? min(100, ($total_income_actual / $total_income_received) * 100) : 0;
 
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
@@ -71,6 +105,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
         .progress-slim { height: 6px; border-radius: 3px; background-color: #e9ecef; margin-top: 5px; }
         .summary-card { border-radius: 12px; border: none; transition: transform 0.2s; }
         .summary-card:hover { transform: translateY(-2px); }
+        .income-source-badge { font-size: 0.8rem; background-color: rgba(255,193,7,0.2); color: #856404; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 4px; border: 1px solid rgba(255,193,7,0.3); }
     </style>
 </head>
 <body class="d-flex">
@@ -84,7 +119,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                     <h4 class="mb-1 fw-bold theme-text">
                         <i class="bi bi-folder2-open icon-gradient-primary me-2"></i> ภาพรวมโครงการและงบประมาณ
                     </h4>
-                    <p class="text-muted mb-0">ดูรายละเอียดหมวดหมู่ โครงการ และสถานะการเบิกจ่าย</p>
+                    <p class="text-muted mb-0">ดูรายละเอียดหมวดหมู่ โครงการ และสถานะการเบิกจ่าย แยกตามประเภทเงิน</p>
                 </div>
                 <div class="d-flex gap-2 align-items-center">
                     <div class="input-group me-2" style="width: 250px;">
@@ -94,7 +129,11 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                 </div>
             </div>
 
-            <!-- Summary Cards -->
+            <!-- Budget Summary Cards -->
+            <div class="d-flex align-items-center mb-3">
+                <div class="bg-primary bg-opacity-10 p-2 rounded me-2"><i class="bi bi-cash-stack text-primary"></i></div>
+                <h5 class="mb-0 fw-bold text-dark">ภาพรวมเงินงบประมาณ <span class="badge bg-light text-secondary border fw-normal ms-2" style="font-size: 0.8rem;">(ไม่รวมรายได้สถานศึกษา)</span></h5>
+            </div>
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
                     <div class="card summary-card bg-primary text-white shadow-sm h-100">
@@ -102,7 +141,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">งบประมาณตั้งไว้ทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_budget_estimated, 2); ?></h3>
                                 </div>
                                 <div class="fs-1 opacity-50"><i class="bi bi-cash-stack"></i></div>
                             </div>
@@ -115,12 +154,12 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">ใช้จ่ายจริงทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_actual, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_budget_actual, 2); ?></h3>
                                 </div>
                                 <div class="fs-1 opacity-50"><i class="bi bi-cart-check"></i></div>
                             </div>
-                            <div class="progress mt-3 bg-white bg-opacity-25" style="height: 4px;">
-                                <div class="progress-bar bg-white" style="width: <?php echo $overall_percent; ?>%"></div>
+                            <div class="progress mt-3 bg-white bg-opacity-25" style="height: 5px;">
+                                <div class="progress-bar bg-white" style="width: <?php echo $budget_percent; ?>%"></div>
                             </div>
                         </div>
                     </div>
@@ -131,9 +170,70 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">คงเหลือทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_remaining, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_budget_remaining, 2); ?></h3>
                                 </div>
                                 <div class="fs-1 opacity-50"><i class="bi bi-piggy-bank"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Income Summary Cards -->
+            <div class="d-flex align-items-center mb-3">
+                <div class="bg-warning bg-opacity-10 p-2 rounded me-2"><i class="bi bi-wallet2 text-warning" style="color: #d39e00 !important;"></i></div>
+                <h5 class="mb-0 fw-bold text-dark">ภาพรวมเงินรายได้สถานศึกษา</h5>
+            </div>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card summary-card border shadow-sm h-100" style="background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%); border-color: #ffe082 !important;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 fw-bold text-dark opacity-75">รายได้รับจริงทั้งหมด</p>
+                                    <h3 class="mb-0 fw-bold text-dark" style="color: #f57f17 !important;">฿<?php echo number_format($total_income_received, 2); ?></h3>
+                                </div>
+                                <div class="fs-1" style="color: rgba(245, 127, 23, 0.2);"><i class="bi bi-wallet2"></i></div>
+                            </div>
+                            <?php if (!empty($income_sources)): ?>
+                                <div class="mt-3">
+                                    <?php foreach($income_sources as $src): ?>
+                                        <div class="income-source-badge d-block text-start mb-1">
+                                            <i class="bi bi-box-arrow-in-right me-1"></i> <?php echo htmlspecialchars($src['name']); ?>: ฿<?php echo number_format($src['received'], 2); ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card summary-card bg-white border shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-muted">ใช้จ่ายจากเงินรายได้</p>
+                                    <h3 class="mb-0 fw-bold text-success">฿<?php echo number_format($total_income_actual, 2); ?></h3>
+                                </div>
+                                <div class="fs-1 text-success opacity-25"><i class="bi bi-cart-check"></i></div>
+                            </div>
+                            <div class="progress mt-3 bg-light" style="height: 5px;">
+                                <div class="progress-bar bg-warning" style="width: <?php echo $income_percent; ?>%"></div>
+                            </div>
+                            <p class="text-muted small mt-2 mb-0">ใช้ไปแล้ว <?php echo number_format($income_percent, 1); ?>%</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card summary-card bg-white border shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-muted">คงเหลือเงินรายได้</p>
+                                    <h3 class="mb-0 fw-bold text-info">฿<?php echo number_format($total_income_remaining, 2); ?></h3>
+                                </div>
+                                <div class="fs-1 text-info opacity-25"><i class="bi bi-piggy-bank"></i></div>
                             </div>
                         </div>
                     </div>
@@ -158,9 +258,10 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-4">หมวดหมู่ / ชื่อโครงการ</th>
-                                    <th class="text-end view-header-amount" style="width: 200px;">งบประมาณรวม (฿)</th>
-                                    <th class="text-end view-header-actual" style="width: 180px;">ใช้จ่ายจริง (฿)</th>
-                                    <th class="text-end view-header-remain" style="width: 180px;">คงเหลือ (฿)</th>
+                                    <th class="text-end view-header-amount" style="width: 150px;">งบตามแผน (฿)</th>
+                                    <th class="text-end view-header-allocated" style="width: 150px;">งบจัดสรร (฿)</th>
+                                    <th class="text-end view-header-actual" style="width: 150px;">ใช้จ่ายจริง (฿)</th>
+                                    <th class="text-end view-header-remain" style="width: 150px;">คงเหลือ (฿)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -176,7 +277,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 <?php foreach ($categories as $cat): ?>
                                 <!-- Category Row -->
                                 <tr class="category-row">
-                                    <td colspan="4" class="ps-4 fw-bold text-dark border-bottom">
+                                    <td colspan="5" class="ps-4 fw-bold text-dark border-bottom">
                                         <i class="bi bi-folder2-open text-primary me-2"></i>
                                         <?php echo htmlspecialchars($cat['name']); ?>
                                         <span class="badge bg-secondary ms-2 rounded-pill" style="font-size: 0.7rem;">
@@ -188,8 +289,8 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                     <?php 
                                     if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
                                         foreach ($cat_projects[$cat['id']] as $p):
-                                            $p_rem = $p['estimated_amount'] - $p['actual_amount'];
-                                            $pct = $p['estimated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['estimated_amount']) * 100) : 0;
+                                            $p_rem = $p['allocated_amount'] - $p['actual_amount'];
+                                            $pct = $p['allocated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['allocated_amount']) * 100) : 0;
                                             $pb_color = $pct > 90 ? 'bg-danger' : ($pct > 75 ? 'bg-warning' : 'bg-success');
                                             
                                             // ข้อมูลแต่ละงวดสำหรับ JS
@@ -219,11 +320,20 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         </td>
                                         
                                         <td class="text-end fw-semibold cell-amount">
-                                            <div class="view-all-content">
+                                            <div class="view-all-content text-muted">
                                                 <?php echo number_format($p['estimated_amount'], 2); ?>
                                             </div>
                                             <div class="view-period-content d-none period-amount-display">
                                                 0.00
+                                            </div>
+                                        </td>
+                                        
+                                        <td class="text-end fw-bold text-primary cell-allocated">
+                                            <div class="view-all-content">
+                                                <?php echo number_format($p['allocated_amount'], 2); ?>
+                                            </div>
+                                            <div class="view-period-content d-none">
+                                                -
                                             </div>
                                         </td>
                                         

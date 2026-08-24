@@ -10,27 +10,61 @@ if (!isset($_SESSION['user_id'])) {
 
 $page_title = 'ติดตามสถานะการเบิกจ่าย';
 
-// Fetch all transactions
+$search = $_GET['search'] ?? '';
+$status_filter = $_GET['status'] ?? '';
+
+// Build query dynamically
 $sql = "SELECT t.*, p.name as project_name 
         FROM transactions t 
         LEFT JOIN projects p ON t.project_id = p.id 
-        ORDER BY t.updated_at DESC, t.id DESC 
-        LIMIT 100";
-$result = $conn->query($sql);
-$transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+        WHERE 1=1 ";
+
+$params = [];
+$types = "";
+
+if (!empty($search)) {
+    $sql .= " AND (t.id = ? OR p.name LIKE ? OR t.remark LIKE ?) ";
+    $search_id = intval(str_replace('#', '', $search));
+    $search_like = "%{$search}%";
+    $params[] = $search_id;
+    $params[] = $search_like;
+    $params[] = $search_like;
+    $types .= "iss";
+}
+
+if (!empty($status_filter)) {
+    $sql .= " AND t.status = ? ";
+    $params[] = $status_filter;
+    $types .= "s";
+}
+
+$sql .= " ORDER BY t.updated_at DESC, t.id DESC LIMIT 100";
+
+$stmt = $conn->prepare($sql);
+if (!empty($params)) {
+    $stmt->bind_param($types, ...$params);
+}
+$stmt->execute();
+$transactions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?? [];
 
 function getStatusBadge($status) {
-    switch($status) {
-        case 'pending_supply':
-            return '<span class="badge bg-secondary"><i class="bi bi-box me-1"></i>รอดำเนินการ (พัสดุ)</span>';
-        case 'pending_plan':
-            return '<span class="badge bg-warning text-dark"><i class="bi bi-scissors me-1"></i>รอตัดงบ (แผน)</span>';
-        case 'pending_finance':
-            return '<span class="badge bg-info text-dark"><i class="bi bi-send-check me-1"></i>รอโอนเงิน (การเงิน)</span>';
-        case 'completed':
-            return '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>เสร็จสิ้น</span>';
-        default:
-            return '<span class="badge bg-light text-dark">'.$status.'</span>';
+    switch ($status) {
+        case 'pending_supply': return '<span class="badge bg-info text-dark rounded-pill px-3"><i class="bi bi-box me-1"></i>รอพัสดุ</span>';
+        case 'pending_plan': return '<span class="badge bg-warning text-dark rounded-pill px-3"><i class="bi bi-calculator me-1"></i>รองานแผนตัดงบ</span>';
+        case 'pending_finance': return '<span class="badge bg-primary rounded-pill px-3"><i class="bi bi-cash me-1"></i>รอการเงินเบิกจ่าย</span>';
+        case 'completed': return '<span class="badge bg-success rounded-pill px-3"><i class="bi bi-check-circle me-1"></i>เสร็จสิ้น</span>';
+        case 'rejected': return '<span class="badge bg-danger rounded-pill px-3"><i class="bi bi-x-circle me-1"></i>ตีกลับ</span>';
+        default: return '<span class="badge bg-secondary rounded-pill px-3">'.$status.'</span>';
+    }
+}
+
+function getTransactionTypeBadge($type) {
+    switch ($type) {
+        case 'purchase': return '<span class="badge bg-secondary rounded-pill px-2">จัดซื้อจัดจ้าง</span>';
+        case 'borrow': return '<span class="badge bg-info text-dark rounded-pill px-2">ยืมเงิน</span>';
+        case 'borrow_trip': return '<span class="badge bg-warning text-dark rounded-pill px-2">ไปราชการ</span>';
+        case 'borrow_project': return '<span class="badge bg-primary rounded-pill px-2">ยืมเงินโครงการ</span>';
+        default: return '<span class="badge bg-light text-dark rounded-pill px-2">'.$type.'</span>';
     }
 }
 ?>
@@ -58,6 +92,37 @@ function getStatusBadge($status) {
                 </div>
             </div>
             
+            <!-- Search & Filter Form -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <form method="GET" action="tracking.php" class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label text-muted small">ค้นหารายการ</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="รหัสรายการ, ชื่อโครงการ, รายละเอียด..." value="<?php echo htmlspecialchars($search); ?>">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">สถานะ</label>
+                            <select name="status" class="form-select">
+                                <option value="">-- สถานะทั้งหมด --</option>
+                                <option value="pending_supply" <?php echo $status_filter === 'pending_supply' ? 'selected' : ''; ?>>รอดำเนินการ (พัสดุ) / ตีกลับ</option>
+                                <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รอตัดงบ (แผน)</option>
+                                <option value="pending_finance" <?php echo $status_filter === 'pending_finance' ? 'selected' : ''; ?>>รอโอนเงิน (การเงิน)</option>
+                                <option value="completed" <?php echo $status_filter === 'completed' ? 'selected' : ''; ?>>เสร็จสิ้น</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-filter"></i> กรองข้อมูล</button>
+                            <?php if(!empty($search) || !empty($status_filter)): ?>
+                                <a href="tracking.php" class="btn btn-light"><i class="bi bi-x-circle"></i> ล้างค่า</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
             <div class="card card-modern border-0 shadow-sm">
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -77,7 +142,15 @@ function getStatusBadge($status) {
                                 <tr>
                                     <td class="ps-4"><span class="badge bg-light text-dark border">#<?php echo $t['id']; ?></span></td>
                                     <td class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></td>
-                                    <td class="text-muted small"><?php echo htmlspecialchars($t['remark']); ?></td>
+                                    <td>
+                                        <div class="mb-1"><?php echo getTransactionTypeBadge($t['transaction_type']); ?></div>
+                                        <div class="text-muted small"><?php echo htmlspecialchars($t['remark']); ?></div>
+                                        <?php if (!empty($t['rejection_reason'])): ?>
+                                            <div class="mt-1 small text-danger">
+                                                <i class="bi bi-exclamation-triangle-fill"></i> เหตุผลที่ถูกตีกลับ: <?php echo htmlspecialchars($t['rejection_reason']); ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-end fw-bold text-danger">
                                         <?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
                                     </td>

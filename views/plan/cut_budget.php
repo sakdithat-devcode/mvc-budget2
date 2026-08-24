@@ -93,8 +93,11 @@ if (isset($_SESSION['success'])) {
                                     </span>
                                 </td>
                                 <td class="text-end pe-4">
-                                    <button class="btn btn-outline-danger px-3 rounded-pill" style="font-size: 0.85rem;" onclick="confirmCut(<?php echo $t['id']; ?>)">
+                                    <button class="btn btn-outline-info px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="confirmCut(<?php echo $t['id']; ?>)">
                                         <i class="bi bi-scissors me-1"></i> ยืนยันตัดงบ
+                                    </button>
+                                    <button class="btn btn-outline-danger px-3 rounded-pill" style="font-size: 0.85rem;" onclick="confirmReject(<?php echo $t['id']; ?>)">
+                                        <i class="bi bi-x-circle me-1"></i> ตีกลับ
                                     </button>
                                 </td>
                             </tr>
@@ -131,6 +134,46 @@ if (isset($_SESSION['success'])) {
             }).then((result) => {
                 if (result.isConfirmed) {
                     window.location.href = `../../actions/plan/cut_budget.php?id=${id}`;
+                }
+            });
+        }
+
+        function confirmReject(id) {
+            Swal.fire({
+                title: 'ยืนยันการตีกลับ?',
+                text: 'กรุณาระบุเหตุผลในการตีกลับรายการนี้',
+                input: 'textarea',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'ยืนยันการตีกลับ',
+                cancelButtonText: 'ยกเลิก',
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'กรุณาระบุเหตุผลในการตีกลับ!';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '../../actions/shared/reject_transaction.php';
+                    
+                    const idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'transaction_id';
+                    idInput.value = id;
+                    
+                    const reasonInput = document.createElement('input');
+                    reasonInput.type = 'hidden';
+                    reasonInput.name = 'rejection_reason';
+                    reasonInput.value = result.value;
+                    
+                    form.appendChild(idInput);
+                    form.appendChild(reasonInput);
+                    document.body.appendChild(form);
+                    form.submit();
                 }
             });
         }

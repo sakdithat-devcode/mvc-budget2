@@ -9,7 +9,7 @@ $transactions = [];
 $sql = "SELECT t.*, p.name as project_name 
         FROM transactions t 
         LEFT JOIN projects p ON t.project_id = p.id
-        WHERE t.current_assignee = 'supply' 
+        WHERE t.current_assignee = 'supply' AND t.transaction_type != 'borrow_project'
         ORDER BY t.id DESC";
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];

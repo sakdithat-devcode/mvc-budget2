@@ -53,24 +53,7 @@ foreach ($projects as $p) {
 $total_remaining = $total_estimated - $total_actual;
 $overall_percent = $total_estimated > 0 ? min(100, ($total_actual / $total_estimated) * 100) : 0;
 
-// คำนวณยอดเงินรายได้ที่รับเข้ามาจริง (สำหรับแสดงสถานะ)
-$sql_incomes_total = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
-$res_inc = $conn->query($sql_incomes_total);
-$incomes_summary = [];
-if($res_inc) {
-    while($r = $res_inc->fetch_assoc()) {
-        $incomes_summary[$r['funding_source_id']] = $r['total_received'];
-    }
-}
-
-// ยอดจัดสรรไปแล้วของแต่ละ funding_source (ID 2, 4, 5)
-$allocated_summary = [];
-foreach ($projects as $p) {
-    $fs_id = $p['funding_source_id'];
-    if (!isset($allocated_summary[$fs_id])) $allocated_summary[$fs_id] = 0;
-    $allocated_summary[$fs_id] += $p['estimated_amount'];
-}
-
+// Removed income summary and allocated summary per user request
 $message = '';
 $messageType = 'info';
 if (isset($_SESSION['success'])) {
@@ -171,36 +154,6 @@ $page_title = 'จัดการโครงการและหมวดห�
                 </div>
             </div>
 
-            <!-- Income Validation Summary -->
-            <div class="row g-2 mb-3">
-                <?php foreach([2, 4, 5] as $track_id): 
-                    $fs_name = '';
-                    foreach($funding_sources as $fs) {
-                        if($fs['id'] == $track_id) { $fs_name = $fs['name']; break; }
-                    }
-                    if(!$fs_name) continue;
-                    
-                    $inc = $incomes_summary[$track_id] ?? 0;
-                    $alloc = $allocated_summary[$track_id] ?? 0;
-                    $rem = $inc - $alloc;
-                    
-                    if($inc > 0 || $alloc > 0):
-                ?>
-                <div class="col-md-4">
-                    <div class="alert <?php echo $rem < 0 ? 'alert-danger border-danger border-start border-4' : 'alert-info border-info border-start border-4'; ?> py-2 mb-0 shadow-sm d-flex justify-content-between align-items-center">
-                        <div class="small fw-bold">
-                            <i class="bi bi-wallet2 me-1"></i> <?php echo htmlspecialchars($fs_name); ?>
-                        </div>
-                        <div class="text-end small">
-                            <div class="text-muted" style="font-size: 0.75rem;">รับเข้าจริง: ฿<?php echo number_format($inc, 2); ?></div>
-                            <div class="<?php echo $rem < 0 ? 'text-danger fw-bold' : 'text-success fw-bold'; ?>" style="font-size: 0.8rem;">
-                                <?php if($rem < 0): ?><i class="bi bi-exclamation-triangle-fill"></i> เกินงบ: ฿<?php echo number_format(abs($rem), 2); ?><?php else: ?>ว่างให้ตั้งงบ: ฿<?php echo number_format($rem, 2); ?><?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <?php endif; endforeach; ?>
-            </div>
 
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">
@@ -273,10 +226,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-4">หมวดหมู่ / ชื่อโครงการ</th>
-                                        <th class="text-end view-header-amount" style="width: 180px;">งบประมาณรวม (฿)</th>
+                                        <th class="text-end view-header-amount" style="width: 150px;">งบตามแผน (฿)</th>
+                                        <th class="text-end view-header-allocated" style="width: 150px;">งบจัดสรร (฿)</th>
                                         <th class="text-end view-header-actual" style="width: 150px;">ใช้จ่ายจริง (฿)</th>
                                         <th class="text-end view-header-remain" style="width: 150px;">คงเหลือ (฿)</th>
-                                        <th class="text-center view-header-action" style="width: 180px;">การทำงาน</th>
+                                        <th class="text-center view-header-action" style="width: 120px;">การทำงาน</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -295,7 +249,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     <?php foreach ($categories as $cat): ?>
                                     <!-- Category Row -->
                                     <tr class="category-row">
-                                        <td colspan="4" class="ps-4 fw-bold text-dark border-bottom">
+                                        <td colspan="5" class="ps-4 fw-bold text-dark border-bottom">
                                             <i class="bi bi-folder2-open text-primary me-2"></i>
                                             <?php echo htmlspecialchars($cat['name']); ?>
                                             <span class="badge bg-secondary ms-2 rounded-pill" style="font-size: 0.7rem;">
@@ -314,8 +268,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                                         <?php 
                                         if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
                                             foreach ($cat_projects[$cat['id']] as $p):
-                                                $p_rem = $p['estimated_amount'] - $p['actual_amount'];
-                                                $pct = $p['estimated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['estimated_amount']) * 100) : 0;
+                                                $p_rem = $p['allocated_amount'] - $p['actual_amount'];
+                                                $pct = $p['allocated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['allocated_amount']) * 100) : 0;
                                                 $pb_color = $pct > 90 ? 'bg-danger' : ($pct > 75 ? 'bg-warning' : 'bg-success');
                                                 
                                                 // ข้อมูลแต่ละงวดสำหรับ JS
@@ -437,11 +391,20 @@ $page_title = 'จัดการโครงการและหมวดห�
                                             
                                             <!-- These cells will be manipulated by JS based on view -->
                                             <td class="text-end fw-semibold cell-amount">
-                                                <div class="view-all-content">
+                                                <div class="view-all-content text-muted">
                                                     <?php echo number_format($p['estimated_amount'], 2); ?>
                                                 </div>
                                                 <div class="view-period-content d-none period-amount-display">
                                                     0.00
+                                                </div>
+                                            </td>
+
+                                            <td class="text-end fw-bold text-primary cell-allocated">
+                                                <div class="view-all-content">
+                                                    <?php echo number_format($p['allocated_amount'], 2); ?>
+                                                </div>
+                                                <div class="view-period-content d-none">
+                                                    -
                                                 </div>
                                             </td>
                                             
@@ -481,7 +444,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                                         <?php endforeach; 
                                         else: ?>
                                         <tr>
-                                            <td colspan="5" class="indent-project text-muted fst-italic small py-2">
+                                            <td colspan="6" class="indent-project text-muted fst-italic small py-2">
                                                 - ไม่มีโครงการในหมวดหมู่นี้ -
                                             </td>
                                         </tr>

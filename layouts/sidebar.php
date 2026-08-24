@@ -95,6 +95,12 @@ Language::setLang($current_lang);
                         <span><?php echo __('menu_installments'); ?></span>
                     </a>
                 </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/allocate_budget.php" class="nav-link">
+                        <i class="bi bi-diagram-3"></i>
+                        <span>จัดสรรงบประมาณจริง</span>
+                    </a>
+                </div>
 
                 <div class="menu-item">
                     <a href="../../views/plan/cut_budget.php" class="nav-link">
@@ -115,6 +121,12 @@ Language::setLang($current_lang);
                     <a href="../../views/supply/record_expense.php" class="nav-link">
                         <i class="bi bi-receipt"></i>
                         <span><?php echo __('menu_record_expense'); ?></span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/supply/borrows_clear.php" class="nav-link">
+                        <i class="bi bi-wallet2"></i>
+                        <span>เคลียร์เงินยืม</span>
                     </a>
                 </div>
                 <div class="menu-item">
