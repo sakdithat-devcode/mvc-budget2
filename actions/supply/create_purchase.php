@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
-        $_SESSION['error'] = 'ยอดเงินเกินงบประมาณคงเหลือ (คงเหลือ ' . number_format($remaining, 2) . ' บาท)';
+        $_SESSION['error'] = 'ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร (คงเหลือ ' . number_format($remaining, 2) . ' บาท)';
         header("Location: ../../views/supply/purchases.php");
         exit;
     }

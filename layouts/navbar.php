@@ -15,7 +15,7 @@ $page_title = $page_title ?? 'หน้าหลัก';
 $unread_count = Notification::getUnreadCount($conn, $user_role, $user_id);
 $notifications = Notification::getRecent($conn, $user_role, $user_id, 8);
 ?>
-<nav class="navbar navbar-expand bg-white px-4 py-2">
+<nav class="navbar navbar-expand bg-white shadow-sm border-0 px-4 py-2">
   <div class="container-fluid p-0">
     <div class="d-flex align-items-center">
         <button class="navbar-toggler d-md-none me-3 border-0 bg-transparent nav-icon" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu">

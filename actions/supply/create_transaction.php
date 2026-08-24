@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // ตรวจสอบงบคงเหลือของโครงการ
-    $stmt = $conn->prepare("SELECT estimated_amount, actual_amount FROM projects WHERE id = ?");
+    // ตรวจสอบงบจัดสรรคงเหลือของโครงการ (งบจริง)
+    $stmt = $conn->prepare("SELECT allocated_amount, actual_amount FROM projects WHERE id = ?");
     $stmt->bind_param("i", $project_id);
     $stmt->execute();
     $proj = $stmt->get_result()->fetch_assoc();
@@ -34,9 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $remaining = $proj['estimated_amount'] - $proj['actual_amount'];
+    $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
-        $_SESSION['error'] = 'ยอดเงินเกินงบประมาณคงเหลือ (คงเหลือ ' . number_format($remaining, 2) . ' บาท)';
+        $_SESSION['error'] = 'ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร (คงเหลือ ' . number_format($remaining, 2) . ' บาท)';
         header("Location: ../../views/supply/purchases.php");
         exit;
     }

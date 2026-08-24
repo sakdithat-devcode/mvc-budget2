@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $category_id = intval($_POST['category_id'] ?? 0);
     $name = trim($_POST['name'] ?? '');
     $amount = floatval($_POST['amount'] ?? 0);
+    $allocated_amount = isset($_POST['allocated_amount']) ? floatval($_POST['allocated_amount']) : 0;
     
     $funding_source_id = !empty($_POST['funding_source_id']) ? (int)$_POST['funding_source_id'] : null;
     $other_funding_source = !empty($_POST['other_funding_source']) ? trim($_POST['other_funding_source']) : null;
@@ -20,8 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['error'] = 'ข้อมูลไม่ถูกต้อง';
     } else {
         $is_valid = true;
-        $period_amounts = isset($_POST['period_amounts']) && is_array($_POST['period_amounts']) ? $_POST['period_amounts'] : [];
-        $total_new_amount = array_sum($period_amounts);
+        $total_new_amount = $amount;
         
         $tracked_incomes = [2, 4, 5];
         if ($funding_source_id && in_array($funding_source_id, $tracked_incomes)) {
@@ -45,16 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($is_valid) {
             $budgetCtrl = new BudgetController($conn);
-            // We pass 0 for amount because saveInstallmentMatrix will recalculate and update estimated_amount
-        if ($budgetCtrl->editProject($project_id, $category_id, $name, 0, $_SESSION['user_id'], $funding_source_id, $other_funding_source, $expenditure_type_id)) {
-            
-            // Save period amounts
-            $period_amounts = isset($_POST['period_amounts']) && is_array($_POST['period_amounts']) ? $_POST['period_amounts'] : [];
-            if (!empty($period_amounts)) {
-                $dataToSave = [$project_id => $period_amounts];
-                $budgetCtrl->saveInstallmentMatrix($dataToSave, $_SESSION['user_id']);
-            }
-            
+        if ($budgetCtrl->editProject($project_id, $category_id, $name, $amount, $allocated_amount, $_SESSION['user_id'], $funding_source_id, $other_funding_source, $expenditure_type_id)) {
             $_SESSION['success'] = 'แก้ไขโครงการเรียบร้อยแล้ว';
         } else {
             $_SESSION['error'] = 'เกิดข้อผิดพลาดในการแก้ไขโครงการ';

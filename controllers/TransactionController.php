@@ -77,7 +77,7 @@ class TransactionController {
     // งานแผนกดตัดงบ แล้วส่งเรื่องต่อให้การเงิน
     public function planCutBudgetAndSendToFinance(int $transaction_id, int $user_id): bool {
         // Fetch transaction details
-        $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, p.name as project_name 
+        $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual 
                        FROM {$this->table} t 
                        LEFT JOIN projects p ON t.project_id = p.id 
                        WHERE t.id = ?";
@@ -89,6 +89,12 @@ class TransactionController {
         if ($t) {
             $cut_amount = $t['actual_amount'] ?? $t['amount'];
             if ($t['project_id']) {
+                $allocated = $t['allocated_amount'];
+                $actual = $t['p_actual'];
+                if (($actual + $cut_amount) > $allocated) {
+                    throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+                }
+                
                 // ตัดงบจริงจากโครงการ (ถ้ามีโครงการ)
                 $sql = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
                 $stmt = $this->conn->prepare($sql);

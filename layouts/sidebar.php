@@ -84,21 +84,21 @@ Language::setLang($current_lang);
             <?php elseif ($role == 'plan'): ?>
                 <div class="menu-section-title px-4 mt-4"><?php echo __('menu_manage_projects'); ?></div>
                 <div class="menu-item">
-                    <a href="../../views/plan/manage_structure.php" class="nav-link">
+                    <a href="../../views/plan/manage_estimated.php" class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'manage_estimated.php' ? 'active' : ''; ?>">
                         <i class="bi bi-folder-plus"></i>
-                        <span><?php echo __('menu_project_structure'); ?></span>
+                        <span>จัดการโครงการ (งบขอตั้ง)</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/manage_structure.php" class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'manage_structure.php' ? 'active' : ''; ?>">
+                        <i class="bi bi-cash-coin"></i>
+                        <span>จัดสรรเงินเข้าโครงการ (งบจริง)</span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/plan/installments.php" class="nav-link">
                         <i class="bi bi-calendar-check"></i>
                         <span><?php echo __('menu_installments'); ?></span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/plan/allocate_budget.php" class="nav-link">
-                        <i class="bi bi-diagram-3"></i>
-                        <span>จัดสรรงบประมาณจริง</span>
                     </a>
                 </div>
 

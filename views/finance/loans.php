@@ -16,7 +16,7 @@ $result = $conn->query($sql);
 $loans = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
 // ดึงโครงการทั้งหมดที่ active
-$projSql = "SELECT id, name, estimated_amount, actual_amount FROM projects WHERE status = 'active' ORDER BY name ASC";
+$projSql = "SELECT id, name, estimated_amount, allocated_amount, actual_amount FROM projects WHERE status = 'active' ORDER BY name ASC";
 $projRes = $conn->query($projSql);
 $projects = $projRes ? $projRes->fetch_all(MYSQLI_ASSOC) : [];
 
@@ -140,7 +140,7 @@ if (isset($_SESSION['success'])) {
                             <select name="project_id" id="project_select" class="form-select" required>
                                 <option value="">-- เลือกโครงการ --</option>
                                 <?php foreach ($projects as $p): 
-                                    $rem = $p['estimated_amount'] - $p['actual_amount'];
+                                    $rem = ($p['allocated_amount'] ?? 0) - ($p['actual_amount'] ?? 0);
                                 ?>
                                 <option value="<?php echo $p['id']; ?>">
                                     <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)

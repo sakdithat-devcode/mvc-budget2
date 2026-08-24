@@ -17,7 +17,7 @@ $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
 // ดึงโครงการทั้งหมดที่ active
-$projSql = "SELECT id, name, estimated_amount, actual_amount FROM projects WHERE status = 'active' ORDER BY name ASC";
+$projSql = "SELECT id, name, estimated_amount, allocated_amount, actual_amount FROM projects WHERE status = 'active' ORDER BY name ASC";
 $projRes = $conn->query($projSql);
 $projects = $projRes ? $projRes->fetch_all(MYSQLI_ASSOC) : [];
 
@@ -82,17 +82,17 @@ if (isset($_SESSION['success'])) {
                             </thead>
                             <tbody>
                                 <?php foreach ($projects as $p): 
-                                    $est = $p['estimated_amount'] ?? 0;
+                                    $alloc = $p['allocated_amount'] ?? 0;
                                     $act = $p['actual_amount'] ?? 0;
-                                    $rem = $est - $act;
-                                    $percent = $est > 0 ? ($act / $est) * 100 : 0;
+                                    $rem = $alloc - $act;
+                                    $percent = $alloc > 0 ? ($act / $alloc) * 100 : 0;
                                     $color = 'success';
                                     if ($percent >= 90) $color = 'danger';
                                     elseif ($percent >= 60) $color = 'warning';
                                 ?>
                                 <tr>
                                     <td><i class="bi bi-folder2 me-2 text-primary"></i><?php echo htmlspecialchars($p['name']); ?></td>
-                                    <td class="text-end fw-semibold">฿<?php echo number_format($est, 2); ?></td>
+                                    <td class="text-end fw-semibold">฿<?php echo number_format($alloc, 2); ?></td>
                                     <td class="text-end text-danger">฿<?php echo number_format($act, 2); ?></td>
                                     <td class="text-end text-<?php echo $color; ?> fw-bold">฿<?php echo number_format($rem, 2); ?></td>
                                     <td style="width: 150px;">
