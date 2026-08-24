@@ -9,19 +9,19 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] === 'admin') {
     exit();
 }
 
-$username = $_SESSION['username'] ?? '';
-$stmt = $conn->prepare("SELECT id, profile_pic, preferences FROM user WHERE username = ?");
-$stmt->bind_param("s", $username);
+require_once __DIR__ . '/../../helpers/UserSettings.php';
+
+$stmt = $conn->prepare("SELECT profile_pic FROM user WHERE id = ?");
+$stmt->bind_param("i", $_SESSION['user_id']);
 $stmt->execute();
 $user_data = $stmt->get_result()->fetch_assoc();
-
 $profile_pic = $user_data['profile_pic'] ?? null;
-$preferences = $user_data['preferences'] ? json_decode($user_data['preferences'], true) : [];
-$app_font = $preferences['font'] ?? 'sarabun';
-$app_theme = $preferences['theme'] ?? 'light';
-$app_lang = $preferences['language'] ?? 'th';
-$notif_email = $preferences['notif_email'] ?? false;
-$notif_system = $preferences['notif_system'] ?? false;
+
+$app_font = UserSettings::get($conn, $_SESSION['user_id'], 'font');
+$app_theme = UserSettings::get($conn, $_SESSION['user_id'], 'theme');
+$app_lang = UserSettings::get($conn, $_SESSION['user_id'], 'language');
+$notif_email = UserSettings::get($conn, $_SESSION['user_id'], 'notif_email');
+$notif_system = UserSettings::get($conn, $_SESSION['user_id'], 'notif_system');
 
 require_once __DIR__ . '/../../helpers/Language.php';
 Language::setLang($app_lang);

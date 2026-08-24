@@ -26,7 +26,7 @@ class BudgetController {
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id 
                 LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
                 LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id
-                WHERE 1=1 ";
+                WHERE p.is_deleted = 0 ";
         
         if ($fiscal_year_id) {
             $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
@@ -76,7 +76,7 @@ class BudgetController {
      * ฟังก์ชัน: ดูรายการหมวดหมู่ทั้งหมด
      */
     public function getAllCategories() {
-        $sql = "SELECT * FROM budget_categories ORDER BY sort_order ASC, id ASC";
+        $sql = "SELECT * FROM budget_categories WHERE is_deleted = 0 ORDER BY sort_order ASC, id ASC";
         $result = $this->conn->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
     }
@@ -124,7 +124,7 @@ class BudgetController {
             return false; // ไม่สามารถลบได้เพราะมีโครงการใช้งานอยู่
         }
         
-        $sql = "DELETE FROM budget_categories WHERE id = ?";
+        $sql = "UPDATE budget_categories SET is_deleted = 1 WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
         $stmt->bind_param("i", $category_id);
@@ -135,7 +135,7 @@ class BudgetController {
      * ฟังก์ชัน: ดูโครงการตามหมวดหมู่
      */
     public function getProjectsByCategory($category_id) {
-        $sql = "SELECT * FROM {$this->table} WHERE category_id = ? AND status = 'active'";
+        $sql = "SELECT * FROM {$this->table} WHERE category_id = ? AND status = 'active' AND is_deleted = 0";
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("i", $category_id);
         $stmt->execute();
@@ -236,10 +236,10 @@ class BudgetController {
             return false; // ห้ามลบถ้ามีการเบิกจ่ายแล้ว
         }
 
-        // ลบจาก project_installments ก่อน
-        $this->conn->query("DELETE FROM project_installments WHERE project_id = $project_id");
-
-        $sql = "DELETE FROM {$this->table} WHERE id = ?";
+        // ลบจาก project_installments ก่อน (Soft delete for installments is not needed as they are dependent, or we can just leave them)
+        // We will just do soft delete on project
+        
+        $sql = "UPDATE {$this->table} SET is_deleted = 1 WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
         $stmt->bind_param("i", $project_id);

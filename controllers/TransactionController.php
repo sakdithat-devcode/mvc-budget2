@@ -31,7 +31,7 @@ class TransactionController {
         $sql = "SELECT t.*, p.name as project_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
-                WHERE t.current_assignee = ?
+                WHERE t.current_assignee = ? AND t.is_deleted = 0
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -44,7 +44,7 @@ class TransactionController {
         $sql = "SELECT t.*, p.name as project_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
-                WHERE t.current_assignee = ? AND t.transaction_type != ?
+                WHERE t.current_assignee = ? AND t.transaction_type != ? AND t.is_deleted = 0
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -59,7 +59,7 @@ class TransactionController {
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN user u ON t.created_by = u.id
-                WHERE t.transaction_type = ?
+                WHERE t.transaction_type = ? AND t.is_deleted = 0
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -76,7 +76,7 @@ class TransactionController {
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN user u ON t.created_by = u.id
-                WHERE t.transaction_type IN ($typesStr)
+                WHERE t.transaction_type IN ($typesStr) AND t.is_deleted = 0
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -90,6 +90,7 @@ class TransactionController {
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN user u ON t.created_by = u.id
+                WHERE t.is_deleted = 0
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];

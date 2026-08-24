@@ -19,7 +19,7 @@ class AuthController {
      */
     public function login(string $username, string $password): array {
         // ค้นหาผู้ใช้งานในตาราง user
-        $sql = "SELECT * FROM user WHERE username = ? AND status = 'active'";
+        $sql = "SELECT * FROM user WHERE username = ? AND status = 'active' AND is_deleted = 0";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) {
             return ['success' => false, 'message' => 'Database error'];

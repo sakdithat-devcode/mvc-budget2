@@ -36,6 +36,13 @@ $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
 $global_pool = $budgetCtrl->getGlobalBudgetPoolTotal($fiscal_year_id ?? 0);
 $pool_remaining = $global_pool - $total_allocated;
 
+// ดึงยอดเงินรายได้ทั้งหมด
+$res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes");
+$total_income = 0;
+if ($res_inc && $row = $res_inc->fetch_assoc()) {
+    $total_income = (float)$row['total_received'];
+}
+
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
 <!DOCTYPE html>
@@ -86,8 +93,8 @@ $page_title = 'ภาพรวมโครงการและงบประ�
 
 
             <!-- Summary Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-3">
+            <div class="row row-cols-1 row-cols-md-4 g-3 mb-4">
+                <div class="col">
                     <div class="card summary-card bg-info text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -102,7 +109,22 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col">
+                    <div class="card summary-card bg-secondary bg-gradient text-white shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 opacity-75">เงินรายได้รวม</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 2); ?></h3>
+                                </div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-cash-stack fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
                     <div class="card summary-card <?php echo $pool_remaining >= 0 ? 'bg-warning' : 'bg-danger'; ?> text-dark shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -117,7 +139,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col">
                     <div class="card summary-card bg-success text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -127,21 +149,6 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-diagram-3 fs-4"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card summary-card bg-primary text-white shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <p class="mb-1 opacity-75">งบขอตั้งรวมทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
-                                </div>
-                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                    <i class="bi bi-file-earmark-bar-graph fs-4"></i>
                                 </div>
                             </div>
                         </div>

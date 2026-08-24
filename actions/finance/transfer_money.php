@@ -23,9 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['transaction_id'])) {
             $result = $transactionCtrl->financeTransferMoneyAndComplete($transaction_id, $user_id, $funding_source_id);
             
             if ($result) {
-                $_SESSION['success'] = 'โอนเงินเสร็จสิ้น';
+                $_SESSION['success'] = "โอนเงินเรียบร้อยแล้ว";
             } else {
-                $_SESSION['error'] = 'เกิดข้อผิดพลาดในการโอนเงิน';
+                $_SESSION['error'] = "ไม่สามารถโอนเงินได้ กรุณาลองใหม่อีกครั้ง";
             }
         } catch (Exception $e) {
             $_SESSION['error'] = 'เกิดข้อผิดพลาด: ' . $e->getMessage();
@@ -35,6 +35,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['transaction_id'])) {
     $_SESSION['error'] = 'ไม่พบรหัสรายการ';
 }
 
-header('Location: ../../views/finance/index_finance.php');
+header('Location: ../../views/finance/transfer.php');
 exit();
 ?>

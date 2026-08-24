@@ -24,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     try {
         if (empty($name) || empty($category_id) || $amount < 0) {
             $_SESSION['error'] = "กรุณากรอกข้อมูลให้ครบถ้วน";
+        } else {
             $budgetCtrl = new BudgetController($conn);
             $project_id = $budgetCtrl->addProject($category_id, $name, $amount, $allocated_amount, $_SESSION['user_id'] ?? 0, null, null, null, $parent_id);
             
@@ -32,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } else {
                 $_SESSION['error'] = "เกิดข้อผิดพลาดในการเพิ่มโครงการ";
             }
+        }
     } catch (Exception $e) {
         $_SESSION['error'] = 'เกิดข้อผิดพลาด: ' . $e->getMessage();
     }

@@ -14,4 +14,6 @@ if ($conn->connect_error) {
 
 // ตั้งค่าให้รองรับภาษาไทย (สำคัญมากเพื่อไม่ให้สระหรือวรรณยุกต์เป็นภาษาต่างดาว)
 $conn->set_charset("utf8mb4");
+
+require_once __DIR__ . '/../helpers/Settings.php';
 ?>

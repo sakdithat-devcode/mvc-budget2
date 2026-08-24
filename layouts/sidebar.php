@@ -8,19 +8,44 @@ $user_initial = mb_substr($username, 0, 1, 'UTF-8');
 
 global $conn;
 $sidebar_profile_pic = null;
-$sidebar_preferences = [];
+require_once __DIR__ . '/../helpers/UserSettings.php';
+
 if ($conn && $username !== 'Guest') {
-    $stmt_sidebar = $conn->prepare("SELECT profile_pic, preferences FROM user WHERE username = ?");
+    $stmt_sidebar = $conn->prepare("SELECT profile_pic FROM user WHERE username = ?");
     $stmt_sidebar->bind_param("s", $username);
     $stmt_sidebar->execute();
     if ($res_sidebar = $stmt_sidebar->get_result()->fetch_assoc()) {
         $sidebar_profile_pic = $res_sidebar['profile_pic'];
-        $sidebar_preferences = $res_sidebar['preferences'] ? json_decode($res_sidebar['preferences'], true) : [];
     }
 }
-$current_lang = $sidebar_preferences['language'] ?? 'th';
+
+$user_id_for_settings = $_SESSION['user_id'] ?? null;
+$app_font = UserSettings::get($conn, $user_id_for_settings, 'font') ?? 'sarabun';
+$app_theme = UserSettings::get($conn, $user_id_for_settings, 'theme') ?? 'light';
+$current_lang = UserSettings::get($conn, $user_id_for_settings, 'language') ?? 'th';
+
 require_once __DIR__ . '/../helpers/Language.php';
 Language::setLang($current_lang);
+
+require_once __DIR__ . '/../helpers/Settings.php';
+$system_name = Settings::get($conn, 'system_name', 'MVC BUDGET PRO');
+$primary_color = Settings::get($conn, 'primary_color', '#3b82f6');
+
+// Inject Theme & Font globally
+echo "<script>
+    if ('$app_theme' === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    const font = '$app_font';
+    if (font === 'prompt') document.body.style.fontFamily = \"'Prompt', sans-serif\";
+    else if (font === 'kanit') document.body.style.fontFamily = \"'Kanit', sans-serif\";
+    else document.body.style.fontFamily = \"'Sarabun', sans-serif\";
+</script>";
+echo "<style>
+    :root {
+        --brand-primary: {$primary_color};
+    }
+</style>";
 ?>
 
 <div class="sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
@@ -37,7 +62,7 @@ Language::setLang($current_lang);
                     <i class="bi bi-wallet2 text-white fs-5"></i>
                 </div>
                 <div class="brand-text text-white">
-                    <h6>MVC BUDGET PRO</h6>
+                    <h6><?php echo htmlspecialchars($system_name); ?></h6>
                     <small>ระบบบริหารงบประมาณวิทยาลัย</small>
                 </div>
             </div>
@@ -279,6 +304,9 @@ Language::setLang($current_lang);
         } else {
             document.documentElement.removeAttribute('data-theme');
         }
+        
+        // Apply Primary Color from Settings
+        document.documentElement.style.setProperty('--brand-primary', '<?php echo $primary_color; ?>');
     });
     <?php endif; ?>
 </script>

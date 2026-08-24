@@ -29,12 +29,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // กำหนดเส้นทางตาม Role
         $redirect_map = [
             'director' => '../views/director/index_director.php',
-            'plan' => '../views/plan/manage_structure.php',
-            'supply' => '../views/supply/index_supply.php',
-            'finance' => '../views/finance/index_finance.php'
+            'plan' => '../views/plan/manage_estimated.php',
+            'supply' => '../views/supply/purchases.php',
+            'finance' => '../views/finance/transfer.php'
         ];
         
-        $target_url = $redirect_map[$role] ?? '../views/plan/manage_structure.php';
+        $target_url = $redirect_map[$role] ?? '../views/plan/manage_estimated.php';
         header("Location: {$target_url}");
         exit();
     } else {
