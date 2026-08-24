@@ -6,20 +6,18 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('supply');
 $page_title = 'ข้อมูลการจัดซื้อ';
 
+require_once __DIR__ . '/../../controllers/TransactionController.php';
+require_once __DIR__ . '/../../controllers/BudgetController.php';
+
+$transactionCtrl = new TransactionController($conn);
+$budgetCtrl = new BudgetController($conn);
+
 // ดึงรายการ transactions ทั้งหมดที่เป็นจัดซื้อ
-$sql = "SELECT t.*, p.name as project_name, u.username as creator_name
-        FROM transactions t 
-        LEFT JOIN projects p ON t.project_id = p.id 
-        LEFT JOIN user u ON t.created_by = u.id
-        WHERE t.transaction_type = 'purchase'
-        ORDER BY t.id DESC";
-$result = $conn->query($sql);
-$transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+$transactions = $transactionCtrl->getAllTransactionsByType('purchase');
 
 // ดึงโครงการทั้งหมดที่ active
-$projSql = "SELECT id, name, estimated_amount, allocated_amount, actual_amount FROM projects WHERE status = 'active' ORDER BY name ASC";
-$projRes = $conn->query($projSql);
-$projects = $projRes ? $projRes->fetch_all(MYSQLI_ASSOC) : [];
+$projects = $budgetCtrl->getAllProjects('active');
+
 
 // Session messages
 $message = '';
@@ -181,19 +179,7 @@ if (isset($_SESSION['success'])) {
                 <form action="../../actions/supply/create_transaction.php" method="POST">
                     <input type="hidden" name="transaction_type" value="purchase">
                     <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
-                            <select name="project_id" class="form-select" required>
-                                <option value="">-- เลือกโครงการ --</option>
-                                <?php foreach ($projects as $p): 
-                                    $rem = $p['estimated_amount'] - $p['actual_amount'];
-                                ?>
-                                <option value="<?php echo $p['id']; ?>">
-                                    <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
-                                </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
+                        <!-- โครงการจะถูกเลือกโดยแผนในภายหลัง -->
                         <div class="mb-3">
                             <label class="form-label fw-semibold">รายการ/รายละเอียด <span class="text-danger">*</span></label>
                             <input type="text" name="remark" class="form-control" placeholder="เช่น ค่าวัสดุสำนักงาน, ค่าจ้างเหมาบริการ" required>

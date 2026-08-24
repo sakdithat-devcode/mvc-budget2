@@ -15,22 +15,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $user_id = $_SESSION['user_id'];
 
-    $stmt = $conn->prepare("SELECT estimated_amount, actual_amount FROM projects WHERE id = ?");
+    $stmt = $conn->prepare("SELECT allocated_amount, actual_amount FROM projects WHERE id = ?");
     $stmt->bind_param("i", $project_id);
     $stmt->execute();
     $proj = $stmt->get_result()->fetch_assoc();
 
     if (!$proj) {
         $_SESSION['error'] = 'ไม่พบข้อมูลโครงการ';
-        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
         header("Location: " . $redirect);
         exit;
     }
 
-    $remaining = $proj['estimated_amount'] - $proj['actual_amount'];
+    $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
-        $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบประมาณที่เหลืออยู่ (' . number_format($remaining, 2) . ' บาท)';
-        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+        $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบจัดสรรจริงที่เหลืออยู่ (' . number_format($remaining, 2) . ' บาท)';
+        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
         header("Location: " . $redirect);
         exit;
     }
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
 header("Location: " . $redirect);
 exit;
 ?>

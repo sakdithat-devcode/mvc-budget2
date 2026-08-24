@@ -25,16 +25,15 @@ $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
 
-$sql_proj = "SELECT funding_source_id, SUM(estimated_amount) as total_budget FROM projects GROUP BY funding_source_id";
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects";
 $res_proj = $conn->query($sql_proj);
-$proj_data = [];
-if($res_proj) { while($r = $res_proj->fetch_assoc()) { $proj_data[$r['funding_source_id']] = $r['total_budget']; } }
+$total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
 
 $fs_balances = [];
 foreach($funding_sources as $fs) {
     $id = $fs['id'];
     if($id == 1) { 
-        $received = floatval($proj_data[$id] ?? 0); // เงินงบประมาณ ถือยอดจัดสรรเป็นรายรับ
+        $received = $total_plan_budget; // งบประมาณ ถือยอดจัดสรรเป็นรายรับ
     } else {
         $received = floatval($incomes_data[$id] ?? 0);
     }

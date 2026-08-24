@@ -5,14 +5,13 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('supply');
 
-$transactions = [];
-$sql = "SELECT t.*, p.name as project_name 
-        FROM transactions t 
-        LEFT JOIN projects p ON t.project_id = p.id
-        WHERE t.current_assignee = 'supply' AND t.transaction_type != 'borrow_project'
-        ORDER BY t.id DESC";
-$result = $conn->query($sql);
-$transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+require_once __DIR__ . '/../../controllers/TransactionController.php';
+
+$transactionCtrl = new TransactionController($conn);
+$transactions = $transactionCtrl->getAllTransactions('supply');
+$transactions = array_filter($transactions, function($t) {
+    return $t['transaction_type'] === 'purchase' && $t['status'] === 'pending_supply';
+});
 
 $page_title = 'บันทึกค่าใช้จ่ายจริง';
 $message = '';
@@ -110,21 +109,57 @@ if (isset($_SESSION['success'])) {
                                             </div>
                                         </div>
                                     </div>';
+                                $modals_html .= '
+                                    <!-- Modal แก้ไข -->
+                                    <div class="modal fade" id="editModal'.$t['id'].'" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered text-start">
+                                            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                                                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                                                    <h5 class="modal-title fw-bold text-dark">
+                                                        <i class="bi bi-pencil-square text-warning me-2"></i> แก้ไขคำขอจัดซื้อ
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form action="../../actions/supply/edit_purchase.php" method="POST">
+                                                    <div class="modal-body p-4">
+                                                        <input type="hidden" name="transaction_id" value="'.$t['id'].'">
+                                                        <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong></p>
+                                                        
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">รายการที่ต้องการซื้อ / หมายเหตุ</label>
+                                                            <textarea name="remark" class="form-control form-control-enterprise" rows="3" required>'.htmlspecialchars($t['remark']).'</textarea>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label-enterprise">ยอดเงินที่ตั้งไว้ (บาท)</label>
+                                                            <input type="number" name="amount" class="form-control form-control-enterprise" step="0.01" value="'.$t['amount'].'" required>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
+                                                        <button type="button" class="btn btn-light px-4" style="border-radius: 8px;" data-bs-dismiss="modal">ยกเลิก</button>
+                                                        <button type="submit" class="btn btn-warning px-4" style="border-radius: 8px;">บันทึกการแก้ไข</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>';
                             ?>
                             <tr>
                                 <td class="ps-4 text-muted">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></td>
                                 <td>
                                     <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></div>
                                 </td>
-                                <td><?php echo htmlspecialchars($t['remark']); ?></td>
+                                <td><?php echo nl2br(htmlspecialchars($t['remark'])); ?></td>
                                 <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
                                 <td>
                                     <span class="badge badge-finance info"><i class="bi bi-hourglass-split me-1"></i> รอดำเนินการ</span>
                                 </td>
                                 <td><?php echo date('d/m/Y H:i', strtotime($t['created_at'])); ?></td>
-                                <td class="text-center pe-4">
+                                <td class="text-center pe-4 d-flex gap-2 justify-content-center">
+                                    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editModal<?php echo $t['id']; ?>" title="แก้ไขคำขอ">
+                                        <i class="bi bi-pencil-square me-1"></i>แก้ไขคำขอ
+                                    </button>
                                     <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#recordModal<?php echo $t['id']; ?>">
-                                        บันทึกยอดจริง
+                                        <i class="bi bi-check2-square me-1"></i>บันทึกยอดจริง
                                     </button>
                                 </td>
                             </tr>

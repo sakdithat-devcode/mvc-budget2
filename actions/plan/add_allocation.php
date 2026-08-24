@@ -30,6 +30,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-header("Location: ../../views/plan/manage_structure.php");
+header("Location: ../../views/plan/manage_estimated.php");
 exit;
 ?>

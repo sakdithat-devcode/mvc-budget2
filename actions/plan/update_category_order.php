@@ -48,6 +48,6 @@ if (isset($_GET['action']) && isset($_GET['category_id'])) {
     }
 }
 
-header("Location: ../../views/plan/manage_structure.php");
+header("Location: ../../views/plan/manage_estimated.php");
 exit();
 ?>

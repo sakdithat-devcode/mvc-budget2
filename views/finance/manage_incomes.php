@@ -193,13 +193,13 @@ $total_all_balance = $total_all_received - $total_all_used;
                                         ฿<?php echo number_format($inc['amount'], 2); ?>
                                     </td>
                                     <td class="text-center">
-                                        <button class="btn btn-sm btn-outline-primary rounded-circle me-1" 
+                                        <button class="btn btn-sm btn-outline-warning me-1" 
                                                 data-bs-toggle="modal" data-bs-target="#editIncomeModal<?php echo $inc['id']; ?>" title="แก้ไข">
-                                            <i class="bi bi-pencil"></i>
+                                            <i class="bi bi-pencil me-1"></i>แก้ไข
                                         </button>
-                                        <button class="btn btn-sm btn-outline-danger rounded-circle" 
+                                        <button class="btn btn-sm btn-outline-danger" 
                                                 data-bs-toggle="modal" data-bs-target="#deleteIncomeModal<?php echo $inc['id']; ?>" title="ลบ">
-                                            <i class="bi bi-trash"></i>
+                                            <i class="bi bi-trash me-1"></i>ลบ
                                         </button>
                                     </td>
                                 </tr>

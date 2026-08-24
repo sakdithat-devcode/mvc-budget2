@@ -19,7 +19,7 @@ if (isset($_GET['id'])) {
 
 $source = $_GET['source'] ?? '';
 if ($source === 'manage_structure') {
-    header("Location: ../../views/plan/manage_structure.php");
+    header("Location: ../../views/plan/manage_estimated.php");
 } else {
     header("Location: ../../views/plan/installments.php");
 }

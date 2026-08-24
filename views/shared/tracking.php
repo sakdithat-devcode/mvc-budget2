@@ -50,7 +50,8 @@ $transactions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?? [];
 function getStatusBadge($status) {
     switch ($status) {
         case 'pending_supply': return '<span class="badge bg-info text-dark rounded-pill px-3"><i class="bi bi-box me-1"></i>รอพัสดุ</span>';
-        case 'pending_plan': return '<span class="badge bg-warning text-dark rounded-pill px-3"><i class="bi bi-calculator me-1"></i>รองานแผนตัดงบ</span>';
+        case 'pending_plan': return '<span class="badge bg-warning text-dark rounded-pill px-3"><i class="bi bi-calculator me-1"></i>รองานแผนอนุมัติ</span>';
+        case 'pending_plan_clear': return '<span class="badge bg-success bg-opacity-75 text-white rounded-pill px-3"><i class="bi bi-arrow-counterclockwise me-1"></i>รอแผนเคลียร์เงินยืม</span>';
         case 'pending_finance': return '<span class="badge bg-primary rounded-pill px-3"><i class="bi bi-cash me-1"></i>รอการเงินเบิกจ่าย</span>';
         case 'completed': return '<span class="badge bg-success rounded-pill px-3"><i class="bi bi-check-circle me-1"></i>เสร็จสิ้น</span>';
         case 'rejected': return '<span class="badge bg-danger rounded-pill px-3"><i class="bi bi-x-circle me-1"></i>ตีกลับ</span>';
@@ -66,6 +67,19 @@ function getTransactionTypeBadge($type) {
         case 'borrow_project': return '<span class="badge bg-primary rounded-pill px-2">ยืมเงินโครงการ</span>';
         default: return '<span class="badge bg-light text-dark rounded-pill px-2">'.$type.'</span>';
     }
+}
+
+// Summary Stats
+$count_supply = 0;
+$count_plan = 0;
+$count_finance = 0;
+$count_completed = 0;
+
+foreach ($transactions as $t) {
+    if ($t['status'] === 'pending_supply') $count_supply++;
+    elseif ($t['status'] === 'pending_plan') $count_plan++;
+    elseif ($t['status'] === 'pending_finance') $count_finance++;
+    elseif ($t['status'] === 'completed') $count_completed++;
 }
 ?>
 <!DOCTYPE html>
@@ -92,6 +106,42 @@ function getTransactionTypeBadge($type) {
                 </div>
             </div>
             
+            <!-- Summary Dashboard (4 Cards) -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-info bg-opacity-10">
+                        <div class="card-body">
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-box me-1"></i> ค้างอยู่ที่พัสดุ</div>
+                            <div class="fs-3 fw-bold text-info-emphasis"><?php echo $count_supply; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-warning bg-opacity-10">
+                        <div class="card-body">
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-calculator me-1"></i> รอแผนระบุโครงการ/ตัดงบ</div>
+                            <div class="fs-3 fw-bold text-warning-emphasis"><?php echo $count_plan; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
+                        <div class="card-body">
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash me-1"></i> รอการเงินจ่ายเงิน/โอนเงิน</div>
+                            <div class="fs-3 fw-bold text-primary"><?php echo $count_finance; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-success bg-opacity-10">
+                        <div class="card-body">
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle me-1"></i> เสร็จสิ้นแล้ว</div>
+                            <div class="fs-3 fw-bold text-success"><?php echo $count_completed; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
             <!-- Search & Filter Form -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
@@ -108,7 +158,8 @@ function getTransactionTypeBadge($type) {
                             <select name="status" class="form-select">
                                 <option value="">-- สถานะทั้งหมด --</option>
                                 <option value="pending_supply" <?php echo $status_filter === 'pending_supply' ? 'selected' : ''; ?>>รอดำเนินการ (พัสดุ) / ตีกลับ</option>
-                                <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รอตัดงบ (แผน)</option>
+                                <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รออนุมัติ / ตัดงบ (แผน)</option>
+                                <option value="pending_plan_clear" <?php echo $status_filter === 'pending_plan_clear' ? 'selected' : ''; ?>>รอแผนเคลียร์เงินยืม</option>
                                 <option value="pending_finance" <?php echo $status_filter === 'pending_finance' ? 'selected' : ''; ?>>รอโอนเงิน (การเงิน)</option>
                                 <option value="completed" <?php echo $status_filter === 'completed' ? 'selected' : ''; ?>>เสร็จสิ้น</option>
                             </select>
@@ -141,7 +192,13 @@ function getTransactionTypeBadge($type) {
                                 <?php foreach ($transactions as $t): ?>
                                 <tr>
                                     <td class="ps-4"><span class="badge bg-light text-dark border">#<?php echo $t['id']; ?></span></td>
-                                    <td class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></td>
+                                    <td class="fw-bold text-dark">
+                                        <?php if (empty($t['project_id'])): ?>
+                                            <span class="text-warning fst-italic"><i class="bi bi-hourglass-split me-1"></i> (รอแผนระบุโครงการ)</span>
+                                        <?php else: ?>
+                                            <?php echo htmlspecialchars($t['project_name']); ?>
+                                        <?php endif; ?>
+                                    </td>
                                     <td>
                                         <div class="mb-1"><?php echo getTransactionTypeBadge($t['transaction_type']); ?></div>
                                         <div class="text-muted small"><?php echo htmlspecialchars($t['remark']); ?></div>

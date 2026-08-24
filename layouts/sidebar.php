@@ -86,13 +86,7 @@ Language::setLang($current_lang);
                 <div class="menu-item">
                     <a href="../../views/plan/manage_estimated.php" class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'manage_estimated.php' ? 'active' : ''; ?>">
                         <i class="bi bi-folder-plus"></i>
-                        <span>จัดการโครงการ (งบขอตั้ง)</span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/plan/manage_structure.php" class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'manage_structure.php' ? 'active' : ''; ?>">
-                        <i class="bi bi-cash-coin"></i>
-                        <span>จัดสรรเงินเข้าโครงการ (งบจริง)</span>
+                        <span>จัดการโครงการและงบประมาณ</span>
                     </a>
                 </div>
                 <div class="menu-item">
@@ -112,6 +106,20 @@ Language::setLang($current_lang);
                     <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
                         <span><?php echo __('menu_tracking'); ?></span>
+                    </a>
+                </div>
+
+                <div class="menu-section-title px-4 mt-4">ระบบเงินยืม</div>
+                <div class="menu-item">
+                    <a href="../../views/plan/approve_borrow.php" class="nav-link">
+                        <i class="bi bi-wallet2"></i>
+                        <span>อนุมัติเงินยืม</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/clear_borrow.php" class="nav-link">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        <span>เคลียร์เงินยืม (คืนงบ)</span>
                     </a>
                 </div>
             

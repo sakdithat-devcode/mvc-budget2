@@ -19,7 +19,7 @@ if (isset($_GET['id'])) {
     }
 }
 
-$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_structure.php';
+$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
 header("Location: " . $redirect);
 exit;
 ?>

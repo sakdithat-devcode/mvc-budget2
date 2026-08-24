@@ -46,6 +46,12 @@ try {
         }
     }
     
+    // ดึงยอดงบประมาณ (allocated_amount จากโครงการทั้งหมด) มาเป็นยอดรับของ งบประมาณ (ID=1)
+    $sql_proj_total = "SELECT SUM(allocated_amount) as total_budget FROM projects";
+    $res_proj = $conn->query($sql_proj_total);
+    $total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
+    $incomes_summary[1] = $total_plan_budget;
+    
     $display_funds = [];
     foreach($funding_sources as $fs) {
         $id = $fs['id'];

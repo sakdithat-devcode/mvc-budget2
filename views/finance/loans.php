@@ -5,20 +5,22 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('finance');
 
-// Fetch borrow transactions
-$sql = "SELECT t.*, p.name as project_name, u.username as creator_name
-        FROM transactions t 
-        LEFT JOIN projects p ON t.project_id = p.id 
-        LEFT JOIN users u ON t.created_by = u.id
-        WHERE t.transaction_type IN ('borrow', 'borrow_trip', 'borrow_project')
-        ORDER BY t.id DESC";
-$result = $conn->query($sql);
-$loans = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+require_once __DIR__ . '/../../controllers/TransactionController.php';
+require_once __DIR__ . '/../../controllers/BudgetController.php';
 
-// ดึงโครงการทั้งหมดที่ active
-$projSql = "SELECT id, name, estimated_amount, allocated_amount, actual_amount FROM projects WHERE status = 'active' ORDER BY name ASC";
-$projRes = $conn->query($projSql);
-$projects = $projRes ? $projRes->fetch_all(MYSQLI_ASSOC) : [];
+$transactionCtrl = new TransactionController($conn);
+$budgetCtrl = new BudgetController($conn);
+
+// Fetch borrow transactions
+$loans = $transactionCtrl->getAllTransactionsByTypes(['borrow', 'borrow_trip', 'borrow_project']);
+
+// ดึงโครงการทั้งหมด
+$projects = $budgetCtrl->getAllProjects('active');
+
+// ดึงแหล่งเงิน
+$sql_fs = "SELECT * FROM funding_sources WHERE id IN (1, 2) ORDER BY id ASC";
+$res_fs = $conn->query($sql_fs);
+$funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
 
 // Session messages
 $message = '';
@@ -130,23 +132,12 @@ if (isset($_SESSION['success'])) {
                         <div class="mb-3">
                             <label class="form-label fw-semibold">แหล่งเงิน (Funding Source) <span class="text-danger">*</span></label>
                             <select name="funding_source_id" class="form-select" required>
-                                <option value="1">เงินรายได้</option>
-                                <option value="2">เงินงบประมาณ</option>
-                            </select>
-                            <small class="text-muted d-block mt-1">เงินที่จะใช้จ่ายสำหรับการยืมครั้งนี้</small>
-                        </div>
-                        <div class="mb-3" id="project_container">
-                            <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
-                            <select name="project_id" id="project_select" class="form-select" required>
-                                <option value="">-- เลือกโครงการ --</option>
-                                <?php foreach ($projects as $p): 
-                                    $rem = ($p['allocated_amount'] ?? 0) - ($p['actual_amount'] ?? 0);
-                                ?>
-                                <option value="<?php echo $p['id']; ?>">
-                                    <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
-                                </option>
+                                <option value="">-- กรุณาเลือกแหล่งเงิน --</option>
+                                <?php foreach ($funding_sources as $fs): ?>
+                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <small class="text-muted d-block mt-1">เงินที่จะใช้จ่ายสำหรับการยืมครั้งนี้</small>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">รายละเอียด <span class="text-danger">*</span></label>
@@ -167,27 +158,9 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // ซ่อน/แสดง โครงการ ตามประเภทการยืม
-            const typeSelect = document.querySelector('select[name="transaction_type"]');
-            const projectContainer = document.getElementById('project_container');
-            const projectSelect = document.getElementById('project_select');
-            
-            function toggleProject() {
-                if (typeSelect.value === 'borrow_trip') {
-                    projectContainer.style.display = 'none';
-                    projectSelect.removeAttribute('required');
-                    projectSelect.value = '';
-                } else {
-                    projectContainer.style.display = 'block';
-                    projectSelect.setAttribute('required', 'required');
-                }
-            }
-            
-            typeSelect.addEventListener('change', toggleProject);
-            toggleProject(); // รันครั้งแรกเมื่อโหลดหน้า
-            
             <?php if ($message): ?>
             const Toast = Swal.mixin({
                 toast: true,

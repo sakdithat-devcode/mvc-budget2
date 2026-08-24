@@ -13,73 +13,28 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $budgetCtrl = new BudgetController($conn);
-$periods = $budgetCtrl->getActivePeriods();
-$matrix = $budgetCtrl->getInstallmentMatrix();
 
-// ดึงหมวดหมู่
-$sql_cat = "SELECT * FROM budget_categories ORDER BY sort_order ASC, id ASC";
-$res_cat = $conn->query($sql_cat);
-$categories = $res_cat ? $res_cat->fetch_all(MYSQLI_ASSOC) : [];
+// ดึงหมวดหมู่และโครงการ
+$categories = $budgetCtrl->getAllCategories();
+$projects = $budgetCtrl->getProjectHierarchy();
 
-// ดึงโครงการ
-$fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-$sql_proj = "SELECT p.*, fs.name as funding_source_name, et.name as expenditure_type_name 
-             FROM projects p 
-             LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id 
-             LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id 
-             WHERE 1=1 ";
-if ($fiscal_year_id) {
-    $sql_proj .= " AND p.fiscal_year_id = $fiscal_year_id ";
-}
-$sql_proj .= " ORDER BY p.id DESC";
-$res_proj = $conn->query($sql_proj);
-$projects = $res_proj ? $res_proj->fetch_all(MYSQLI_ASSOC) : [];
-
-// ดึงข้อมูลแหล่งเงินรายได้ที่มีการรับเข้า
-$sql_incomes_sources = "SELECT i.funding_source_id, fs.name as source_name, SUM(i.amount) as total_received 
-                        FROM incomes i 
-                        LEFT JOIN funding_sources fs ON i.funding_source_id = fs.id 
-                        GROUP BY i.funding_source_id, fs.name";
-$res_inc_src = $conn->query($sql_incomes_sources);
-$income_sources = [];
-$total_income_received = 0;
-
-if ($res_inc_src) {
-    while ($row = $res_inc_src->fetch_assoc()) {
-        $income_sources[$row['funding_source_id']] = [
-            'name' => $row['source_name'],
-            'received' => $row['total_received'],
-            'used' => 0
-        ];
-        $total_income_received += $row['total_received'];
-    }
-}
-
-// จัดกลุ่มโครงการตามหมวดหมู่และแยกคำนวณงบประมาณ vs เงินรายได้
 $cat_projects = [];
-$total_budget_allocated = 0;
-$total_budget_actual = 0;
-$total_income_actual = 0;
+$matrix = [];
+$periods = [];
+$total_estimated = 0;
+$total_allocated = 0;
+$total_actual = 0;
 
 foreach ($projects as $p) {
     $cat_projects[$p['category_id']][] = $p;
-    
-    // ตรวจสอบว่าโครงการนี้ใช้แหล่งเงินที่เป็นรายได้หรือไม่
-    if (isset($income_sources[$p['funding_source_id']])) {
-        $income_sources[$p['funding_source_id']]['used'] += $p['actual_amount'];
-        $total_income_actual += $p['actual_amount'];
-    } else {
-        // ถือเป็นงบประมาณปกติ (อิงจากงบจริง)
-        $total_budget_allocated += $p['allocated_amount'];
-        $total_budget_actual += $p['actual_amount'];
-    }
+    $total_estimated += $p['estimated_amount'];
+    $total_allocated += $p['allocated_amount'];
+    $total_actual += $p['actual_amount'];
 }
 
-$total_budget_remaining = $total_budget_allocated - $total_budget_actual;
-$budget_percent = $total_budget_allocated > 0 ? min(100, ($total_budget_actual / $total_budget_allocated) * 100) : 0;
-
-$total_income_remaining = $total_income_received - $total_income_actual;
-$income_percent = $total_income_received > 0 ? min(100, ($total_income_actual / $total_income_received) * 100) : 0;
+$fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+$global_pool = $budgetCtrl->getGlobalBudgetPoolTotal($fiscal_year_id ?? 0);
+$pool_remaining = $global_pool - $total_allocated;
 
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
@@ -129,111 +84,65 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                 </div>
             </div>
 
-            <!-- Budget Summary Cards -->
-            <div class="d-flex align-items-center mb-3">
-                <div class="bg-primary bg-opacity-10 p-2 rounded me-2"><i class="bi bi-cash-stack text-primary"></i></div>
-                <h5 class="mb-0 fw-bold text-dark">ภาพรวมเงินงบประมาณ <span class="badge bg-light text-secondary border fw-normal ms-2" style="font-size: 0.8rem;">(ไม่รวมรายได้สถานศึกษา)</span></h5>
-            </div>
+
+            <!-- Summary Cards -->
             <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card summary-card bg-primary text-white shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <p class="mb-1 opacity-75">งบจริง (จัดสรรแล้ว) ทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_budget_allocated, 2); ?></h3>
-                                </div>
-                                <div class="fs-1 opacity-50"><i class="bi bi-cash-stack"></i></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card summary-card bg-success text-white shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <p class="mb-1 opacity-75">ใช้จ่ายจริงทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_budget_actual, 2); ?></h3>
-                                </div>
-                                <div class="fs-1 opacity-50"><i class="bi bi-cart-check"></i></div>
-                            </div>
-                            <div class="progress mt-3 bg-white bg-opacity-25" style="height: 5px;">
-                                <div class="progress-bar bg-white" style="width: <?php echo $budget_percent; ?>%"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <div class="card summary-card bg-info text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">คงเหลือทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_budget_remaining, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">งบจริง (กองกลาง)</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($global_pool, 2); ?></h3>
                                 </div>
-                                <div class="fs-1 opacity-50"><i class="bi bi-piggy-bank"></i></div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-wallet2 fs-4"></i>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Income Summary Cards -->
-            <div class="d-flex align-items-center mb-3">
-                <div class="bg-warning bg-opacity-10 p-2 rounded me-2"><i class="bi bi-wallet2 text-warning" style="color: #d39e00 !important;"></i></div>
-                <h5 class="mb-0 fw-bold text-dark">ภาพรวมเงินรายได้สถานศึกษา</h5>
-            </div>
-            
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card summary-card border shadow-sm h-100" style="background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%); border-color: #ffe082 !important;">
+                <div class="col-md-3">
+                    <div class="card summary-card <?php echo $pool_remaining >= 0 ? 'bg-warning' : 'bg-danger'; ?> text-dark shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 fw-bold text-dark opacity-75">รายได้รับจริงทั้งหมด</p>
-                                    <h3 class="mb-0 fw-bold text-dark" style="color: #f57f17 !important;">฿<?php echo number_format($total_income_received, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">คงเหลือรอจัดสรร</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($pool_remaining, 2); ?></h3>
                                 </div>
-                                <div class="fs-1" style="color: rgba(245, 127, 23, 0.2);"><i class="bi bi-wallet2"></i></div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-piggy-bank fs-4 text-dark"></i>
+                                </div>
                             </div>
-                            <?php if (!empty($income_sources)): ?>
-                                <div class="mt-3">
-                                    <?php foreach($income_sources as $src): ?>
-                                        <div class="income-source-badge d-block text-start mb-1">
-                                            <i class="bi bi-box-arrow-in-right me-1"></i> <?php echo htmlspecialchars($src['name']); ?>: ฿<?php echo number_format($src['received'], 2); ?>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="card summary-card bg-white border shadow-sm h-100">
+                <div class="col-md-3">
+                    <div class="card summary-card bg-success text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 text-muted">ใช้จ่ายจากเงินรายได้</p>
-                                    <h3 class="mb-0 fw-bold text-success">฿<?php echo number_format($total_income_actual, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">จัดสรรเข้าโครงการแล้ว</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_allocated, 2); ?></h3>
                                 </div>
-                                <div class="fs-1 text-success opacity-25"><i class="bi bi-cart-check"></i></div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-diagram-3 fs-4"></i>
+                                </div>
                             </div>
-                            <div class="progress mt-3 bg-light" style="height: 5px;">
-                                <div class="progress-bar bg-warning" style="width: <?php echo $income_percent; ?>%"></div>
-                            </div>
-                            <p class="text-muted small mt-2 mb-0">ใช้ไปแล้ว <?php echo number_format($income_percent, 1); ?>%</p>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="card summary-card bg-white border shadow-sm h-100">
+                <div class="col-md-3">
+                    <div class="card summary-card bg-primary text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 text-muted">คงเหลือเงินรายได้</p>
-                                    <h3 class="mb-0 fw-bold text-info">฿<?php echo number_format($total_income_remaining, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">งบขอตั้งรวมทั้งหมด</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
                                 </div>
-                                <div class="fs-1 text-info opacity-25"><i class="bi bi-piggy-bank"></i></div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-file-earmark-bar-graph fs-4"></i>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -287,7 +196,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 
                                     <?php 
                                     if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
-                                        foreach ($cat_projects[$cat['id']] as $p):
+                                        $renderProject = function($p, $isSub) use ($matrix, $cat, &$renderProject) {
                                             $p_rem = $p['allocated_amount'] - $p['actual_amount'];
                                             $pct = $p['allocated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['allocated_amount']) * 100) : 0;
                                             $pb_color = $pct > 90 ? 'bg-danger' : ($pct > 75 ? 'bg-warning' : 'bg-success');
@@ -296,26 +205,18 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                             $period_data = isset($matrix[$cat['id']]['projects'][$p['id']]['installments']) 
                                                 ? $matrix[$cat['id']]['projects'][$p['id']]['installments'] 
                                                 : [];
+                                                
+                                            $indent_class = $isSub ? 'ps-5' : 'indent-project';
+                                            $bg_class = $isSub ? 'bg-light' : '';
                                     ?>
                                     <!-- Project Row -->
-                                    <tr class="project-row" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 2); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
-                                        <td class="indent-project text-dark">
+                                    <tr class="project-row <?php echo $bg_class; ?>" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 2); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
+                                        <td class="<?php echo $indent_class; ?> text-dark">
+                                            <?php if ($isSub): ?><i class="bi bi-arrow-return-right text-muted me-2"></i><?php endif; ?>
                                             <?php echo htmlspecialchars($p['name']); ?>
                                             <?php if ($p['status'] !== 'active'): ?>
                                                 <span class="badge bg-secondary ms-1">ปิด/ระงับ</span>
                                             <?php endif; ?>
-                                            <div class="small text-muted mt-1">
-                                                <?php 
-                                                $fs_text = $p['funding_source_name'] ?? '-';
-                                                if ($fs_text === 'อื่นๆ' && !empty($p['other_funding_source'])) {
-                                                    $fs_text .= ' (' . $p['other_funding_source'] . ')';
-                                                }
-                                                echo '<span class="badge bg-light text-dark border me-1"><i class="bi bi-wallet2"></i> ' . htmlspecialchars($fs_text) . '</span>';
-                                                if (!empty($p['expenditure_type_name'])) {
-                                                    echo '<span class="badge bg-light text-dark border me-1"><i class="bi bi-tags"></i> ' . htmlspecialchars($p['expenditure_type_name']) . '</span>';
-                                                }
-                                                ?>
-                                            </div>
                                         </td>
                                         
                                         <td class="text-end fw-semibold cell-amount">
@@ -348,7 +249,17 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                             </div>
                                         </td>
                                     </tr>
-                                    <?php endforeach; 
+                                    <?php 
+                                        }; // End closure
+                                        
+                                        foreach ($cat_projects[$cat['id']] as $p) {
+                                            $renderProject($p, false);
+                                            if (!empty($p['sub_projects'])) {
+                                                foreach ($p['sub_projects'] as $sub) {
+                                                    $renderProject($sub, true);
+                                                }
+                                            }
+                                        }
                                     else: ?>
                                     <tr>
                                         <td colspan="4" class="indent-project text-muted fst-italic small py-2">

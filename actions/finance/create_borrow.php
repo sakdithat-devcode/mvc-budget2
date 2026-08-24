@@ -21,35 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     
-    // ตรวจสอบเงื่อนไขโครงการ
-    if ($transaction_type === 'borrow_trip') {
-        $project_id = null; // ยืมเงินราชการไม่ต้องมีโครงการ
-    } else {
-        if ($project_id <= 0) {
-            $_SESSION['error'] = 'กรุณาเลือกโครงการสำหรับการยืมเงินโครงการ';
-            header("Location: ../../views/finance/loans.php");
-            exit;
-        }
-        
-        // ตรวจสอบงบคงเหลือของโครงการ
-        $stmt = $conn->prepare("SELECT allocated_amount, actual_amount FROM projects WHERE id = ?");
-        $stmt->bind_param("i", $project_id);
-        $stmt->execute();
-        $proj = $stmt->get_result()->fetch_assoc();
-
-        if (!$proj) {
-            $_SESSION['error'] = 'ไม่พบข้อมูลโครงการ';
-            header("Location: ../../views/finance/loans.php");
-            exit;
-        }
-
-        $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
-        if ($amount > $remaining) {
-            $_SESSION['error'] = 'ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร (คงเหลือ ' . number_format($remaining, 2) . ' บาท)';
-            header("Location: ../../views/finance/loans.php");
-            exit;
-        }
-    }
+    // ในระบบใหม่ การเงินไม่ต้องเลือกโครงการ ระบบจะส่งไปให้แผนเลือก
+    $project_id = null;
 
     $transactionCtrl = new TransactionController($conn);
     if ($transactionCtrl->createTransaction($project_id, $user_id, $transaction_type, $amount, $remark, $funding_source_id)) {

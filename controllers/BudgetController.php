@@ -19,7 +19,7 @@ class BudgetController {
     /**
      * ฟังก์ชัน: ดูรายการโครงการทั้งหมด
      */
-    public function getAllProjects() {
+    public function getAllProjects($status = null) {
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name, et.name as expenditure_type_name
                 FROM {$this->table} p 
@@ -31,10 +31,45 @@ class BudgetController {
         if ($fiscal_year_id) {
             $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
         }
+        if ($status) {
+            $sql .= " AND p.status = '" . $this->conn->real_escape_string($status) . "' ";
+        }
         
-        $sql .= " ORDER BY p.id DESC";
+        $sql .= " ORDER BY p.parent_id ASC, p.name ASC";
         $result = $this->conn->query($sql);
         return $result->fetch_all(MYSQLI_ASSOC);
+    }
+    
+    public function getProjectHierarchy($status = null) {
+        $projects = $this->getAllProjects($status);
+        $parents = [];
+        $children = [];
+        
+        foreach ($projects as $p) {
+            if ($p['parent_id']) {
+                $children[$p['parent_id']][] = $p;
+            } else {
+                $parents[$p['id']] = $p;
+                $parents[$p['id']]['sub_projects'] = [];
+            }
+        }
+
+        foreach ($children as $parent_id => $subs) {
+            if (isset($parents[$parent_id])) {
+                $parents[$parent_id]['sub_projects'] = $subs;
+                // Sum from children
+                $parents[$parent_id]['estimated_amount'] = 0;
+                $parents[$parent_id]['allocated_amount'] = 0;
+                $parents[$parent_id]['actual_amount'] = 0;
+                foreach ($subs as $sub) {
+                    $parents[$parent_id]['estimated_amount'] += $sub['estimated_amount'];
+                    $parents[$parent_id]['allocated_amount'] += $sub['allocated_amount'];
+                    $parents[$parent_id]['actual_amount'] += $sub['actual_amount'];
+                }
+            }
+        }
+        
+        return $parents;
     }
     
     /**
@@ -110,16 +145,16 @@ class BudgetController {
     /**
      * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
      */
-    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null): int|false {
+    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null, $parent_id = null): int|false {
         $status = 'active';
         $actual_amount = 0.0;
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         
-        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, expenditure_type_id, fiscal_year_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, expenditure_type_id, fiscal_year_id, parent_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isdddsisii", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $expenditure_type_id, $fiscal_year_id);
+        $stmt->bind_param("isdddsisiis", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $expenditure_type_id, $fiscal_year_id, $parent_id);
         
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
@@ -173,11 +208,11 @@ class BudgetController {
     /**
      * ฟังก์ชัน: แก้ไขโครงการ (สิทธิ์: Plan)
      */
-    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null): bool {
-        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, expenditure_type_id = ? WHERE id = ?";
+    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null, $parent_id = null): bool {
+        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, expenditure_type_id = ?, parent_id = ? WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isddisii", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $expenditure_type_id, $project_id);
+        $stmt->bind_param("isddisiis", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $expenditure_type_id, $parent_id, $project_id);
         
         if ($stmt->execute()) {
             AuditLog::logAction($this->conn, null, $project_id, $updated_by, "แก้ไขข้อมูลโครงการ: {$name}");

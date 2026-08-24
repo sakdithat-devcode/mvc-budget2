@@ -153,8 +153,8 @@ try {
                                     </td>
                                     <td class="text-muted"><?php echo date('d/m/Y', strtotime($user['created_at'])); ?></td>
                                     <td class="text-end">
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="editUser(<?php echo $user['id']; ?>)">
-                                            <i class="bi bi-pencil-square"></i> แก้ไข
+                                        <button class="btn btn-sm btn-outline-warning" onclick="editUser(<?php echo $user['id']; ?>)">
+                                            <i class="bi bi-pencil-square me-1"></i>แก้ไข
                                         </button>
                                     </td>
                                 </tr>
