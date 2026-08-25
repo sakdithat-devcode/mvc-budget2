@@ -3,10 +3,16 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 Auth::requireRole('finance');
 
 $transactions = [];
-$sql = "SELECT * FROM transactions WHERE status = 'pending_finance' ORDER BY id DESC LIMIT 15";
+$sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name 
+        FROM transactions t 
+        LEFT JOIN projects p ON t.project_id = p.id 
+        LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id 
+        WHERE t.status = 'pending_finance' 
+        ORDER BY t.id DESC LIMIT 25";
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
@@ -83,12 +89,14 @@ foreach($funding_sources as $fs) {
             </div>
             
             <div class="table-responsive">
-                <table class="table table-striped">
+                <table class="table table-striped align-middle">
                     <thead class="table-info">
                         <tr>
                             <th>ID</th>
+                            <th>ประเภท</th>
                             <th>จำนวนเงิน</th>
-                            <th>โครงการ</th>
+                            <th>โครงการ / แหล่งเงิน</th>
+                            <th>รายละเอียด</th>
                             <th>สถานะ</th>
                             <th>วันที่</th>
                             <th>การกระทำ</th>
@@ -97,14 +105,27 @@ foreach($funding_sources as $fs) {
                     <tbody>
                         <?php foreach ($transactions as $t): ?>
                         <tr>
-                            <td><?php echo $t['id']; ?></td>
-                            <td><strong><?php echo isset($t['amount']) ? number_format($t['amount'], 2) : '-'; ?></strong></td>
-                            <td><?php echo $t['project_id'] ?? '-'; ?></td>
-                            <td><span class="badge bg-warning">รอโอน</span></td>
-                            <td><?php echo isset($t['created_at']) ? date('d/m/Y', strtotime($t['created_at'])) : '-'; ?></td>
+                            <td><span class="badge bg-light text-dark border">#<?php echo $t['id']; ?></span></td>
                             <td>
-                                <button type="button" class="btn btn-sm btn-success me-1" data-bs-toggle="modal" data-bs-target="#transferModal<?php echo $t['id']; ?>">
-                                    <i class="bi bi-send-check"></i> โอนเงิน
+                                <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
+                            </td>
+                            <td><strong class="text-primary fs-6">฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?></strong></td>
+                            <td>
+                                <?php if (!empty($t['project_name'])): ?>
+                                    <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></div>
+                                    <?php if (!empty($t['funding_source_name'])): ?>
+                                        <div class="mt-1"><?php echo BadgeHelper::getFundingSourceBadge($t['funding_source_name'], $t['actual_funding_source_id']); ?></div>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <?php echo BadgeHelper::getFundingSourceBadge($t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา', $t['actual_funding_source_id'] ?? 2); ?>
+                                <?php endif; ?>
+                            </td>
+                            <td><span class="text-muted small"><?php echo htmlspecialchars($t['remark'] ?: '-'); ?></span></td>
+                            <td><span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>รอโอนเงิน</span></td>
+                            <td><span class="text-muted small"><?php echo isset($t['created_at']) ? date('d/m/Y H:i', strtotime($t['created_at'])) : '-'; ?></span></td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-success me-1 px-3" data-bs-toggle="modal" data-bs-target="#transferModal<?php echo $t['id']; ?>">
+                                    <i class="bi bi-send-check me-1"></i> โอนเงิน
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmReject(<?php echo $t['id']; ?>)">
                                     <i class="bi bi-x-circle"></i> ตีกลับ
@@ -112,6 +133,9 @@ foreach($funding_sources as $fs) {
                             </td>
                         </tr>
                         <?php endforeach; ?>
+                        <?php if (empty($transactions)): ?>
+                        <tr><td colspan="8" class="text-center text-muted py-4">ไม่มีรายการรอโอนเงิน</td></tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -119,12 +143,17 @@ foreach($funding_sources as $fs) {
     </div>
     
     <!-- Modals -->
-    <?php foreach ($transactions as $t): ?>
+    <?php foreach ($transactions as $t): 
+        $transferAmount = $t['actual_amount'] ?? $t['amount'];
+    ?>
     <div class="modal fade" id="transferModal<?php echo $t['id']; ?>" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-send-check text-success me-2"></i> โอนเงินเบิกจ่าย (ID: <?php echo $t['id']; ?>)</h5>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-send-check text-success me-2"></i> โอนเงินเบิกจ่าย (ID: #<?php echo $t['id']; ?>)</h5>
+                        <div class="mt-1"><?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?></div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/finance/transfer_money.php" method="POST">
@@ -132,17 +161,17 @@ foreach($funding_sources as $fs) {
                     <div class="modal-body p-4">
                         <div class="mb-3 text-center">
                             <p class="text-muted mb-1">ยอดเงินที่ต้องการโอน</p>
-                            <h2 class="fw-bold text-dark">฿<?php echo isset($t['amount']) ? number_format($t['amount'], 2) : '0.00'; ?></h2>
+                            <h2 class="fw-bold text-dark">฿<?php echo number_format($transferAmount, 2); ?></h2>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
-                            <select name="funding_source_id" class="form-select fs-select" data-tx-id="<?php echo $t['id']; ?>" data-amount="<?php echo isset($t['amount']) ? $t['amount'] : 0; ?>" required>
+                            <select name="funding_source_id" class="form-select fs-select" data-tx-id="<?php echo $t['id']; ?>" data-amount="<?php echo $transferAmount; ?>" required>
                                 <option value="">-- กรุณาเลือกกระเป๋าเงิน --</option>
                                 <?php foreach ($funding_sources as $fs): 
-                                    // โชว์แค่ เงินอุดหนุน (1) และ เงินรายได้ (2) ตามที่ผู้ใช้ขอ
                                     if(!in_array($fs['id'], [1, 2])) continue;
+                                    $selected = ($t['actual_funding_source_id'] == $fs['id']) ? 'selected' : '';
                                 ?>
-                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <option value="<?php echo $fs['id']; ?>" <?php echo $selected; ?>><?php echo htmlspecialchars($fs['name']); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

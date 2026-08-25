@@ -32,9 +32,8 @@ foreach ($projects as $p) {
     $total_actual += $p['actual_amount'];
 }
 
-$fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-$global_pool = $budgetCtrl->getGlobalBudgetPoolTotal($fiscal_year_id ?? 0);
-$pool_remaining = $global_pool - $total_allocated;
+$total_remaining = $total_estimated - $total_actual;
+$overall_percent = $total_estimated > 0 ? min(100, ($total_actual / $total_estimated) * 100) : 0;
 
 // ดึงยอดเงินรายได้ทั้งหมด
 $res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes");
@@ -95,12 +94,12 @@ $page_title = 'ภาพรวมโครงการและงบประ�
             <!-- Summary Cards -->
             <div class="row row-cols-1 row-cols-md-4 g-3 mb-4">
                 <div class="col">
-                    <div class="card summary-card bg-info text-white shadow-sm h-100">
+                    <div class="card summary-card bg-primary text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">งบจริง (กองกลาง)</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($global_pool, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-wallet2 fs-4"></i>
@@ -110,30 +109,15 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                     </div>
                 </div>
                 <div class="col">
-                    <div class="card summary-card bg-secondary bg-gradient text-white shadow-sm h-100">
+                    <div class="card summary-card bg-info text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">เงินรายได้รวม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">จัดสรรเข้าโครงการแล้ว</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_allocated, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                    <i class="bi bi-cash-stack fs-4"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="card summary-card <?php echo $pool_remaining >= 0 ? 'bg-warning' : 'bg-danger'; ?> text-dark shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <p class="mb-1 opacity-75">คงเหลือรอจัดสรร</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($pool_remaining, 2); ?></h3>
-                                </div>
-                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                    <i class="bi bi-piggy-bank fs-4 text-dark"></i>
+                                    <i class="bi bi-diagram-3 fs-4"></i>
                                 </div>
                             </div>
                         </div>
@@ -144,11 +128,26 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">จัดสรรเข้าโครงการแล้ว</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_allocated, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">เบิกจ่ายจริงสะสม</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_actual, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                    <i class="bi bi-diagram-3 fs-4"></i>
+                                    <i class="bi bi-check2-circle fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card summary-card bg-secondary bg-gradient text-white shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 opacity-75">เงินรายได้สะสม</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 2); ?></h3>
+                                </div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-cash-stack fs-4"></i>
                                 </div>
                             </div>
                         </div>

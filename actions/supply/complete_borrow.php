@@ -22,9 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
     
     try {
-        // ส่งค่าใช้จ่ายจริงให้ Plan
+        // ส่งค่าใช้จ่ายจริงให้ Plan (ขั้นตอนเคลียร์เงินยืม)
         $transactionCtrl = new TransactionController($conn);
-        $result = $transactionCtrl->supplyCompleteAndSendToPlan($transaction_id, $actual_amount, $user_id);
+        $result = $transactionCtrl->supplyCompleteAndSendToPlan($transaction_id, $actual_amount, $user_id, true);
         
         if ($result) {
             // Update vendor name

@@ -17,7 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     
     $funding_source_id = !empty($_POST['funding_source_id']) ? (int)$_POST['funding_source_id'] : null;
     $other_funding_source = !empty($_POST['other_funding_source']) ? trim($_POST['other_funding_source']) : null;
-    $expenditure_type_id = !empty($_POST['expenditure_type_id']) ? (int)$_POST['expenditure_type_id'] : null;
     
     $period_id = !empty($_POST['period_id']) ? (int)$_POST['period_id'] : null;
     $parent_id = !empty($_POST['parent_id']) ? (int)$_POST['parent_id'] : null;
@@ -26,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $_SESSION['error'] = "กรุณากรอกข้อมูลให้ครบถ้วน";
         } else {
             $budgetCtrl = new BudgetController($conn);
-            $project_id = $budgetCtrl->addProject($category_id, $name, $amount, $allocated_amount, $_SESSION['user_id'] ?? 0, null, null, null, $parent_id);
+            $project_id = $budgetCtrl->addProject($category_id, $name, $amount, $allocated_amount, $_SESSION['user_id'] ?? 0, $funding_source_id, $other_funding_source, $parent_id);
             
             if ($project_id) {
                 $_SESSION['success'] = "เพิ่มโครงการเรียบร้อยแล้ว";

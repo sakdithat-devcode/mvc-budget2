@@ -48,6 +48,44 @@ echo "<style>
 </style>";
 ?>
 
+<?php
+// Calculate Pending Task Counts for Badges
+$pending_counts = [
+    'plan_cut_budget' => 0,
+    'plan_borrow_trip' => 0,
+    'plan_clear_borrow' => 0,
+    'supply_purchase' => 0,
+    'supply_borrow' => 0,
+    'finance_transfer' => 0,
+    'finance_active_loans' => 0
+];
+
+if ($conn && $role !== 'unknown') {
+    if ($role === 'plan') {
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan' AND transaction_type IN ('purchase', 'borrow_project')");
+        $pending_counts['plan_cut_budget'] = $r ? (int)$r->fetch_array()[0] : 0;
+        
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan' AND transaction_type = 'borrow_trip'");
+        $pending_counts['plan_borrow_trip'] = $r ? (int)$r->fetch_array()[0] : 0;
+        
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan_clear'");
+        $pending_counts['plan_clear_borrow'] = $r ? (int)$r->fetch_array()[0] : 0;
+    } elseif ($role === 'supply') {
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE current_assignee = 'supply' AND transaction_type = 'purchase'");
+        $pending_counts['supply_purchase'] = $r ? (int)$r->fetch_array()[0] : 0;
+        
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE current_assignee = 'supply' AND transaction_type IN ('borrow_project', 'borrow')");
+        $pending_counts['supply_borrow'] = $r ? (int)$r->fetch_array()[0] : 0;
+    } elseif ($role === 'finance') {
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_finance'");
+        $pending_counts['finance_transfer'] = $r ? (int)$r->fetch_array()[0] : 0;
+        
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE transaction_type IN ('borrow_trip', 'borrow_project', 'borrow') AND status != 'completed'");
+        $pending_counts['finance_active_loans'] = $r ? (int)$r->fetch_array()[0] : 0;
+    }
+}
+?>
+
 <div class="sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
     <div class="offcanvas-header d-md-none px-4">
         <h5 class="offcanvas-title text-white fw-bold" id="sidebarMenuLabel">เมนูหลัก</h5>
@@ -68,29 +106,21 @@ echo "<style>
             </div>
         </div>
         
-        <div class="menu-section-title px-4 mt-2"><?php echo __('menu_main'); ?></div>
-        
         <!-- Main Navigation -->
         <nav class="sidebar-menu flex-grow-1">
-            <div class="menu-item">
-                <a href="../../views/shared/projects.php" class="nav-link">
-                    <i class="bi bi-folder2-open"></i>
-                    <span><?php echo __('menu_projects_overview'); ?></span>
-                </a>
-            </div>
             
             <?php if ($role == 'director'): ?>
+                <div class="menu-section-title px-4">ภาพรวมและการตัดสินใจ</div>
                 <div class="menu-item">
                     <a href="../../views/director/index_director.php" class="nav-link">
                         <i class="bi bi-grid-1x2"></i>
                         <span><?php echo __('menu_dashboard'); ?></span>
                     </a>
                 </div>
-                <div class="menu-section-title px-4 mt-4"><?php echo __('menu_reports'); ?></div>
                 <div class="menu-item">
-                    <a href="../../views/director/audit.php" class="nav-link">
-                        <i class="bi bi-journal-text"></i>
-                        <span><?php echo __('menu_audit_logs'); ?></span>
+                    <a href="../../views/director/projects.php" class="nav-link">
+                        <i class="bi bi-folder2-open"></i>
+                        <span><?php echo __('menu_projects_overview'); ?></span>
                     </a>
                 </div>
                 <div class="menu-item">
@@ -105,78 +135,140 @@ echo "<style>
                         <span><?php echo __('menu_tracking'); ?></span>
                     </a>
                 </div>
+                <div class="menu-item">
+                    <a href="../../views/director/audit_log.php" class="nav-link">
+                        <i class="bi bi-journal-text"></i>
+                        <span><?php echo __('menu_audit_logs'); ?></span>
+                    </a>
+                </div>
             
             <?php elseif ($role == 'plan'): ?>
-                <div class="menu-section-title px-4 mt-4"><?php echo __('menu_manage_projects'); ?></div>
+                <div class="menu-section-title px-4">⚡ งานประจำวัน (รอการดำเนินการ)</div>
                 <div class="menu-item">
-                    <a href="../../views/plan/manage_estimated.php" class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'manage_estimated.php' ? 'active' : ''; ?>">
+                    <a href="../../views/plan/cut_budget.php" class="nav-link d-flex align-items-center">
+                        <i class="bi bi-scissors"></i>
+                        <span>ตัดงบประมาณ</span>
+                        <?php if ($pending_counts['plan_cut_budget'] > 0): ?>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['plan_cut_budget']; ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/approve_borrow.php" class="nav-link d-flex align-items-center">
+                        <i class="bi bi-airplane"></i>
+                        <span>อนุมัติยืมไปราชการ</span>
+                        <?php if ($pending_counts['plan_borrow_trip'] > 0): ?>
+                            <span class="badge rounded-pill bg-warning text-dark ms-auto px-2 py-1"><?php echo $pending_counts['plan_borrow_trip']; ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/plan/clear_borrow.php" class="nav-link d-flex align-items-center">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        <span>เคลียร์เงินยืม (คืนงบ)</span>
+                        <?php if ($pending_counts['plan_clear_borrow'] > 0): ?>
+                            <span class="badge rounded-pill bg-info text-dark ms-auto px-2 py-1"><?php echo $pending_counts['plan_clear_borrow']; ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+
+                <div class="menu-section-title px-4 mt-3">⚙️ ตั้งค่าโครงสร้างงบประมาณ</div>
+                <div class="menu-item">
+                    <a href="../../views/plan/manage_estimated.php" class="nav-link">
                         <i class="bi bi-folder-plus"></i>
-                        <span>จัดการโครงการและงบประมาณ</span>
+                        <span>จัดการโครงการและงบ</span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/plan/installments.php" class="nav-link">
                         <i class="bi bi-calendar-check"></i>
-                        <span><?php echo __('menu_installments'); ?></span>
+                        <span>จัดสรรงวดงบประมาณ</span>
                     </a>
                 </div>
 
+                <div class="menu-section-title px-4 mt-3">📊 ภาพรวมและติดตาม</div>
                 <div class="menu-item">
-                    <a href="../../views/plan/cut_budget.php" class="nav-link">
-                        <i class="bi bi-scissors"></i>
-                        <span><?php echo __('menu_cut_budget'); ?></span>
+                    <a href="../../views/shared/projects.php" class="nav-link">
+                        <i class="bi bi-folder2-open"></i>
+                        <span>ภาพรวมโครงการ</span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
-                        <span><?php echo __('menu_tracking'); ?></span>
-                    </a>
-                </div>
-
-                <div class="menu-section-title px-4 mt-4">ระบบเงินยืม</div>
-                <div class="menu-item">
-                    <a href="../../views/plan/approve_borrow.php" class="nav-link">
-                        <i class="bi bi-wallet2"></i>
-                        <span>อนุมัติเงินยืม</span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/plan/clear_borrow.php" class="nav-link">
-                        <i class="bi bi-arrow-counterclockwise"></i>
-                        <span>เคลียร์เงินยืม (คืนงบ)</span>
+                        <span>ติดตามสถานะคำขอ</span>
                     </a>
                 </div>
             
             <?php elseif ($role == 'supply'): ?>
-                <div class="menu-section-title px-4 mt-4"><?php echo __('menu_supply_management'); ?></div>
+                <div class="menu-section-title px-4">⚡ งานประจำวัน (รอการดำเนินการ)</div>
                 <div class="menu-item">
-                    <a href="../../views/supply/record_expense.php" class="nav-link">
+                    <a href="../../views/supply/purchases.php" class="nav-link d-flex align-items-center">
+                        <i class="bi bi-cart-plus"></i>
+                        <span>ขอจัดซื้อจัดจ้าง</span>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/supply/record_expense.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-receipt"></i>
-                        <span><?php echo __('menu_record_expense'); ?></span>
+                        <span>บันทึกยอดจริงจัดซื้อ</span>
+                        <?php if ($pending_counts['supply_purchase'] > 0): ?>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['supply_purchase']; ?></span>
+                        <?php endif; ?>
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/supply/borrows_clear.php" class="nav-link">
+                    <a href="../../views/supply/borrows_clear.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-wallet2"></i>
-                        <span>เคลียร์เงินยืม</span>
+                        <span>เคลียร์บิลเงินยืมโครงการ</span>
+                        <?php if ($pending_counts['supply_borrow'] > 0): ?>
+                            <span class="badge rounded-pill bg-warning text-dark ms-auto px-2 py-1"><?php echo $pending_counts['supply_borrow']; ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+
+                <div class="menu-section-title px-4 mt-3">📋 ข้อมูลและติดตาม</div>
+                <div class="menu-item">
+                    <a href="../../views/supply/purchase_history.php" class="nav-link">
+                        <i class="bi bi-clock-history"></i>
+                        <span>ประวัติจัดซื้อทั้งหมด</span>
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/supply/purchases.php" class="nav-link">
-                        <i class="bi bi-bag-check"></i>
-                        <span><?php echo __('menu_purchases'); ?></span>
+                    <a href="../../views/shared/projects.php" class="nav-link">
+                        <i class="bi bi-folder2-open"></i>
+                        <span>ภาพรวมโครงการ</span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
-                        <span><?php echo __('menu_tracking'); ?></span>
+                        <span>ติดตามสถานะคำขอ</span>
                     </a>
                 </div>
             
             <?php elseif ($role == 'finance'): ?>
-                <div class="menu-section-title px-4 mt-4"><?php echo __('menu_finance_management'); ?></div>
+                <div class="menu-section-title px-4">⚡ งานประจำวัน (การเงิน)</div>
+                <div class="menu-item">
+                    <a href="../../views/finance/loans.php" class="nav-link d-flex align-items-center">
+                        <i class="bi bi-cash-coin"></i>
+                        <span>จ่ายเงินยืม / โอนเงินยืม</span>
+                        <?php if ($pending_counts['finance_active_loans'] > 0): ?>
+                            <span class="badge rounded-pill bg-primary ms-auto px-2 py-1"><?php echo $pending_counts['finance_active_loans']; ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+                <div class="menu-item">
+                    <a href="../../views/finance/transfer.php" class="nav-link d-flex align-items-center">
+                        <i class="bi bi-send-check"></i>
+                        <span>โอนเงินเบิกจ่ายจัดซื้อ</span>
+                        <?php if ($pending_counts['finance_transfer'] > 0): ?>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['finance_transfer']; ?></span>
+                        <?php endif; ?>
+                    </a>
+                </div>
+
+                <div class="menu-section-title px-4 mt-3">💰 รายรับและงบประมาณ</div>
                 <div class="menu-item">
                     <a href="../../views/finance/manage_incomes.php" class="nav-link">
                         <i class="bi bi-wallet2"></i>
@@ -184,27 +276,15 @@ echo "<style>
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/finance/transfer.php" class="nav-link">
-                        <i class="bi bi-send-check"></i>
-                        <span><?php echo __('menu_transfer'); ?></span>
+                    <a href="../../views/shared/projects.php" class="nav-link">
+                        <i class="bi bi-folder2-open"></i>
+                        <span>ภาพรวมโครงการ</span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/shared/tracking.php" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>
-                        <span><?php echo __('menu_tracking'); ?></span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/finance/loans.php" class="nav-link">
-                        <i class="bi bi-cash-coin"></i>
-                        <span><?php echo __('menu_loans'); ?></span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/finance/receipts.php" class="nav-link">
-                        <i class="bi bi-file-earmark-check"></i>
-                        <span><?php echo __('menu_receipts'); ?></span>
+                        <span>ติดตามสถานะคำขอ</span>
                     </a>
                 </div>
             
@@ -231,7 +311,7 @@ echo "<style>
             <?php endif; ?>
             
             <?php if ($role !== 'admin' && $role !== 'unknown'): ?>
-                <div class="mt-4"></div>
+                <div class="mt-3"></div>
                 <div class="menu-section-title px-4"><?php echo __('menu_settings'); ?></div>
                 <div class="menu-item">
                     <a href="../../views/settings/index_setting.php" class="nav-link">

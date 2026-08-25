@@ -3,6 +3,7 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('plan');
@@ -12,7 +13,7 @@ $page_title = 'ตัดงบประมาณ';
 $transactionCtrl = new TransactionController($conn);
 $transactions = $transactionCtrl->getAllTransactions('plan');
 $transactions = array_filter($transactions, function($t) {
-    return $t['transaction_type'] === 'purchase';
+    return in_array($t['transaction_type'], ['purchase', 'borrow_project']) && $t['status'] === 'pending_plan';
 });
 
 require_once __DIR__ . '/../../controllers/BudgetController.php';
@@ -51,7 +52,7 @@ if (isset($_SESSION['success'])) {
                     <h4 class="mb-1 fw-bold text-dark">
                         <i class="bi bi-scissors icon-gradient-danger me-2"></i> ตัดงบประมาณ
                     </h4>
-                    <p class="text-muted mb-0">เคลียร์ยอดเงินคงเหลือจากโครงการที่เสร็จสิ้นกลับเข้าสู่ระบบ</p>
+                    <p class="text-muted mb-0">ตรวจสอบและอนุมัติการตัดงบสำหรับรายการจัดซื้อและยืมเงินโครงการ</p>
                 </div>
             </div>
             
@@ -60,7 +61,7 @@ if (isset($_SESSION['success'])) {
                     <i class="bi bi-info-circle-fill fs-4 text-info me-3"></i>
                     <div>
                         <h6 class="fw-bold text-info mb-1">การตัดงบ (อนุมัติยอดเบิกจ่าย)</h6>
-                        <span class="text-info-emphasis small">การกระทำนี้คือการยืนยันอนุมัติยอดที่พัสดุเบิกจ่าย โดยระบบจะบันทึกยอดเข้าโครงการ และส่งเรื่องต่อให้การเงิน (โครงการยังคงเปิดใช้งานได้ตามปกติ)</span>
+                        <span class="text-info-emphasis small">การกระทำนี้คือการยืนยันอนุมัติยอดที่พัสดุเบิกจ่าย โดยระบบจะบันทึกยอดเข้าโครงการ (ถ้าเป็นเงินอุดหนุน) และส่งเรื่องต่อให้การเงินโอนเบิกจ่าย</span>
                     </div>
                 </div>
             </div>
@@ -75,43 +76,57 @@ if (isset($_SESSION['success'])) {
                         <thead style="background-color: #fef2f2;">
                             <tr>
                                 <th class="text-danger fw-semibold ps-4">รายการ ID</th>
-                                <th class="text-danger fw-semibold">โครงการอ้างอิง</th>
+                                <th class="text-danger fw-semibold">โครงการ / รายการ</th>
                                 <th class="text-danger fw-semibold">ประเภท</th>
+                                <th class="text-danger fw-semibold">แหล่งเงิน</th>
                                 <th class="text-danger fw-semibold text-end">ใช้จ่ายจริง</th>
                                 <th class="text-danger fw-semibold text-center">สถานะ</th>
                                 <th class="text-danger fw-semibold text-end pe-4">การกระทำ</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($transactions as $t): ?>
+                            <?php foreach ($transactions as $t): 
+                                $is_income = (strpos($t['funding_source_name'] ?? '', 'เงินรายได้') !== false || ($t['actual_funding_source_id'] ?? 0) == 2);
+                                $fs_name = $t['funding_source_name'] ?? ($is_income ? 'เงินรายได้สถานศึกษา' : 'เงินอุดหนุน');
+                            ?>
                             <tr>
                                 <td class="ps-4"><span class="badge bg-light text-muted border px-2 py-1">#<?php echo htmlspecialchars($t['id']); ?></span></td>
                                 <td class="fw-bold text-dark">
                                     <?php if (empty($t['project_id'])): ?>
-                                        <span class="text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i> รอเลือกโครงการ (พัสดุ: <?php echo htmlspecialchars($t['remark']); ?>)</span>
+                                        <?php if ($is_income): ?>
+                                            <span><?php echo htmlspecialchars($t['remark']); ?></span>
+                                            <div class="small text-muted fw-normal mt-1"><i class="bi bi-info-circle me-1"></i>เงินรายได้สถานศึกษา (ไม่ต้องระบุโครงการ)</div>
+                                        <?php else: ?>
+                                            <span class="text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i> รอเลือกโครงการ (พัสดุ: <?php echo htmlspecialchars($t['remark']); ?>)</span>
+                                        <?php endif; ?>
                                     <?php else: ?>
                                         <?php echo htmlspecialchars($t['project_name']); ?>
                                         <div class="small text-muted fw-normal mt-1"><i class="bi bi-journal-text me-1"></i><?php echo htmlspecialchars($t['remark']); ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <span class="badge badge-finance info">
-                                        <?php echo htmlspecialchars($t['transaction_type'] === 'purchase' ? 'จัดซื้อจัดจ้าง' : 'เงินยืม'); ?>
-                                    </span>
+                                    <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
+                                </td>
+                                <td>
+                                    <?php echo BadgeHelper::getFundingSourceBadge($fs_name, $t['actual_funding_source_id']); ?>
                                 </td>
                                 <td class="text-end text-danger fw-bold">
                                     ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge-finance warning">
-                                        <?php echo htmlspecialchars($t['status']); ?>
-                                    </span>
+                                    <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>
                                 <td class="text-end pe-4">
                                     <?php if (empty($t['project_id'])): ?>
-                                        <button class="btn btn-outline-primary px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="openAssignModal(<?php echo $t['id']; ?>, <?php echo $t['actual_amount'] ?? $t['amount']; ?>)">
-                                            <i class="bi bi-diagram-3 me-1"></i> เลือกโครงการและตัดงบ
-                                        </button>
+                                        <?php if ($is_income): ?>
+                                            <button class="btn btn-outline-success px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="openAssignModal(<?php echo $t['id']; ?>, <?php echo $t['actual_amount'] ?? $t['amount']; ?>, true, '<?php echo htmlspecialchars($fs_name, ENT_QUOTES); ?>')">
+                                                <i class="bi bi-check-circle me-1"></i> อนุมัติ/ตัดงบ (เงินรายได้)
+                                            </button>
+                                        <?php else: ?>
+                                            <button class="btn btn-outline-primary px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="openAssignModal(<?php echo $t['id']; ?>, <?php echo $t['actual_amount'] ?? $t['amount']; ?>, false, '<?php echo htmlspecialchars($fs_name, ENT_QUOTES); ?>')">
+                                                <i class="bi bi-diagram-3 me-1"></i> เลือกโครงการและตัดงบ
+                                            </button>
+                                        <?php endif; ?>
                                     <?php else: ?>
                                         <button class="btn btn-outline-info px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="confirmCut(<?php echo $t['id']; ?>)">
                                             <i class="bi bi-scissors me-1"></i> ยืนยันตัดงบ
@@ -125,7 +140,7 @@ if (isset($_SESSION['success'])) {
                             <?php endforeach; ?>
                             <?php if (empty($transactions)): ?>
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-5">
+                                <td colspan="7" class="text-center text-muted py-5">
                                     <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
                                     <h6 class="fw-bold text-dark">ยอดเยี่ยม!</h6>
                                     <span class="small">ไม่มีรายการที่รอดำเนินการตัดงบในขณะนี้</span>
@@ -142,47 +157,51 @@ if (isset($_SESSION['success'])) {
     <!-- Modal เลือกโครงการตัดงบ -->
     <div class="modal fade" id="assignModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header border-0 bg-light">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและตัดงบ</h5>
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold" id="modalAssignTitle"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและตัดงบ</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/plan/assign_project.php" method="POST">
                     <input type="hidden" name="transaction_id" id="assign_transaction_id">
                     <div class="modal-body p-4">
-                        <div class="alert alert-warning small">
+                        <div id="modalAssignAlert" class="alert alert-warning small mb-3">
                             <i class="bi bi-info-circle me-1"></i> กรุณาเลือกโครงการที่ต้องการให้พัสดุเบิกจ่าย หากยอดเงินไม่ตรง สามารถแก้ไขได้
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">หมวดหมู่ <span class="text-danger">*</span></label>
-                            <select id="assign_category" class="form-select" onchange="filterProjectsByCategory()" required>
-                                <option value="">-- เลือกหมวดหมู่ --</option>
-                                <?php foreach ($categories as $cat): ?>
-                                <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
+                        
+                        <div id="assign_project_selection_section">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">หมวดหมู่ <span class="text-danger">*</span></label>
+                                <select id="assign_category" class="form-select" onchange="filterProjectsByCategory()">
+                                    <option value="">-- เลือกหมวดหมู่ --</option>
+                                    <?php foreach ($categories as $cat): ?>
+                                    <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
+                                <select name="project_id" id="assign_project" class="form-select" disabled>
+                                    <option value="">-- กรุณาเลือกหมวดหมู่ก่อน --</option>
+                                    <?php foreach ($projects as $p): 
+                                        $rem = $p['allocated_amount'] - $p['actual_amount'];
+                                    ?>
+                                    <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>">
+                                        <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
+                                    </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
-                            <select name="project_id" id="assign_project" class="form-select" required disabled>
-                                <option value="">-- กรุณาเลือกหมวดหมู่ก่อน --</option>
-                                <?php foreach ($projects as $p): 
-                                    $rem = $p['allocated_amount'] - $p['actual_amount'];
-                                ?>
-                                <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>">
-                                    <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
-                                </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
+                        
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงินที่ต้องตัดงบ (บาท) <span class="text-danger">*</span></label>
                             <input type="number" name="amount" id="assign_amount" class="form-control fw-bold text-danger" step="0.01" required>
                         </div>
                     </div>
-                    <div class="modal-footer border-0 p-4 pt-0 bg-white">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
-                        <button type="submit" class="btn btn-primary px-4">ยืนยันการตัดงบ</button>
+                    <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
+                        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" id="btnSubmitAssign" class="btn btn-primary px-4">ยืนยันการตัดงบ</button>
                     </div>
                 </form>
             </div>
@@ -192,9 +211,45 @@ if (isset($_SESSION['success'])) {
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function openAssignModal(id, amount) {
+        function openAssignModal(id, amount, isIncome, fundingSourceName) {
             document.getElementById('assign_transaction_id').value = id;
             document.getElementById('assign_amount').value = amount;
+            
+            const titleEl = document.getElementById('modalAssignTitle');
+            const alertEl = document.getElementById('modalAssignAlert');
+            const projectSection = document.getElementById('assign_project_selection_section');
+            const catSelect = document.getElementById('assign_category');
+            const projSelect = document.getElementById('assign_project');
+            const submitBtn = document.getElementById('btnSubmitAssign');
+            
+            if (isIncome) {
+                titleEl.innerHTML = '<i class="bi bi-check-circle text-success me-2"></i> อนุมัติ/ตัดงบ (เงินรายได้สถานศึกษา)';
+                alertEl.className = 'alert alert-success small mb-3';
+                alertEl.innerHTML = '<i class="bi bi-info-circle-fill me-1"></i> <strong>แหล่งเงิน: เงินรายได้สถานศึกษา</strong><br>รายการนี้ใช้เงินรายได้สถานศึกษา ไม่จำเป็นต้องเลือกโครงการงบประมาณ ระบบจะอนุมัติและส่งให้การเงินโอนเบิกจ่ายต่อไป';
+                
+                projectSection.classList.add('d-none');
+                catSelect.removeAttribute('required');
+                projSelect.removeAttribute('required');
+                projSelect.value = '';
+                
+                submitBtn.className = 'btn btn-success px-4';
+                submitBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i> ยืนยันอนุมัติ (เงินรายได้)';
+            } else {
+                titleEl.innerHTML = '<i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและตัดงบ';
+                alertEl.className = 'alert alert-warning small mb-3';
+                alertEl.innerHTML = '<i class="bi bi-info-circle-fill me-1"></i> <strong>แหล่งเงิน: ' + (fundingSourceName || 'เงินอุดหนุน') + '</strong><br>กรุณาเลือกโครงการที่ต้องการให้พัสดุเบิกจ่าย หากยอดเงินไม่ตรง สามารถแก้ไขได้';
+                
+                projectSection.classList.remove('d-none');
+                catSelect.setAttribute('required', 'required');
+                projSelect.setAttribute('required', 'required');
+                
+                catSelect.value = '';
+                filterProjectsByCategory();
+                
+                submitBtn.className = 'btn btn-primary px-4';
+                submitBtn.innerHTML = 'ยืนยันการตัดงบ';
+            }
+            
             new bootstrap.Modal(document.getElementById('assignModal')).show();
         }
 

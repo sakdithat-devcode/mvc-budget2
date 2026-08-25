@@ -15,20 +15,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $funding_source_id = intval($_POST['funding_source_id'] ?? 0);
     $user_id = $_SESSION['user_id'];
 
-    if ($amount <= 0 || empty($remark)) {
-        $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน';
+    if ($amount <= 0 || empty($remark) || $funding_source_id <= 0) {
+        $_SESSION['error'] = 'กรุณากรอกข้อมูลและเลือกแหล่งเงินให้ครบถ้วน';
         header("Location: ../../views/finance/loans.php");
         exit;
     }
-    
-    // ในระบบใหม่ การเงินไม่ต้องเลือกโครงการ ระบบจะส่งไปให้แผนเลือก
-    $project_id = null;
 
     $transactionCtrl = new TransactionController($conn);
-    if ($transactionCtrl->createTransaction($project_id, $user_id, $transaction_type, $amount, $remark, $funding_source_id)) {
-        $_SESSION['success'] = 'สร้างคำขอยืมเงินเรียบร้อยแล้ว - โปรดดำเนินการจ่ายเงินยืมในขั้นตอนถัดไป';
+    $txId = $transactionCtrl->financeCreateDirectBorrow($user_id, $transaction_type, $amount, $remark, $funding_source_id);
+    if ($txId) {
+        $_SESSION['success'] = 'โอนเงินยืมสำเร็จ! ระบบได้ตัดยอดเงินจากแหล่งเงินที่เลือกเรียบร้อยแล้ว และส่งเรื่องต่อไปยังงานพัสดุเพื่อเตรียมเคลียร์บิล';
     } else {
-        $_SESSION['error'] = 'เกิดข้อผิดพลาดในการสร้างรายการเงินยืม';
+        $_SESSION['error'] = 'เกิดข้อผิดพลาดในการทำรายการโอนเงินยืม';
     }
 } else {
     $_SESSION['error'] = 'คำขอไม่ถูกต้อง';

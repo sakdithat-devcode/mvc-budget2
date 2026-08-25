@@ -3,6 +3,7 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('plan');
@@ -71,7 +72,9 @@ if (isset($_SESSION['success'])) {
                     <table class="table table-enterprise mb-0">
                         <thead style="background-color: #f0fdf4;">
                             <tr>
-                                <th class="text-success fw-semibold ps-4">โครงการ</th>
+                                <th class="text-success fw-semibold ps-4">โครงการ / รายการ</th>
+                                <th class="text-success fw-semibold">ประเภท</th>
+                                <th class="text-success fw-semibold">แหล่งเงิน</th>
                                 <th class="text-success fw-semibold text-end">ยอดที่ยืมไป</th>
                                 <th class="text-success fw-semibold text-end">จ่ายจริงตามบิล</th>
                                 <th class="text-success fw-semibold text-end">ยอดเงินทอน (คืนงบ)</th>
@@ -82,11 +85,19 @@ if (isset($_SESSION['success'])) {
                         <tbody>
                             <?php foreach ($borrows as $t): 
                                 $refund = $t['amount'] - $t['actual_amount'];
+                                $is_income = (strpos($t['funding_source_name'] ?? '', 'เงินรายได้') !== false || ($t['actual_funding_source_id'] ?? 0) == 2);
+                                $fs_name = $t['funding_source_name'] ?? ($is_income ? 'เงินรายได้สถานศึกษา' : 'เงินอุดหนุน');
                             ?>
                             <tr>
                                 <td class="ps-4">
-                                    <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name'] ?? 'ไม่มีโครงการ (ไปราชการ)'); ?></div>
+                                    <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name'] ?? ($fs_name)); ?></div>
                                     <div class="small text-muted fw-normal mt-1"><i class="bi bi-journal-text me-1"></i><?php echo htmlspecialchars($t['remark']); ?></div>
+                                </td>
+                                <td>
+                                    <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
+                                </td>
+                                <td>
+                                    <?php echo BadgeHelper::getFundingSourceBadge($fs_name, $t['actual_funding_source_id']); ?>
                                 </td>
                                 <td class="text-end text-muted">
                                     ฿<?php echo number_format($t['amount'], 2); ?>
@@ -98,7 +109,7 @@ if (isset($_SESSION['success'])) {
                                     +฿<?php echo number_format($refund, 2); ?>
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge-finance info">รอแผนยืนยัน</span>
+                                    <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>
                                 <td class="text-end pe-4">
                                     <button class="btn btn-success px-3 rounded-pill" onclick="confirmClear(<?php echo $t['id']; ?>)">
@@ -109,7 +120,7 @@ if (isset($_SESSION['success'])) {
                             <?php endforeach; ?>
                             <?php if (empty($borrows)): ?>
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-5">
+                                <td colspan="8" class="text-center text-muted py-5">
                                     <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
                                     <h6 class="fw-bold text-dark">ไม่มีรายการค้างเคลียร์</h6>
                                 </td>

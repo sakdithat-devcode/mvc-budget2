@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount = !empty($_POST['amount']) ? (float)$_POST['amount'] : null;
     $user_id = $_SESSION['user_id'] ?? null;
     
-    if (!$transaction_id || !$project_id || !$amount || $amount <= 0 || !$user_id) {
+    if (!$transaction_id || !$amount || $amount <= 0 || !$user_id) {
         $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และจำนวนเงินต้องมากกว่า 0';
     } else {
         try {

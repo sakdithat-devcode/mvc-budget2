@@ -3,8 +3,9 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 Auth::requireRole('supply');
-$page_title = 'ข้อมูลการจัดซื้อ';
+$page_title = 'ขอจัดซื้อจัดจ้าง';
 
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 require_once __DIR__ . '/../../controllers/BudgetController.php';
@@ -12,12 +13,14 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 $transactionCtrl = new TransactionController($conn);
 $budgetCtrl = new BudgetController($conn);
 
-// ดึงรายการ transactions ทั้งหมดที่เป็นจัดซื้อ
-$transactions = $transactionCtrl->getAllTransactionsByType('purchase');
+// ดึงรายการ transactions ที่ยังไม่เสร็จสิ้น (Active / In-progress)
+$all_transactions = $transactionCtrl->getAllTransactionsByTypes(['purchase', 'borrow_project']);
+$active_transactions = array_filter($all_transactions, function($t) {
+    return $t['status'] !== 'completed' && $t['status'] !== 'rejected';
+});
 
 // ดึงโครงการทั้งหมดที่ active
 $projects = $budgetCtrl->getAllProjects('active');
-
 
 // Session messages
 $message = '';
@@ -37,12 +40,12 @@ if (isset($_SESSION['success'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ข้อมูลการจัดซื้อ | งานพัสดุ</title>
+    <title>ขอจัดซื้อจัดจ้าง | งานพัสดุ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="d-flex">
+<body class="d-flex bg-light">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -50,21 +53,22 @@ if (isset($_SESSION['success'])) {
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h4 class="mb-1 fw-bold text-dark">
-                        <i class="bi bi-bag-check text-primary me-2"></i> ข้อมูลและสถานะการจัดซื้อจัดจ้าง
+                        <i class="bi bi-cart-plus icon-gradient-primary me-2"></i> ขอจัดซื้อจัดจ้าง (งานพัสดุ)
                     </h4>
-                    <p class="text-muted mb-0">บันทึกรายการจัดซื้อจัดจ้างและติดตามสถานะทั้งหมดในระบบ</p>
+                    <p class="text-muted mb-0">สร้างรายการขอจัดซื้อใหม่ และตรวจสอบงบประมาณคงเหลือรายโครงการ</p>
                 </div>
-                <button class="btn btn-primary shadow-sm px-4" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addPurchaseModal">
+                <button class="btn btn-primary shadow-sm px-4 py-2" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addPurchaseModal">
                     <i class="bi bi-plus-lg me-1"></i> เพิ่มรายการจัดซื้อ
                 </button>
             </div>
 
             <!-- สถานะงบประมาณรายโครงการ -->
-            <div class="card card-modern border-0 mb-4 shadow-sm">
-                <div class="card-header bg-white border-0 pt-4 pb-2 px-4">
+            <div class="card card-enterprise border-0 mb-4 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4 pb-2 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="card-title text-dark fw-bold mb-0">
-                        <i class="bi bi-pie-chart text-primary me-2"></i> สถานะงบประมาณรายโครงการ
+                        <i class="bi bi-pie-chart text-primary me-2"></i> สถานะงบประมาณคงเหลือรายโครงการ
                     </h5>
+                    <span class="text-muted small">ตรวจสอบยอดคงเหลือก่อนเปิดคำขอจัดซื้อ</span>
                 </div>
                 <div class="card-body px-4 py-3">
                     <div class="table-responsive">
@@ -75,7 +79,7 @@ if (isset($_SESSION['success'])) {
                                     <th class="text-end">งบที่ได้รับ (บาท)</th>
                                     <th class="text-end">ใช้ไปแล้ว (บาท)</th>
                                     <th class="text-end">คงเหลือ (บาท)</th>
-                                    <th>สถานะ</th>
+                                    <th>สถานะงบ</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -89,13 +93,16 @@ if (isset($_SESSION['success'])) {
                                     elseif ($percent >= 60) $color = 'warning';
                                 ?>
                                 <tr>
-                                    <td><i class="bi bi-folder2 me-2 text-primary"></i><?php echo htmlspecialchars($p['name']); ?></td>
+                                    <td><i class="bi bi-folder2 me-2 text-primary"></i><span class="fw-semibold text-dark"><?php echo htmlspecialchars($p['name']); ?></span></td>
                                     <td class="text-end fw-semibold">฿<?php echo number_format($alloc, 2); ?></td>
                                     <td class="text-end text-danger">฿<?php echo number_format($act, 2); ?></td>
                                     <td class="text-end text-<?php echo $color; ?> fw-bold">฿<?php echo number_format($rem, 2); ?></td>
-                                    <td style="width: 150px;">
-                                        <div class="progress" style="height: 6px;">
-                                            <div class="progress-bar bg-<?php echo $color; ?>" style="width: <?php echo min(100, $percent); ?>%"></div>
+                                    <td style="width: 160px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px;">
+                                                <div class="progress-bar bg-<?php echo $color; ?>" style="width: <?php echo min(100, $percent); ?>%"></div>
+                                            </div>
+                                            <span class="small text-muted" style="font-size: 0.75rem;"><?php echo number_format($percent, 0); ?>%</span>
                                         </div>
                                     </td>
                                 </tr>
@@ -106,12 +113,15 @@ if (isset($_SESSION['success'])) {
                 </div>
             </div>
             
-            <!-- ประวัติการจัดซื้อ -->
-            <div class="card card-modern border-0 shadow-sm">
-                <div class="card-header bg-white border-0 pt-4 pb-2 px-4">
+            <!-- รายการจัดซื้อที่กำลังดำเนินการ -->
+            <div class="card card-enterprise border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4 pb-2 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="card-title text-dark fw-bold mb-0">
-                        <i class="bi bi-clock-history text-info me-2"></i> ประวัติการจัดซื้อทั้งหมด
+                        <i class="bi bi-hourglass-split text-warning me-2"></i> รายการจัดซื้อที่กำลังดำเนินการ (Active Requests)
                     </h5>
+                    <a href="purchase_history.php" class="btn btn-sm btn-outline-primary" style="border-radius: 8px;">
+                        <i class="bi bi-clock-history me-1"></i> ดูประวัติทั้งหมด
+                    </a>
                 </div>
                 <div class="card-body px-4 py-3">
                     <div class="table-responsive">
@@ -119,7 +129,8 @@ if (isset($_SESSION['success'])) {
                             <thead class="table-light">
                                 <tr>
                                     <th>เลขที่</th>
-                                    <th>โครงการ</th>
+                                    <th>ประเภท</th>
+                                    <th>โครงการ / แหล่งเงิน</th>
                                     <th>รายการ</th>
                                     <th>ผู้สร้าง</th>
                                     <th class="text-end">ยอดขอ (บาท)</th>
@@ -129,33 +140,31 @@ if (isset($_SESSION['success'])) {
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($transactions as $t): 
-                                    $statusClass = 'bg-secondary';
-                                    $statusText = $t['status'];
-                                    if ($t['status'] === 'pending_supply') { $statusClass = 'bg-warning text-dark'; $statusText = 'รอพัสดุดำเนินการ'; }
-                                    elseif ($t['status'] === 'pending_plan') { $statusClass = 'bg-info text-dark'; $statusText = 'รอแผนตัดงบ'; }
-                                    elseif ($t['status'] === 'pending_finance') { $statusClass = 'bg-primary'; $statusText = 'รอการเงินโอน'; }
-                                    elseif ($t['status'] === 'completed') { $statusClass = 'bg-success'; $statusText = 'เสร็จสิ้น'; }
-                                ?>
+                                <?php foreach ($active_transactions as $t): ?>
                                 <tr>
-                                    <td><span class="text-muted">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></span></td>
-                                    <td class="fw-medium"><?php echo htmlspecialchars($t['project_name']); ?></td>
+                                    <td><span class="badge bg-light text-dark border">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></span></td>
+                                    <td>
+                                        <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
+                                    </td>
+                                    <td class="fw-medium">
+                                        <?php echo htmlspecialchars($t['project_name'] ?: ($t['funding_source_name'] ?? '-')); ?>
+                                    </td>
                                     <td><?php echo htmlspecialchars($t['remark'] ?: '-'); ?></td>
                                     <td class="text-muted"><?php echo htmlspecialchars($t['creator_name'] ?? '-'); ?></td>
-                                    <td class="text-end">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                    <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
                                     <td class="text-end fw-bold text-success">
                                         <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 2) : '-'; ?>
                                     </td>
                                     <td class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($t['updated_at'] ?? $t['created_at'])); ?></td>
                                     <td class="text-center">
-                                        <span class="badge <?php echo $statusClass; ?> rounded-pill px-3"><?php echo $statusText; ?></span>
+                                        <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
-                                <?php if (empty($transactions)): ?>
-                                <tr><td colspan="8" class="text-center text-muted py-4">
-                                    <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
-                                    ไม่มีประวัติการจัดซื้อ
+                                <?php if (empty($active_transactions)): ?>
+                                <tr><td colspan="9" class="text-center text-muted py-4">
+                                    <i class="bi bi-check2-circle fs-2 d-block mb-2 text-success opacity-75"></i>
+                                    ไม่มีรายการจัดซื้อที่ค้างดำเนินการในขณะนี้
                                 </td></tr>
                                 <?php endif; ?>
                             </tbody>
@@ -172,20 +181,19 @@ if (isset($_SESSION['success'])) {
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
                     <h5 class="modal-title fw-bold text-dark">
-                        <i class="bi bi-bag-plus text-primary me-2"></i> เพิ่มรายการจัดซื้อใหม่
+                        <i class="bi bi-cart-plus text-primary me-2"></i> เพิ่มรายการจัดซื้อใหม่
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/supply/create_transaction.php" method="POST">
                     <input type="hidden" name="transaction_type" value="purchase">
                     <div class="modal-body p-4">
-                        <!-- โครงการจะถูกเลือกโดยแผนในภายหลัง -->
                         <div class="mb-3">
                             <label class="form-label fw-semibold">รายการ/รายละเอียด <span class="text-danger">*</span></label>
                             <input type="text" name="remark" class="form-control" placeholder="เช่น ค่าวัสดุสำนักงาน, ค่าจ้างเหมาบริการ" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">จำนวนเงิน (บาท) <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">จำนวนเงินที่ขอตั้งไว้ (บาท) <span class="text-danger">*</span></label>
                             <input type="number" name="amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required>
                         </div>
                         <div class="mb-3">
@@ -196,7 +204,7 @@ if (isset($_SESSION['success'])) {
                     <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
                         <button type="button" class="btn btn-light px-4" style="border-radius: 8px;" data-bs-dismiss="modal">ยกเลิก</button>
                         <button type="submit" class="btn btn-primary px-4" style="border-radius: 8px;">
-                            <i class="bi bi-save me-1"></i> บันทึกรายการจัดซื้อ
+                            <i class="bi bi-save me-1"></i> บันทึกคำขอจัดซื้อ
                         </button>
                     </div>
                 </form>
@@ -205,7 +213,6 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             <?php if ($message): ?>

@@ -2,6 +2,7 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../../auth/login.php");
@@ -12,11 +13,13 @@ $page_title = 'ติดตามสถานะการเบิกจ่า�
 
 $search = $_GET['search'] ?? '';
 $status_filter = $_GET['status'] ?? '';
+$type_filter = $_GET['type'] ?? '';
 
 // Build query dynamically
-$sql = "SELECT t.*, p.name as project_name 
+$sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name 
         FROM transactions t 
         LEFT JOIN projects p ON t.project_id = p.id 
+        LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
         WHERE 1=1 ";
 
 $params = [];
@@ -38,6 +41,12 @@ if (!empty($status_filter)) {
     $types .= "s";
 }
 
+if (!empty($type_filter)) {
+    $sql .= " AND t.transaction_type = ? ";
+    $params[] = $type_filter;
+    $types .= "s";
+}
+
 $sql .= " ORDER BY t.updated_at DESC, t.id DESC LIMIT 100";
 
 $stmt = $conn->prepare($sql);
@@ -47,35 +56,18 @@ if (!empty($params)) {
 $stmt->execute();
 $transactions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?? [];
 
-function getStatusBadge($status) {
-    switch ($status) {
-        case 'pending_supply': return '<span class="badge bg-info text-dark rounded-pill px-3"><i class="bi bi-box me-1"></i>รอพัสดุ</span>';
-        case 'pending_plan': return '<span class="badge bg-warning text-dark rounded-pill px-3"><i class="bi bi-calculator me-1"></i>รองานแผนอนุมัติ</span>';
-        case 'pending_plan_clear': return '<span class="badge bg-success bg-opacity-75 text-white rounded-pill px-3"><i class="bi bi-arrow-counterclockwise me-1"></i>รอแผนเคลียร์เงินยืม</span>';
-        case 'pending_finance': return '<span class="badge bg-primary rounded-pill px-3"><i class="bi bi-cash me-1"></i>รอการเงินเบิกจ่าย</span>';
-        case 'completed': return '<span class="badge bg-success rounded-pill px-3"><i class="bi bi-check-circle me-1"></i>เสร็จสิ้น</span>';
-        case 'rejected': return '<span class="badge bg-danger rounded-pill px-3"><i class="bi bi-x-circle me-1"></i>ตีกลับ</span>';
-        default: return '<span class="badge bg-secondary rounded-pill px-3">'.$status.'</span>';
-    }
-}
-
-function getTransactionTypeBadge($type) {
-    switch ($type) {
-        case 'purchase': return '<span class="badge bg-secondary rounded-pill px-2">จัดซื้อจัดจ้าง</span>';
-        case 'borrow': return '<span class="badge bg-info text-dark rounded-pill px-2">ยืมเงิน</span>';
-        case 'borrow_trip': return '<span class="badge bg-warning text-dark rounded-pill px-2">ไปราชการ</span>';
-        case 'borrow_project': return '<span class="badge bg-primary rounded-pill px-2">ยืมเงินโครงการ</span>';
-        default: return '<span class="badge bg-light text-dark rounded-pill px-2">'.$type.'</span>';
-    }
-}
-
 // Summary Stats
+$count_purchase = 0;
+$count_borrow = 0;
 $count_supply = 0;
 $count_plan = 0;
 $count_finance = 0;
 $count_completed = 0;
 
 foreach ($transactions as $t) {
+    if ($t['transaction_type'] === 'purchase') $count_purchase++;
+    else $count_borrow++;
+
     if ($t['status'] === 'pending_supply') $count_supply++;
     elseif ($t['status'] === 'pending_plan') $count_plan++;
     elseif ($t['status'] === 'pending_finance') $count_finance++;
@@ -102,7 +94,7 @@ foreach ($transactions as $t) {
                     <h4 class="mb-1 fw-bold text-dark">
                         <i class="bi bi-arrow-repeat text-primary me-2"></i> ติดตามสถานะการเบิกจ่าย
                     </h4>
-                    <p class="text-muted mb-0">ภาพรวมรายการเบิกจ่ายทั้งหมดและสถานะปัจจุบัน</p>
+                    <p class="text-muted mb-0">แยกรายการจัดซื้อจัดจ้าง (ปกติ) และเงินยืมอย่างชัดเจน พร้อมติดตามสถานะปัจจุบัน</p>
                 </div>
             </div>
             
@@ -111,7 +103,7 @@ foreach ($transactions as $t) {
                 <div class="col-md-3">
                     <div class="card border-0 shadow-sm bg-info bg-opacity-10">
                         <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-box me-1"></i> ค้างอยู่ที่พัสดุ</div>
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-box-seam me-1"></i> ค้างอยู่ที่พัสดุ</div>
                             <div class="fs-3 fw-bold text-info-emphasis"><?php echo $count_supply; ?> <span class="fs-6 fw-normal">รายการ</span></div>
                         </div>
                     </div>
@@ -127,7 +119,7 @@ foreach ($transactions as $t) {
                 <div class="col-md-3">
                     <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
                         <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash me-1"></i> รอการเงินจ่ายเงิน/โอนเงิน</div>
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash-stack me-1"></i> รอการเงินจ่ายเงิน/โอนเงิน</div>
                             <div class="fs-3 fw-bold text-primary"><?php echo $count_finance; ?> <span class="fs-6 fw-normal">รายการ</span></div>
                         </div>
                     </div>
@@ -135,7 +127,7 @@ foreach ($transactions as $t) {
                 <div class="col-md-3">
                     <div class="card border-0 shadow-sm bg-success bg-opacity-10">
                         <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle me-1"></i> เสร็จสิ้นแล้ว</div>
+                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> เสร็จสิ้นแล้ว</div>
                             <div class="fs-3 fw-bold text-success"><?php echo $count_completed; ?> <span class="fs-6 fw-normal">รายการ</span></div>
                         </div>
                     </div>
@@ -146,28 +138,37 @@ foreach ($transactions as $t) {
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <form method="GET" action="tracking.php" class="row g-3 align-items-end">
-                        <div class="col-md-5">
+                        <div class="col-md-4">
                             <label class="form-label text-muted small">ค้นหารายการ</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
                                 <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="รหัสรายการ, ชื่อโครงการ, รายละเอียด..." value="<?php echo htmlspecialchars($search); ?>">
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small">ประเภทรายการ (ปกติ vs เงินยืม)</label>
+                            <select name="type" class="form-select">
+                                <option value="">-- ประเภททั้งหมด --</option>
+                                <option value="purchase" <?php echo $type_filter === 'purchase' ? 'selected' : ''; ?>>🛍️ จัดซื้อจัดจ้าง (ปกติ)</option>
+                                <option value="borrow_trip" <?php echo $type_filter === 'borrow_trip' ? 'selected' : ''; ?>>✈️ ยืมเงินไปราชการ</option>
+                                <option value="borrow_project" <?php echo $type_filter === 'borrow_project' ? 'selected' : ''; ?>>📁 ยืมเงินโครงการ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
                             <label class="form-label text-muted small">สถานะ</label>
                             <select name="status" class="form-select">
                                 <option value="">-- สถานะทั้งหมด --</option>
-                                <option value="pending_supply" <?php echo $status_filter === 'pending_supply' ? 'selected' : ''; ?>>รอดำเนินการ (พัสดุ) / ตีกลับ</option>
-                                <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รออนุมัติ / ตัดงบ (แผน)</option>
+                                <option value="pending_supply" <?php echo $status_filter === 'pending_supply' ? 'selected' : ''; ?>>รอพัสดุ (ดำเนินงาน/เคลียร์บิล)</option>
+                                <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รอแผน (อนุมัติ/ตัดงบ)</option>
                                 <option value="pending_plan_clear" <?php echo $status_filter === 'pending_plan_clear' ? 'selected' : ''; ?>>รอแผนเคลียร์เงินยืม</option>
-                                <option value="pending_finance" <?php echo $status_filter === 'pending_finance' ? 'selected' : ''; ?>>รอโอนเงิน (การเงิน)</option>
+                                <option value="pending_finance" <?php echo $status_filter === 'pending_finance' ? 'selected' : ''; ?>>รอการเงินโอนเบิกจ่าย</option>
                                 <option value="completed" <?php echo $status_filter === 'completed' ? 'selected' : ''; ?>>เสร็จสิ้น</option>
                             </select>
                         </div>
-                        <div class="col-md-3 d-flex gap-2">
-                            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-filter"></i> กรองข้อมูล</button>
-                            <?php if(!empty($search) || !empty($status_filter)): ?>
-                                <a href="tracking.php" class="btn btn-light"><i class="bi bi-x-circle"></i> ล้างค่า</a>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-filter"></i> กรอง</button>
+                            <?php if(!empty($search) || !empty($status_filter) || !empty($type_filter)): ?>
+                                <a href="tracking.php" class="btn btn-light"><i class="bi bi-x-circle"></i></a>
                             <?php endif; ?>
                         </div>
                     </form>
@@ -181,7 +182,8 @@ foreach ($transactions as $t) {
                             <thead class="bg-light">
                                 <tr>
                                     <th class="ps-4 py-3">รหัสรายการ</th>
-                                    <th class="py-3">โครงการ</th>
+                                    <th class="py-3">ประเภทรายการ</th>
+                                    <th class="py-3">โครงการ / แหล่งเงิน</th>
                                     <th class="py-3">รายละเอียด</th>
                                     <th class="text-end py-3">ยอดเงิน (฿)</th>
                                     <th class="text-center py-3">สถานะล่าสุด</th>
@@ -192,27 +194,32 @@ foreach ($transactions as $t) {
                                 <?php foreach ($transactions as $t): ?>
                                 <tr>
                                     <td class="ps-4"><span class="badge bg-light text-dark border">#<?php echo $t['id']; ?></span></td>
+                                    <td>
+                                        <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
+                                    </td>
                                     <td class="fw-bold text-dark">
                                         <?php if (empty($t['project_id'])): ?>
-                                            <span class="text-warning fst-italic"><i class="bi bi-hourglass-split me-1"></i> (รอแผนระบุโครงการ)</span>
+                                            <?php echo BadgeHelper::getFundingSourceBadge($t['funding_source_name'], $t['actual_funding_source_id']); ?>
                                         <?php else: ?>
-                                            <?php echo htmlspecialchars($t['project_name']); ?>
+                                            <div><?php echo htmlspecialchars($t['project_name']); ?></div>
+                                            <?php if (!empty($t['funding_source_name'])): ?>
+                                                <div class="mt-1"><?php echo BadgeHelper::getFundingSourceBadge($t['funding_source_name'], $t['actual_funding_source_id']); ?></div>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </td>
                                     <td>
-                                        <div class="mb-1"><?php echo getTransactionTypeBadge($t['transaction_type']); ?></div>
-                                        <div class="text-muted small"><?php echo htmlspecialchars($t['remark']); ?></div>
+                                        <div class="text-dark fw-medium"><?php echo htmlspecialchars($t['remark']); ?></div>
                                         <?php if (!empty($t['rejection_reason'])): ?>
                                             <div class="mt-1 small text-danger">
                                                 <i class="bi bi-exclamation-triangle-fill"></i> เหตุผลที่ถูกตีกลับ: <?php echo htmlspecialchars($t['rejection_reason']); ?>
                                             </div>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="text-end fw-bold text-danger">
-                                        <?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
+                                    <td class="text-end fw-bold text-primary">
+                                        ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
                                     </td>
                                     <td class="text-center">
-                                        <?php echo getStatusBadge($t['status']); ?>
+                                        <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                     </td>
                                     <td class="text-end pe-4 text-muted small">
                                         <?php echo date('d/m/Y H:i', strtotime($t['updated_at'] ?? $t['created_at'])); ?>
@@ -222,7 +229,7 @@ foreach ($transactions as $t) {
                                 
                                 <?php if (empty($transactions)): ?>
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-5">
+                                    <td colspan="7" class="text-center text-muted py-5">
                                         <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
                                         ยังไม่มีรายการเบิกจ่ายในระบบ
                                     </td>

@@ -3,6 +3,7 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 Auth::requireRole('finance');
 
 require_once __DIR__ . '/../../controllers/TransactionController.php';
@@ -21,6 +22,33 @@ $projects = $budgetCtrl->getAllProjects('active');
 $sql_fs = "SELECT * FROM funding_sources WHERE id IN (1, 2) ORDER BY id ASC";
 $res_fs = $conn->query($sql_fs);
 $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
+
+// คำนวณยอดเงินคงเหลือแต่ละกระเป๋า
+$sql_incomes = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
+$res_inc = $conn->query($sql_incomes);
+$incomes_data = [];
+if($res_inc) { while($r = $res_inc->fetch_assoc()) { $incomes_data[$r['funding_source_id']] = $r['total_received']; } }
+
+$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND status != 'rejected' GROUP BY actual_funding_source_id";
+$res_used = $conn->query($sql_used);
+$used_data = [];
+if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
+
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects";
+$res_proj = $conn->query($sql_proj);
+$total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
+
+$fs_balances = [];
+foreach($funding_sources as $fs) {
+    $id = $fs['id'];
+    if($id == 1) { 
+        $received = $total_plan_budget; // งบประมาณ ถือยอดจัดสรรเป็นรายรับ
+    } else {
+        $received = floatval($incomes_data[$id] ?? 0);
+    }
+    $used = floatval($used_data[$id] ?? 0);
+    $fs_balances[$id] = $received - $used;
+}
 
 // Session messages
 $message = '';
@@ -43,6 +71,7 @@ if (isset($_SESSION['success'])) {
     <title>รายการเงินยืม | งานการเงิน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="d-flex">
@@ -51,77 +80,117 @@ if (isset($_SESSION['success'])) {
         <?php include '../../layouts/navbar.php'; ?>
         <div class="p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="mb-0">รายการเงินยืม</h2>
-                <button class="btn btn-primary shadow-sm px-4" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addBorrowModal">
-                    <i class="bi bi-plus-lg me-1"></i> เพิ่มรายการเงินยืม
+                <div>
+                    <h2 class="mb-1 fw-bold text-dark">
+                        <i class="bi bi-wallet2 icon-gradient-primary me-2"></i> รายการเงินยืม
+                    </h2>
+                    <p class="text-muted mb-0">สร้างรายการเงินยืม ตัดจ่ายงบประมาณ และติดตามสถานะการเคลียร์บิล</p>
+                </div>
+                <button class="btn btn-primary shadow-sm px-4 py-2" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addBorrowModal">
+                    <i class="bi bi-send-check me-1"></i> จ่ายเงินยืม / โอนเงินยืม
                 </button>
             </div>
+
+            <!-- กล่องแสดงสถานะกระเป๋าเงิน -->
+            <div class="row g-3 mb-4">
+                <?php foreach ($funding_sources as $fs): 
+                    $bal = $fs_balances[$fs['id']] ?? 0;
+                    $is_income = ($fs['id'] == 2);
+                    $iconClass = $is_income ? 'bi-cash-coin text-success' : 'bi-bank text-primary';
+                    $bgClass = $is_income ? 'border-success-subtle' : 'border-primary-subtle';
+                ?>
+                <div class="col-md-6">
+                    <div class="card card-enterprise border p-3 <?php echo $bgClass; ?>">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle p-3 bg-light me-3">
+                                <i class="bi <?php echo $iconClass; ?> fs-3"></i>
+                            </div>
+                            <div>
+                                <span class="text-muted small fw-semibold">ยอดคงเหลือ: <?php echo htmlspecialchars($fs['name']); ?></span>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
             
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-primary">
-                        <tr>
-                            <th>เลขที่</th>
-                            <th>โครงการ</th>
-                            <th>ประเภท</th>
-                            <th>รายละเอียด</th>
-                            <th>ผู้ขอยืม</th>
-                            <th>จำนวนเงิน</th>
-                            <th>วันที่ยืม</th>
-                            <th>สถานะ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($loans as $l): ?>
-                        <tr>
-                            <td><?php echo htmlspecialchars($l['id']); ?></td>
-                            <td><?php echo htmlspecialchars($l['project_name']); ?></td>
-                            <td>
-                                <?php 
-                                    if ($l['transaction_type'] === 'borrow_trip') echo '<span class="badge bg-warning text-dark">ไปราชการ</span>';
-                                    elseif ($l['transaction_type'] === 'borrow_project') echo '<span class="badge bg-primary">ยืมเงินโครงการ</span>';
-                                    else echo '<span class="badge bg-info text-dark">ยืมเงิน</span>';
-                                ?>
-                            </td>
-                            <td><?php echo htmlspecialchars($l['remark']); ?></td>
-                            <td><?php echo htmlspecialchars($l['creator_name']); ?></td>
-                            <td><?php echo number_format($l['amount'], 2); ?></td>
-                            <td><?php echo date('d/m/Y H:i', strtotime($l['created_at'])); ?></td>
-                            <td>
-                                <?php 
-                                $badgeClass = 'bg-secondary';
-                                if ($l['status'] === 'completed') $badgeClass = 'bg-success';
-                                elseif ($l['status'] === 'pending_finance') $badgeClass = 'bg-warning text-dark';
-                                elseif ($l['status'] === 'pending_supply') $badgeClass = 'bg-info text-dark';
-                                elseif ($l['status'] === 'pending_plan') $badgeClass = 'bg-primary';
-                                ?>
-                                <span class="badge <?php echo $badgeClass; ?>">
-                                    <?php echo ucfirst($l['status']); ?>
-                                </span>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                        <?php if (empty($loans)): ?>
-                        <tr><td colspan="6" class="text-center text-muted">ไม่มีรายการเงินยืม</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
+            <div class="card card-enterprise border-0 overflow-hidden shadow-sm">
+                <div class="card-header bg-white border-0 p-4">
+                    <h5 class="fw-bold text-dark mb-0">ประวัติรายการเงินยืมทั้งหมด</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-enterprise mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">เลขที่</th>
+                                <th>แหล่งเงิน / โครงการ</th>
+                                <th>ประเภท</th>
+                                <th>รายละเอียด / ผู้ยืม</th>
+                                <th>ผู้ทำรายการ</th>
+                                <th class="text-end">จำนวนเงิน</th>
+                                <th>วันที่ยืม</th>
+                                <th class="text-center pe-4">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($loans as $l): ?>
+                            <tr>
+                                <td class="ps-4 text-muted"><span class="badge bg-light text-dark border">#<?php echo htmlspecialchars($l['id']); ?></span></td>
+                                <td>
+                                    <?php if (!empty($l['project_name'])): ?>
+                                        <div class="fw-bold text-dark"><?php echo htmlspecialchars($l['project_name']); ?></div>
+                                        <?php if (!empty($l['funding_source_name'])): ?>
+                                            <div class="mt-1"><?php echo BadgeHelper::getFundingSourceBadge($l['funding_source_name'], $l['actual_funding_source_id']); ?></div>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <?php echo BadgeHelper::getFundingSourceBadge($l['funding_source_name'] ?? 'เงินรายได้สถานศึกษา', $l['actual_funding_source_id'] ?? 2); ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php echo BadgeHelper::getTypeBadge($l['transaction_type']); ?>
+                                </td>
+                                <td>
+                                    <div class="fw-medium text-dark"><?php echo htmlspecialchars($l['remark']); ?></div>
+                                </td>
+                                <td><span class="text-muted small"><?php echo htmlspecialchars($l['creator_name']); ?></span></td>
+                                <td class="text-end fw-bold text-primary">฿<?php echo number_format($l['amount'], 2); ?></td>
+                                <td><span class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($l['created_at'])); ?></span></td>
+                                <td class="text-center pe-4">
+                                    <?php echo BadgeHelper::getStatusBadge($l['status']); ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($loans)): ?>
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
+                                    ยังไม่มีรายการเงินยืมในระบบ
+                                </td>
+                            </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
     
-    <!-- Modal เพิ่มรายการเงินยืม -->
+    <!-- Modal เพิ่มรายการเงินยืม และโอนเงินทันที -->
     <div class="modal fade" id="addBorrowModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
                     <h5 class="modal-title fw-bold text-dark">
-                        <i class="bi bi-cash-stack text-primary me-2"></i> สร้างคำขอยืมเงินใหม่
+                        <i class="bi bi-send-check text-success me-2"></i> สร้างรายการยืมเงินและโอนเงินทันที
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="../../actions/finance/create_borrow.php" method="POST">
+                <form action="../../actions/finance/create_borrow.php" method="POST" id="formAddBorrow">
                     <div class="modal-body p-4">
+                        <div class="alert alert-info small mb-3">
+                            <i class="bi bi-info-circle-fill me-1"></i> การเงินสามารถสั่งจ่ายเงินยืมได้ทันทีโดยไม่ต้องรออนุมัติ ระบบจะตัดเงินจากกระเป๋าที่เลือกและส่งเรื่องต่อไปยังงานพัสดุเพื่อเตรียมเคลียร์บิล
+                        </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">ประเภทการยืม <span class="text-danger">*</span></label>
                             <select name="transaction_type" class="form-select" required>
@@ -130,27 +199,55 @@ if (isset($_SESSION['success'])) {
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">แหล่งเงิน (Funding Source) <span class="text-danger">*</span></label>
-                            <select name="funding_source_id" class="form-select" required>
-                                <option value="">-- กรุณาเลือกแหล่งเงิน --</option>
-                                <?php foreach ($funding_sources as $fs): ?>
-                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                            <label class="form-label fw-semibold">เลือกแหล่งเงินที่จะตัดจ่าย <span class="text-danger">*</span></label>
+                            <select name="funding_source_id" id="borrow_funding_source" class="form-select" required>
+                                <option value="">-- กรุณาเลือกแหล่งเงินที่จะตัด --</option>
+                                <?php foreach ($funding_sources as $fs): 
+                                    $bal = $fs_balances[$fs['id']] ?? 0;
+                                ?>
+                                <option value="<?php echo $fs['id']; ?>" data-balance="<?php echo $bal; ?>">
+                                    <?php echo htmlspecialchars($fs['name']); ?> (คงเหลือ: ฿<?php echo number_format($bal, 2); ?>)
+                                </option>
                                 <?php endforeach; ?>
                             </select>
-                            <small class="text-muted d-block mt-1">เงินที่จะใช้จ่ายสำหรับการยืมครั้งนี้</small>
+                            <small class="text-muted d-block mt-1">งบประมาณจะถูกหักออกจากแหล่งเงินนี้ทันที</small>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">รายละเอียด <span class="text-danger">*</span></label>
-                            <input type="text" name="remark" class="form-control" placeholder="เช่น ค่าเดินทางไปประชุม, ยืมเงินจัดงาน..." required>
+                            <label class="form-label fw-semibold">รายละเอียด / วัตถุประสงค์การยืม <span class="text-danger">*</span></label>
+                            <input type="text" name="remark" class="form-control" placeholder="เช่น ค่าเดินทางไปราชการประชุม กทม., ยืมเงินจัดกิจกรรม..." required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">จำนวนเงิน (บาท) <span class="text-danger">*</span></label>
-                            <input type="number" name="amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required>
+                            <label class="form-label fw-semibold">จำนวนเงินที่ขอยืม (บาท) <span class="text-danger">*</span></label>
+                            <input type="number" name="amount" id="borrow_amount" class="form-control fw-bold text-primary" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+
+                        <!-- Slip Preview -->
+                        <div class="slip-preview bg-light p-3 rounded-3 border d-none" id="borrowSlipPreview">
+                            <div class="d-flex align-items-center mb-2 pb-2 border-bottom text-muted small fw-bold">
+                                <i class="bi bi-receipt-cutoff me-1 text-primary"></i> สลิปจำลองการตัดงบ / ยอดเงินคงเหลือ
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span class="text-muted">ยอดคงเหลือในกระเป๋า:</span>
+                                <span class="fw-bold text-dark" id="slipBalance">฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
+                                <span class="text-muted">หักจ่ายเงินยืมรอบนี้:</span>
+                                <span class="fw-bold text-danger" id="slipDeduct">-฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold text-dark">ยอดคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-success fs-5" id="slipNet">฿0.00</span>
+                            </div>
+                            <div class="text-danger small mt-2 d-none" id="slipWarning">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> ยอดเงินในกระเป๋าไม่เพียงพอสำหรับการยืมครั้งนี้
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
                         <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">ยกเลิก</button>
-                        <button type="submit" class="btn btn-primary px-4">สร้างคำขอยืมเงิน</button>
+                        <button type="submit" class="btn btn-success px-4" id="btnSubmitBorrow">
+                            <i class="bi bi-send-check me-1"></i> ยืนยันการโอนเงินยืม
+                        </button>
                     </div>
                 </form>
             </div>
@@ -160,6 +257,47 @@ if (isset($_SESSION['success'])) {
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
+        const fsBalances = <?php echo json_encode($fs_balances); ?>;
+
+        function updateSlipPreview() {
+            const fsSelect = document.getElementById('borrow_funding_source');
+            const amountInput = document.getElementById('borrow_amount');
+            const slipPreview = document.getElementById('borrowSlipPreview');
+            const slipBalance = document.getElementById('slipBalance');
+            const slipDeduct = document.getElementById('slipDeduct');
+            const slipNet = document.getElementById('slipNet');
+            const slipWarning = document.getElementById('slipWarning');
+
+            const fsId = fsSelect.value;
+            const amount = parseFloat(amountInput.value) || 0;
+
+            if (fsId && fsBalances[fsId] !== undefined) {
+                const balance = parseFloat(fsBalances[fsId]) || 0;
+                const net = balance - amount;
+
+                slipBalance.textContent = '฿' + balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                slipDeduct.textContent = '-฿' + amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                slipNet.textContent = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+                if (net < 0) {
+                    slipNet.classList.remove('text-success');
+                    slipNet.classList.add('text-danger');
+                    slipWarning.classList.remove('d-none');
+                } else {
+                    slipNet.classList.remove('text-danger');
+                    slipNet.classList.add('text-success');
+                    slipWarning.classList.add('d-none');
+                }
+
+                slipPreview.classList.remove('d-none');
+            } else {
+                slipPreview.classList.add('d-none');
+            }
+        }
+
+        document.getElementById('borrow_funding_source').addEventListener('change', updateSlipPreview);
+        document.getElementById('borrow_amount').addEventListener('input', updateSlipPreview);
+
         document.addEventListener('DOMContentLoaded', function() {
             <?php if ($message): ?>
             const Toast = Swal.mixin({

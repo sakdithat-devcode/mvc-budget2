@@ -21,11 +21,10 @@ class BudgetController {
      */
     public function getAllProjects($status = null) {
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name, et.name as expenditure_type_name
+        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name
                 FROM {$this->table} p 
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id 
                 LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
-                LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id
                 WHERE p.is_deleted = 0 ";
         
         if ($fiscal_year_id) {
@@ -84,13 +83,7 @@ class BudgetController {
     public function getFundingSources() {
         $sql = "SELECT * FROM funding_sources ORDER BY id";
         $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
-    }
-
-    public function getExpenditureTypes() {
-        $sql = "SELECT * FROM expenditure_types ORDER BY id";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     }
 
     /**
@@ -145,16 +138,16 @@ class BudgetController {
     /**
      * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
      */
-    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null, $parent_id = null): int|false {
+    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null): int|false {
         $status = 'active';
         $actual_amount = 0.0;
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         
-        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, expenditure_type_id, fiscal_year_id, parent_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, fiscal_year_id, parent_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isdddsisiis", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $expenditure_type_id, $fiscal_year_id, $parent_id);
+        $stmt->bind_param("isdddsisis", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $fiscal_year_id, $parent_id);
         
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
@@ -208,11 +201,11 @@ class BudgetController {
     /**
      * ฟังก์ชัน: แก้ไขโครงการ (สิทธิ์: Plan)
      */
-    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $expenditure_type_id = null, $parent_id = null): bool {
-        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, expenditure_type_id = ?, parent_id = ? WHERE id = ?";
+    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null): bool {
+        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, parent_id = ? WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isddisiis", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $expenditure_type_id, $parent_id, $project_id);
+        $stmt->bind_param("isddisii", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $project_id);
         
         if ($stmt->execute()) {
             AuditLog::logAction($this->conn, null, $project_id, $updated_by, "แก้ไขข้อมูลโครงการ: {$name}");
@@ -351,11 +344,10 @@ class BudgetController {
      * ฟังก์ชัน: ดูรายละเอียดโครงการ (Drill-down)
      */
     public function getProjectDetail($project_id) {
-        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name, et.name as expenditure_type_name
+        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name
                 FROM {$this->table} p 
                 LEFT JOIN budget_categories bc ON p.category_id = bc.id 
                 LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
-                LEFT JOIN expenditure_types et ON p.expenditure_type_id = et.id
                 WHERE p.id = ?";
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("i", $project_id);
@@ -524,116 +516,6 @@ class BudgetController {
             $this->conn->rollback();
             return false;
         }
-    }
-
-    /**
-     * ฟังก์ชัน: เพิ่มเงินเข้ากองกลาง (Global Budget Pool)
-     */
-    public function addGlobalBudgetPool(int $fiscal_year_id, float $amount, string $remark, int $user_id): bool {
-        $stmt = $this->conn->prepare("INSERT INTO global_budget_pool (fiscal_year_id, amount, remark, created_by) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("idsi", $fiscal_year_id, $amount, $remark, $user_id);
-        if ($stmt->execute()) {
-            AuditLog::logAction($this->conn, null, null, $user_id, "นำเงินเข้าระบบกองกลาง " . number_format($amount, 2) . " บาท (" . $remark . ")");
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * ฟังก์ชัน: ดึงยอดเงินรวมของกองกลางประจำปี
-     */
-    public function getGlobalBudgetPoolTotal(int $fiscal_year_id): float {
-        $stmt = $this->conn->prepare("SELECT SUM(amount) as total FROM global_budget_pool WHERE fiscal_year_id = ?");
-        $stmt->bind_param("i", $fiscal_year_id);
-        $stmt->execute();
-        $res = $stmt->get_result()->fetch_assoc();
-        return $res ? (float)$res['total'] : 0.0;
-    }
-
-    /**
-     * ฟังก์ชัน: ดึงยอดเงินกองกลางคงเหลือ (รอจัดสรร)
-     */
-    public function getAvailableGlobalPool(int $fiscal_year_id): float {
-        $total_pool = $this->getGlobalBudgetPoolTotal($fiscal_year_id);
-        
-        $sql_alloc = "SELECT SUM(allocated_amount) as total_alloc FROM projects WHERE fiscal_year_id = ?";
-        $stmt_alloc = $this->conn->prepare($sql_alloc);
-        $stmt_alloc->bind_param("i", $fiscal_year_id);
-        $stmt_alloc->execute();
-        $res_alloc = $stmt_alloc->get_result()->fetch_assoc();
-        $total_alloc = $res_alloc ? (float)$res_alloc['total_alloc'] : 0.0;
-        
-        return $total_pool - $total_alloc;
-    }
-
-    /**
-     * ฟังก์ชัน: ดึงประวัติการนำเงินเข้ากองกลาง
-     */
-    public function getGlobalBudgetPoolHistory(int $fiscal_year_id): array {
-        $stmt = $this->conn->prepare("
-            SELECT p.*, u.username as creator_name
-            FROM global_budget_pool p
-            LEFT JOIN user u ON p.created_by = u.id
-            WHERE p.fiscal_year_id = ?
-            ORDER BY p.created_at DESC
-        ");
-        $stmt->bind_param("i", $fiscal_year_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $history = [];
-        while ($row = $result->fetch_assoc()) {
-            $history[] = $row;
-        }
-        return $history;
-    }
-
-    /**
-     * ฟังก์ชัน: เพิ่มเงินเข้าโครงการ (งบจริง)
-     */
-    public function addAllocation(int $project_id, float $amount, string $remark, int $user_id): bool {
-        $this->conn->begin_transaction();
-        try {
-            // 1. บันทึกประวัติ
-            $stmt = $this->conn->prepare("INSERT INTO project_allocations (project_id, amount, remark, created_by) VALUES (?, ?, ?, ?)");
-            $stmt->bind_param("idsi", $project_id, $amount, $remark, $user_id);
-            $stmt->execute();
-            
-            // 2. เพิ่มยอดเข้า allocated_amount
-            $upd = $this->conn->prepare("UPDATE projects SET allocated_amount = allocated_amount + ? WHERE id = ?");
-            $upd->bind_param("di", $amount, $project_id);
-            $upd->execute();
-            
-            // 3. บันทึก Log
-            AuditLog::logAction($this->conn, null, $project_id, $user_id, "เพิ่มเงินจัดสรรจริง " . number_format($amount, 2) . " บาท (" . $remark . ")");
-            
-            $this->conn->commit();
-            return true;
-        } catch (Exception $e) {
-            $this->conn->rollback();
-            error_log("Add allocation error: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * ฟังก์ชัน: ดึงประวัติเงินเข้าโครงการ
-     */
-    public function getAllocations(int $project_id): array {
-        $stmt = $this->conn->prepare("
-            SELECT a.*, u.username as creator_name
-            FROM project_allocations a
-            LEFT JOIN user u ON a.created_by = u.id
-            WHERE a.project_id = ?
-            ORDER BY a.created_at DESC
-        ");
-        $stmt->bind_param("i", $project_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $allocs = [];
-        while ($row = $result->fetch_assoc()) {
-            $allocs[] = $row;
-        }
-        return $allocs;
     }
 }
 ?>

@@ -3,18 +3,20 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 Auth::requireRole('supply');
 
 $transactions = [];
-$sql = "SELECT t.*, p.name as project_name 
+$sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name 
         FROM transactions t 
         LEFT JOIN projects p ON t.project_id = p.id
-        WHERE t.current_assignee = 'supply' AND t.transaction_type = 'borrow_project'
+        LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
+        WHERE t.current_assignee = 'supply' AND t.transaction_type IN ('borrow', 'borrow_project', 'borrow_trip')
         ORDER BY t.id DESC";
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
-$page_title = 'เคลียร์เงินยืมโครงการ';
+$page_title = 'เคลียร์เงินยืม';
 $message = '';
 $messageType = 'info';
 if (isset($_SESSION['success'])) {
@@ -32,7 +34,7 @@ if (isset($_SESSION['success'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เคลียร์เงินยืมโครงการ | งานพัสดุ</title>
+    <title>เคลียร์เงินยืม | งานพัสดุ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
@@ -46,9 +48,9 @@ if (isset($_SESSION['success'])) {
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h4 class="mb-1 fw-bold text-dark">
-                        <i class="bi bi-wallet2 icon-gradient-primary me-2"></i> เคลียร์เงินยืมโครงการ
+                        <i class="bi bi-wallet2 icon-gradient-primary me-2"></i> เคลียร์เงินยืม
                     </h4>
-                    <p class="text-muted mb-0">บันทึกยอดเงินจริงพร้อมแนบร้านค้าที่ซื้อ เพื่อทำหลักฐานและส่งตัดงบ</p>
+                    <p class="text-muted mb-0">บันทึกยอดเงินจริงพร้อมแนบร้านค้าที่ซื้อ เพื่อทำหลักฐานและส่งตัดงบ/คืนงบ</p>
                 </div>
             </div>
             
@@ -62,7 +64,8 @@ if (isset($_SESSION['success'])) {
                         <thead>
                             <tr>
                                 <th class="ps-4">ID</th>
-                                <th>โครงการ</th>
+                                <th>โครงการ / แหล่งเงิน</th>
+                                <th>ประเภท</th>
                                 <th>รายการ / หมายเหตุ</th>
                                 <th class="text-end">ยอดตั้งไว้ (บาท)</th>
                                 <th>สถานะ</th>
@@ -74,6 +77,7 @@ if (isset($_SESSION['success'])) {
                             <?php 
                             $modals_html = '';
                             foreach ($transactions as $t): 
+                                $displayName = $t['project_name'] ?: ($t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา');
                                 $modals_html .= '
                                     <!-- Modal บันทึก -->
                                     <div class="modal fade" id="recordModal'.$t['id'].'" tabindex="-1">
@@ -89,7 +93,7 @@ if (isset($_SESSION['success'])) {
                                                     <div class="modal-body p-4">
                                                         <input type="hidden" name="transaction_id" value="'.$t['id'].'">
                                                         <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>
-                                                        โครงการ: <strong>'.htmlspecialchars($t['project_name']).'</strong><br>
+                                                        โครงการ/แหล่งเงิน: <strong>'.htmlspecialchars($displayName).'</strong><br>
                                                         ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 2).' บาท</strong></p>
                                                         
                                                         <div class="mb-3">
@@ -118,12 +122,15 @@ if (isset($_SESSION['success'])) {
                             <tr>
                                 <td class="ps-4 text-muted">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></td>
                                 <td>
-                                    <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></div>
+                                    <div class="fw-bold text-dark"><?php echo htmlspecialchars($displayName); ?></div>
+                                </td>
+                                <td>
+                                    <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                                 </td>
                                 <td><?php echo htmlspecialchars($t['remark']); ?></td>
                                 <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
                                 <td>
-                                    <span class="badge badge-finance info"><i class="bi bi-hourglass-split me-1"></i> รอดำเนินการ</span>
+                                    <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>
                                 <td><?php echo date('d/m/Y H:i', strtotime($t['created_at'])); ?></td>
                                 <td class="text-center pe-4">
