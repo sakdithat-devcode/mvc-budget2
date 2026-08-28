@@ -23,6 +23,8 @@ if (isset($_GET['id'])) {
             
             if ($result) {
                 $_SESSION['success'] = 'ตัดงบเสร็จสิ้น และส่งให้ Finance';
+                header('Location: ../../views/plan/slip.php?id=' . $transaction_id);
+                exit();
             } else {
                 $_SESSION['error'] = 'เกิดข้อผิดพลาดในการตัดงบ';
             }
@@ -34,6 +36,7 @@ if (isset($_GET['id'])) {
     $_SESSION['error'] = 'ไม่พบรหัสรายการ';
 }
 
-header('Location: ../../views/shared/tracking.php');
+
+header('Location: ../../views/plan/cut_budget.php');
 exit();
 ?>

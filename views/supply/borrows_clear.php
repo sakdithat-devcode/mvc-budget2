@@ -44,6 +44,18 @@ if (isset($_SESSION['success'])) {
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper">
+            <?php if (!empty($message)): ?>
+                <div class="alert alert-<?= $messageType === 'error' ? 'danger' : ($messageType === 'success' ? 'success' : 'info') ?> alert-dismissible fade show shadow-sm mb-4" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill' ?> fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h6>
+                            <span><?= htmlspecialchars($message) ?></span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
             
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
@@ -162,19 +174,7 @@ if (isset($_SESSION['success'])) {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            <?php if ($message): ?>
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-            });
-            Toast.fire({
-                icon: '<?php echo $messageType; ?>',
-                title: '<?php echo addslashes($message); ?>'
-            });
-            <?php endif; ?>
+            
         });
     </script>
 </body>

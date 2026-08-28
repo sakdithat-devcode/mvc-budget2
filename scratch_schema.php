@@ -1,8 +1,10 @@
 <?php
 require 'config/db.php';
-$sql = "ALTER TABLE user ADD COLUMN profile_pic VARCHAR(255) NULL, ADD COLUMN preferences TEXT NULL";
-if ($conn->query($sql)) {
-    echo "Success\n";
-} else {
-    echo "Error: " . $conn->error . "\n";
+$res = $conn->query('SHOW TABLES');
+while($row = $res->fetch_row()) {
+    echo "\nTable: {$row[0]}\n";
+    $cols = $conn->query("SHOW COLUMNS FROM {$row[0]}");
+    while($c = $cols->fetch_assoc()) {
+        echo " - {$c['Field']} ({$c['Type']})\n";
+    }
 }

@@ -21,19 +21,24 @@ $projects = $budgetCtrl->getProjectHierarchy();
 $cat_projects = [];
 $matrix = [];
 $periods = [];
-$total_estimated = 0;
-$total_allocated = 0;
-$total_actual = 0;
+$budget_allocated = 0;
+$budget_actual = 0;
+$income_allocated = 0;
+$income_actual = 0;
 
 foreach ($projects as $p) {
     $cat_projects[$p['category_id']][] = $p;
-    $total_estimated += $p['estimated_amount'];
-    $total_allocated += $p['allocated_amount'];
-    $total_actual += $p['actual_amount'];
+    if ($p['funding_source_id'] == 2) {
+        $income_allocated += $p['allocated_amount'];
+        $income_actual += $p['actual_amount'];
+    } else {
+        // Default to Budget for null or 1 (งบประมาณ)
+        $budget_allocated += $p['allocated_amount'];
+        $budget_actual += $p['actual_amount'];
+    }
 }
 
-$total_remaining = $total_estimated - $total_actual;
-$overall_percent = $total_estimated > 0 ? min(100, ($total_actual / $total_estimated) * 100) : 0;
+$budget_remaining = $budget_allocated - $budget_actual;
 
 // ดึงยอดเงินรายได้ทั้งหมด
 $res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes");
@@ -41,6 +46,7 @@ $total_income = 0;
 if ($res_inc && $row = $res_inc->fetch_assoc()) {
     $total_income = (float)$row['total_received'];
 }
+$income_remaining = $total_income - $income_actual;
 
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
@@ -91,30 +97,16 @@ $page_title = 'ภาพรวมโครงการและงบประ�
             </div>
 
 
-            <!-- Summary Cards -->
-            <div class="row row-cols-1 row-cols-md-4 g-3 mb-4">
-                <div class="col">
-                    <div class="card summary-card bg-primary text-white shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
-                                </div>
-                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                    <i class="bi bi-wallet2 fs-4"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <!-- Summary Cards: เงินงบประมาณ -->
+            <h6 class="fw-bold mb-3 theme-text"><i class="bi bi-wallet2 me-2"></i>เงินงบประมาณ (อุดหนุน/ทั่วไป)</h6>
+            <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
                 <div class="col">
                     <div class="card summary-card bg-info text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">จัดสรรเข้าโครงการแล้ว</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_allocated, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_allocated, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-diagram-3 fs-4"></i>
@@ -128,11 +120,61 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">เบิกจ่ายจริงสะสม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_actual, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_actual, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-check2-circle fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card summary-card bg-secondary text-white shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 opacity-75">คงเหลือ</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_remaining, 2); ?></h3>
+                                </div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-wallet fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Cards: เงินรายได้สถานศึกษา -->
+            <h6 class="fw-bold mb-3 text-secondary" style="color: #6c757d;"><i class="bi bi-cash-stack me-2"></i>เงินรายได้สถานศึกษา</h6>
+            <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+                <div class="col">
+                    <div class="card summary-card bg-primary bg-gradient text-white shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 opacity-75">รายได้สะสม</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 2); ?></h3>
+                                </div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-cash fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card summary-card bg-success text-white shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_actual, 2); ?></h3>
+                                </div>
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-cart-check fs-4"></i>
                                 </div>
                             </div>
                         </div>
@@ -143,11 +185,11 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">เงินรายได้สะสม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 2); ?></h3>
+                                    <p class="mb-1 opacity-75">คงเหลือ</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_remaining, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                    <i class="bi bi-cash-stack fs-4"></i>
+                                    <i class="bi bi-piggy-bank fs-4"></i>
                                 </div>
                             </div>
                         </div>

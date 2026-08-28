@@ -25,6 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             if ($result) {
                 $_SESSION['success'] = 'เลือกโครงการและตัดงบเสร็จสิ้น ส่งเรื่องให้การเงินแล้ว';
+                header('Location: ../../views/plan/slip.php?id=' . $transaction_id);
+                exit();
             } else {
                 $_SESSION['error'] = 'เกิดข้อผิดพลาดในการตัดงบ (ข้อมูลคำขออาจไม่ถูกต้อง)';
             }

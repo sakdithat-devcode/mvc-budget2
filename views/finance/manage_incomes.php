@@ -16,8 +16,8 @@ $sql = "SELECT i.*, f.name as funding_name
 $result = $conn->query($sql);
 $incomes = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
-// ดึงตัวเลือกแหล่งเงิน (เอาเฉพาะเงินรายได้สถานศึกษา เบื้องต้นอาจฟิกไว้ หรือให้เลือกก็ได้)
-$sql_fs = "SELECT * FROM funding_sources WHERE id IN (2, 4, 5) ORDER BY id ASC"; // 2=รายรับสถานศึกษา, 4=บริจาค, 5=อื่นๆ
+// ดึงตัวเลือกแหล่งเงินทั้งหมด เพื่อดูทั้งงบประมาณและเงินรายได้
+$sql_fs = "SELECT * FROM funding_sources ORDER BY id ASC";
 $res_fs = $conn->query($sql_fs);
 $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
 
@@ -40,35 +40,44 @@ if($res_inc) {
     }
 }
 
-// สรุปยอดจ่ายรวมแยกตามแหล่งเงิน
-$sql_fund_summary = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used 
+// สรุปยอดจ่ายรวมและยอดรอโอนแยกตามแหล่งเงิน
+$sql_fund_summary = "SELECT actual_funding_source_id, 
+                            SUM(CASE WHEN is_finance_paid = 1 THEN IFNULL(actual_amount, amount) ELSE 0 END) as total_used,
+                            SUM(CASE WHEN is_finance_paid = 0 THEN IFNULL(actual_amount, amount) ELSE 0 END) as pending_transfer
                      FROM transactions 
-                     WHERE actual_funding_source_id IS NOT NULL 
+                     WHERE actual_funding_source_id IS NOT NULL AND is_deleted = 0
                      GROUP BY actual_funding_source_id";
 $res_summary = $conn->query($sql_fund_summary);
 $fund_summary = [];
+$fund_pending = [];
 if($res_summary) {
     while($r = $res_summary->fetch_assoc()) {
         $fund_summary[$r['actual_funding_source_id']] = $r['total_used'];
+        $fund_pending[$r['actual_funding_source_id']] = $r['pending_transfer'];
     }
 }
 
 $total_all_received = 0;
 $total_all_used = 0;
+$total_all_pending = 0;
 $summary_table = [];
 foreach($funding_sources as $fs) {
     $id = $fs['id'];
     $received = floatval($incomes_summary[$id] ?? 0);
     $used = floatval($fund_summary[$id] ?? 0);
+    $pending = floatval($fund_pending[$id] ?? 0);
+    // คงเหลือในบัญชีจริง คือ รับ - จ่ายจริงที่โอนแล้ว
     $balance = $received - $used;
     
     $total_all_received += $received;
     $total_all_used += $used;
+    $total_all_pending += $pending;
     
     $summary_table[] = [
         'name' => $fs['name'],
         'received' => $received,
         'used' => $used,
+        'pending' => $pending,
         'balance' => $balance
     ];
 }
@@ -93,7 +102,7 @@ $total_all_balance = $total_all_received - $total_all_used;
         <div class="content-wrapper p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">
-                    <i class="bi bi-cash-stack me-2 text-success"></i> จัดการรายรับ (เงินรายได้)
+                    <i class="bi bi-cash-stack me-2 text-success"></i> จัดการรายรับ (ภาพรวมบัญชีทั้งหมด)
                 </h4>
                 <button class="btn btn-success rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addIncomeModal">
                     <i class="bi bi-plus-lg"></i> เพิ่มรายรับ
@@ -141,8 +150,9 @@ $total_all_balance = $total_all_received - $total_all_used;
                                 <tr style="border-bottom: 2px solid #edf2f7;">
                                     <th class="text-muted fw-semibold py-2 border-0">ประเภทเงิน / แหล่งเงิน</th>
                                     <th class="text-muted fw-semibold py-2 border-0 text-end">ยอดรับรวม (฿)</th>
-                                    <th class="text-muted fw-semibold py-2 border-0 text-end">ใช้จ่ายจริง (฿)</th>
-                                    <th class="text-muted fw-semibold py-2 border-0 text-end">คงเหลือ (฿)</th>
+                                    <th class="text-muted fw-semibold py-2 border-0 text-end">ใช้จ่ายจริงแล้ว (฿)</th>
+                                    <th class="text-muted fw-semibold py-2 border-0 text-end text-warning">รอโอน (฿)</th>
+                                    <th class="text-muted fw-semibold py-2 border-0 text-end">คงเหลือในบัญชี (฿)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -154,7 +164,13 @@ $total_all_balance = $total_all_received - $total_all_used;
                                     </td>
                                     <td class="text-end fw-bold text-dark"><?php echo number_format($sum['received'], 2); ?></td>
                                     <td class="text-end text-danger"><?php echo number_format($sum['used'], 2); ?></td>
-                                    <td class="text-end fw-bold text-success"><?php echo number_format($sum['balance'], 2); ?></td>
+                                    <td class="text-end text-warning"><?php echo number_format($sum['pending'], 2); ?></td>
+                                    <td class="text-end fw-bold text-success">
+                                        <?php echo number_format($sum['balance'], 2); ?>
+                                        <?php if($sum['pending'] > 0): ?>
+                                            <div class="small text-muted fw-normal mt-1">หลังหักรอโอน: ฿<?php echo number_format($sum['balance'] - $sum['pending'], 2); ?></div>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>

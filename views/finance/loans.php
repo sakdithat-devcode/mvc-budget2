@@ -29,7 +29,7 @@ $res_inc = $conn->query($sql_incomes);
 $incomes_data = [];
 if($res_inc) { while($r = $res_inc->fetch_assoc()) { $incomes_data[$r['funding_source_id']] = $r['total_received']; } }
 
-$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND status != 'rejected' GROUP BY actual_funding_source_id";
+$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 GROUP BY actual_funding_source_id";
 $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }

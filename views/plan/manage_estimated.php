@@ -32,8 +32,8 @@ foreach ($projects as $p) {
 }
 $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
 
-$total_remaining = $total_estimated - $total_actual;
-$overall_percent = $total_estimated > 0 ? min(100, ($total_actual / $total_estimated) * 100) : 0;
+$total_remaining = $total_allocated - $total_actual;
+$overall_percent = $total_allocated > 0 ? min(100, ($total_actual / $total_allocated) * 100) : 0;
 
 // Removed income summary and allocated summary per user request
 $message = '';
@@ -114,6 +114,18 @@ $page_title = 'จัดการโครงการและหมวดห�
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper">
+            <?php if (!empty($message)): ?>
+                <div class="alert alert-<?= $messageType === 'error' ? 'danger' : ($messageType === 'success' ? 'success' : 'info') ?> alert-dismissible fade show shadow-sm mb-4" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill' ?> fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h6>
+                            <span><?= htmlspecialchars($message) ?></span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
             
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
@@ -140,14 +152,15 @@ $page_title = 'จัดการโครงการและหมวดห�
             </div>
 
 
-            <!-- Summary Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-3">
+            <!-- Summary Cards: แผนงบประมาณการ (Requested) -->
+            <h6 class="fw-bold mb-3 theme-text"><i class="bi bi-journal-text me-2"></i>แผนขอตั้งงบประมาณ</h6>
+            <div class="row mb-4">
+                <div class="col-md-4">
                     <div class="card summary-card bg-primary text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม</p>
+                                    <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม (ขอตั้ง)</p>
                                     <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -157,7 +170,12 @@ $page_title = 'จัดการโครงการและหมวดห�
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+            </div>
+
+            <!-- Summary Cards: งบประมาณที่ได้รับจัดสรรจริง (Actual Allocated) -->
+            <h6 class="fw-bold mb-3 text-secondary" style="color: #6c757d;"><i class="bi bi-diagram-3 me-2"></i>งบประมาณที่จัดสรรจริง</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
                     <div class="card summary-card bg-info text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -172,7 +190,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <div class="card summary-card bg-success text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -187,12 +205,12 @@ $page_title = 'จัดการโครงการและหมวดห�
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <div class="card summary-card bg-secondary bg-gradient text-white shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">งบคงเหลือสุทธิ</p>
+                                    <p class="mb-1 opacity-75">งบคงเหลือสุทธิ (จากที่จัดสรร)</p>
                                     <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_remaining, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -352,11 +370,6 @@ $page_title = 'จัดการโครงการและหมวดห�
 
                                                     <td class="text-center cell-action">
                                                         <div class="d-flex justify-content-center gap-1">
-                                                            <?php if (!$isSub): ?>
-                                                            <button type="button" class="btn btn-sm btn-outline-success" title="เพิ่มโครงการย่อย" onclick="openAddSubProject(<?php echo $p['id']; ?>, <?php echo $p['category_id']; ?>)">
-                                                                <i class="bi bi-plus-circle me-1"></i>เพิ่ม
-                                                            </button>
-                                                            <?php endif; ?>
                                                             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editProjectModal<?php echo $p['id']; ?>">
                                                                 <i class="bi bi-pencil me-1"></i>แก้ไข
                                                             </button>
@@ -547,19 +560,7 @@ $page_title = 'จัดการโครงการและหมวดห�
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            <?php if ($message): ?>
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-            });
-            Toast.fire({
-                icon: '<?php echo $messageType; ?>',
-                title: '<?php echo addslashes($message); ?>'
-            });
-            <?php endif; ?>
+            
         });
     </script>
 </body>

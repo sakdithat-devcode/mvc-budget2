@@ -171,8 +171,8 @@ class TransactionController {
             if ($fs_res) $fs_name = $fs_res['name'];
         }
 
-        $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id, is_finance_paid) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
         
@@ -317,7 +317,7 @@ class TransactionController {
         
         if ($project_id && $project_id > 0) {
             // Check project budget
-            $stmt_proj = $this->conn->prepare("SELECT allocated_amount, actual_amount, name FROM projects WHERE id = ?");
+            $stmt_proj = $this->conn->prepare("SELECT allocated_amount, actual_amount, name, funding_source_id FROM projects WHERE id = ?");
             $stmt_proj->bind_param("i", $project_id);
             $stmt_proj->execute();
             $proj = $stmt_proj->get_result()->fetch_assoc();
@@ -334,16 +334,18 @@ class TransactionController {
             $stmt_upd_proj->bind_param("di", $amount, $project_id);
             $stmt_upd_proj->execute();
             $proj_name = $proj['name'];
+            $fs_id = $proj['funding_source_id'] ?? null;
         } else {
             $project_id = null;
             $fs_name = $t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา';
+            $fs_id = $t['actual_funding_source_id'] ?? 2; // Default to Income
             $proj_name = "{$proj_name} ({$fs_name})";
         }
         
         // 2. Update transaction
-        $sql_upd_trans = "UPDATE {$this->table} SET project_id = ?, amount = ?, actual_amount = ?, status = 'pending_finance', current_assignee = 'finance', updated_at = NOW() WHERE id = ?";
+        $sql_upd_trans = "UPDATE {$this->table} SET project_id = ?, amount = ?, actual_amount = ?, status = 'pending_finance', current_assignee = 'finance', actual_funding_source_id = ?, updated_at = NOW() WHERE id = ?";
         $stmt_upd_trans = $this->conn->prepare($sql_upd_trans);
-        $stmt_upd_trans->bind_param("iddi", $project_id, $amount, $amount, $transaction_id);
+        $stmt_upd_trans->bind_param("iddii", $project_id, $amount, $amount, $fs_id, $transaction_id);
         
         if ($stmt_upd_trans->execute()) {
             AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$proj_name} จำนวน " . number_format($amount, 2));
@@ -356,7 +358,7 @@ class TransactionController {
     // งานแผนกดตัดงบ แล้วส่งเรื่องต่อให้การเงิน (กรณีมี project_id แล้ว เช่น เงินยืม)
     public function planCutBudgetAndSendToFinance(int $transaction_id, int $user_id): bool {
         // Fetch transaction details
-        $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual 
+        $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, t.actual_funding_source_id, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual, p.funding_source_id as p_fs_id 
                        FROM {$this->table} t 
                        LEFT JOIN projects p ON t.project_id = p.id 
                        WHERE t.id = ?";
@@ -382,10 +384,12 @@ class TransactionController {
             }
         }
 
-        $sql = "UPDATE {$this->table} SET status = 'pending_finance', current_assignee = 'finance', updated_at = NOW() WHERE id = ?";
+        $fs_id = ($t && isset($t['p_fs_id'])) ? $t['p_fs_id'] : ($t['actual_funding_source_id'] ?? 2);
+
+        $sql = "UPDATE {$this->table} SET status = 'pending_finance', current_assignee = 'finance', actual_funding_source_id = ?, updated_at = NOW() WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("i", $transaction_id);
+        $stmt->bind_param("ii", $fs_id, $transaction_id);
         
         if($stmt->execute()) {
             $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "รายการ #{$transaction_id}");
@@ -419,12 +423,12 @@ class TransactionController {
         
         if ($t['transaction_type'] === 'borrow_trip' && $t['status'] === 'pending_finance') {
             // จ่ายเงินยืมไปราชการ -> ส่งต่อให้พัสดุดำเนินการเคลียร์บิล
-            $sql = "UPDATE {$this->table} SET status = 'pending_supply', current_assignee = 'supply', updated_at = NOW(){$source_clause} WHERE id = ?";
+            $sql = "UPDATE {$this->table} SET status = 'pending_supply', current_assignee = 'supply', is_finance_paid = 1, updated_at = NOW(){$source_clause} WHERE id = ?";
             $msg = "จ่ายเงินยืมไปราชการ และส่งต่อให้พัสดุเคลียร์บิล";
             Notification::send($this->conn, 'supply', 'การเงินจ่ายเงินยืมแล้ว', "รายการ \"{$p_name}\" ได้รับเงินยืม {$amt} บาท รอพัสดุเคลียร์บิล", '../../views/supply/borrows_clear.php');
         } else {
             // โอนเงินเบิกจ่ายปกติ / ยืมเงินโครงการที่ผ่านพัสดุและแผนมาแล้ว -> เสร็จสิ้น
-            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, updated_at = NOW(){$source_clause} WHERE id = ?";
+            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, is_finance_paid = 1, updated_at = NOW(){$source_clause} WHERE id = ?";
             $msg = "โอนเงินและปิดรายการเรียบร้อย";
             Notification::send($this->conn, 'plan', 'โอนเงินเบิกจ่ายเสร็จสิ้น', "รายการ \"{$p_name}\" ยอด {$amt} บาท ได้รับการโอนเงินและปิดรายการแล้ว", '../../views/shared/tracking.php');
             Notification::send($this->conn, 'supply', 'โอนเงินเบิกจ่ายเสร็จสิ้น', "รายการ \"{$p_name}\" ยอด {$amt} บาท ได้รับการโอนเงินและปิดรายการแล้ว", '../../views/shared/tracking.php');
