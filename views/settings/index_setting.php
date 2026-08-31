@@ -10,6 +10,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] === 'admin') {
 }
 
 require_once __DIR__ . '/../../helpers/UserSettings.php';
+require_once __DIR__ . '/../../helpers/CSRF.php';
 
 $stmt = $conn->prepare("SELECT profile_pic FROM user WHERE id = ?");
 $stmt->bind_param("i", $_SESSION['user_id']);
@@ -149,6 +150,9 @@ $page_title = __('settings_title');
                         ?>
 
                         <form action="../../actions/settings/update_profile.php" method="POST" enctype="multipart/form-data">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
+                            <input type="hidden" name="csrf_token" value="<?php echo CSRF::generateToken(); ?>">
                             <div class="d-flex align-items-center gap-4 mb-4">
                                 <?php if ($profile_pic): ?>
                                     <div class="avatar-circle shadow d-flex align-items-center justify-content-center overflow-hidden" style="width: 80px; height: 80px; border-radius: 50%;">
@@ -169,6 +173,8 @@ $page_title = __('settings_title');
                         <hr class="my-4">
                         <h5 class="fw-bold mb-3"><?php echo __('profile_change_pwd'); ?></h5>
                         <form action="../../actions/settings/change_password.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <input type="password" name="current_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_current'); ?>" required>

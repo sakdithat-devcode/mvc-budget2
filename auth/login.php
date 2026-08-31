@@ -44,6 +44,8 @@ if (isset($_SESSION['user_id'])) {
     ?>
     
     <form action="process.php" method="POST">
+    <?php require_once __DIR__ . '/../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
         <div class="mb-4">
             <label for="username" class="form-label">ชื่อผู้ใช้งาน</label>
             <input type="text" class="form-control" id="username" name="username" placeholder="กรุณาระบุชื่อผู้ใช้งาน" required>

@@ -100,15 +100,8 @@ foreach ($transactions as $t) {
             
             <!-- Summary Dashboard (4 Cards) -->
             <div class="row g-3 mb-4">
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm bg-info bg-opacity-10">
-                        <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-box-seam me-1"></i> ค้างอยู่ที่พัสดุ</div>
-                            <div class="fs-3 fw-bold text-info-emphasis"><?php echo $count_supply; ?> <span class="fs-6 fw-normal">รายการ</span></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
+
+                <div class="col-md-4">
                     <div class="card border-0 shadow-sm bg-warning bg-opacity-10">
                         <div class="card-body">
                             <div class="text-muted small fw-bold mb-1"><i class="bi bi-calculator me-1"></i> รอแผนระบุโครงการ/ตัดงบ</div>
@@ -116,7 +109,7 @@ foreach ($transactions as $t) {
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
                         <div class="card-body">
                             <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash-stack me-1"></i> รอการเงินจ่ายเงิน/โอนเงิน</div>
@@ -124,7 +117,7 @@ foreach ($transactions as $t) {
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <div class="card border-0 shadow-sm bg-success bg-opacity-10">
                         <div class="card-body">
                             <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> เสร็จสิ้นแล้ว</div>
@@ -158,7 +151,6 @@ foreach ($transactions as $t) {
                             <label class="form-label text-muted small">สถานะ</label>
                             <select name="status" class="form-select">
                                 <option value="">-- สถานะทั้งหมด --</option>
-                                <option value="pending_supply" <?php echo $status_filter === 'pending_supply' ? 'selected' : ''; ?>>รอพัสดุ (ดำเนินงาน/เคลียร์บิล)</option>
                                 <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รอแผน (อนุมัติ/ตัดงบ)</option>
                                 <option value="pending_plan_clear" <?php echo $status_filter === 'pending_plan_clear' ? 'selected' : ''; ?>>รอแผนเคลียร์เงินยืม</option>
                                 <option value="pending_finance" <?php echo $status_filter === 'pending_finance' ? 'selected' : ''; ?>>รอการเงินโอนเบิกจ่าย</option>

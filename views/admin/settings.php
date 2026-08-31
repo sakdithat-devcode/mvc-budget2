@@ -60,6 +60,8 @@ $allow_borrow = Settings::get($conn, 'allow_borrow', '1');
             <div class="card card-modern border-0">
                 <div class="card-body p-4">
                     <form action="../../actions/admin/save_settings.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                         <div class="mb-4">
                             <label for="system_name" class="form-label fw-bold">ชื่อระบบ (System Name)</label>
                             <input type="text" class="form-control" id="system_name" name="system_name" value="<?php echo htmlspecialchars($system_name); ?>" required>

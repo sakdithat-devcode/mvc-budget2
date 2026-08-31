@@ -198,6 +198,8 @@ if (isset($_SESSION['success'])) {
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/supply/create_transaction.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <input type="hidden" name="transaction_type" value="purchase">
                     <div class="modal-body p-4">
                         <div class="mb-3">

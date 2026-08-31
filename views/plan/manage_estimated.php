@@ -4,6 +4,7 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/CSRF.php';
 require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
@@ -303,6 +304,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                             </div>
                                                             <form action="../../actions/plan/edit_project.php" method="POST">
+' . CSRF::generateTokenField() . '
+
                                                                 <input type="hidden" name="project_id" value="'.$p['id'].'">
                                                                 <input type="hidden" name="parent_id" value="'.($p['parent_id'] ?? '').'">
                                                                 <div class="modal-body p-4">
@@ -420,6 +423,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/plan/add_category.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label-enterprise">ชื่อหมวดหมู่</label>
@@ -444,6 +449,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/plan/add_project.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <input type="hidden" name="source" value="manage_structure">
                     <input type="hidden" name="parent_id" id="addProjectParentId" value="">
                     <div class="modal-body p-4">

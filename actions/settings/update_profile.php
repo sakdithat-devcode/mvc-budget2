@@ -7,7 +7,18 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
+require_once '../../helpers/CSRF.php';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['profile_image'])) {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
+    if (!isset($_POST['csrf_token']) || !CSRF::validateToken($_POST['csrf_token'])) {
+        $_SESSION['settings_error'] = "คำขอไม่ถูกต้อง (Invalid CSRF Token)";
+        header("Location: ../../views/settings/index_setting.php");
+        exit();
+    }
+    
     $username = $_SESSION['username'];
     $file = $_FILES['profile_image'];
     
@@ -18,9 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['profile_image'])) {
         exit();
     }
     
-    // Validate file type
+    // Validate file type using server-side inspection
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime_type = finfo_file($finfo, $file['tmp_name']);
+    finfo_close($finfo);
+    
     $allowed_types = ['image/jpeg', 'image/png', 'image/gif'];
-    if (!in_array($file['type'], $allowed_types)) {
+    if (!in_array($mime_type, $allowed_types)) {
         $_SESSION['settings_error'] = "อนุญาตเฉพาะไฟล์ JPG, PNG และ GIF เท่านั้น";
         header("Location: ../../views/settings/index_setting.php");
         exit();

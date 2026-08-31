@@ -10,6 +10,9 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 Auth::requireRole('finance');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['transaction_id'])) {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $transaction_id = (int)$_POST['transaction_id'];
     $funding_source_id = !empty($_POST['funding_source_id']) ? (int)$_POST['funding_source_id'] : null;
     $user_id = $_SESSION['user_id'] ?? null;

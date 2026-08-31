@@ -110,11 +110,11 @@ class TransactionController {
         $status = 'pending_plan'; 
         $assignee = 'plan';
 
-        if ($type === 'purchase' || $type === 'borrow_project') {
-            // ระบบ: จัดซื้อ และ ยืมเงินโครงการ จะค้างอยู่ที่พัสดุก่อน เพื่อเตรียมจัดซื้อจัดจ้าง จนกว่าพัสดุจะส่งให้แผน
-            $status = 'pending_supply';
-            $assignee = 'supply';
-        }
+        // ปิดการส่งไปพัสดุตามความต้องการใหม่ ให้เด้งไปแผนเลย
+        // if ($type === 'purchase' || $type === 'borrow_project') {
+        //     $status = 'pending_supply';
+        //     $assignee = 'supply';
+        // }
 
         $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -136,9 +136,9 @@ class TransactionController {
             $formatted_amt = number_format($amount, 2);
             
             if ($type === 'purchase') {
-                // Not sending notification to Plan yet, as it stays with Supply.
+                Notification::send($this->conn, 'plan', 'มีรายการขอจัดซื้อจากพัสดุ', "ยอดเงิน {$formatted_amt} บาท รอแผนอนุมัติและตัดงบ", '../../views/plan/cut_budget.php');
             } elseif ($type === 'borrow_project') {
-                Notification::send($this->conn, 'supply', 'มีรายการยืมเงินโครงการจากการเงิน', "ยอดเงิน {$formatted_amt} บาท รอพัสดุเตรียมจัดซื้อจัดจ้างและบันทึกยอด", '../../views/supply/record_expense.php');
+                Notification::send($this->conn, 'plan', 'มีรายการยืมเงินโครงการ', "ยอดเงิน {$formatted_amt} บาท รอแผนอนุมัติและตัดงบ", '../../views/plan/cut_budget.php');
             } else {
                 Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินไปราชการจากการเงิน', "ยอดเงิน {$formatted_amt} บาท รอแผนอนุมัติ", '../../views/plan/approve_borrow.php');
             }
@@ -155,9 +155,9 @@ class TransactionController {
             $status = 'pending_plan';
             $assignee = 'plan';
         } else {
-            // 2. ยืมเงินโครงการ: การเงินโอนเงินแล้ว ส่งต่อไปที่พัสดุเพื่อเตรียมจัดซื้อ
-            $status = 'pending_supply';
-            $assignee = 'supply';
+            // 2. ยืมเงินโครงการ: การเงินโอนเงินแล้ว ส่งต่อไปที่แผน (ตามคำขอใหม่ ไม่ผ่านพัสดุ)
+            $status = 'pending_plan';
+            $assignee = 'plan';
         }
         
         // Fetch funding source name
@@ -189,7 +189,7 @@ class TransactionController {
             if ($type === 'borrow_trip') {
                 Notification::send($this->conn, 'plan', 'การเงินโอนจ่ายเงินยืมไปราชการแล้ว', "รายการ \"{$remark}\" ยอด {$formatted_amt} บาท รอแผนบันทึกตัดงบประมาณ", '../../views/plan/approve_borrow.php');
             } else {
-                Notification::send($this->conn, 'supply', 'มีรายการยืมเงินโครงการ (การเงินโอนแล้ว)', "รายการ \"{$remark}\" ยอด {$formatted_amt} บาท รอพัสดุเตรียมจัดซื้อและลงยอดจริง", '../../views/supply/record_expense.php');
+                Notification::send($this->conn, 'plan', 'มีรายการยืมเงินโครงการ (การเงินโอนแล้ว)', "รายการ \"{$remark}\" ยอด {$formatted_amt} บาท รอแผนบันทึกตัดงบประมาณ", '../../views/plan/cut_budget.php');
             }
             
             return $transaction_id;
@@ -214,235 +214,296 @@ class TransactionController {
 
     // แผนอนุมัติเงินยืมและจองงบ
     public function planApproveBorrow(int $transaction_id, ?int $project_id, float $amount, int $user_id): bool {
-        // Fetch transaction
-        $sql_select = "SELECT t.*, fs.name as funding_source_name FROM {$this->table} t LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id WHERE t.id = ?";
-        $stmt_select = $this->conn->prepare($sql_select);
-        $stmt_select->bind_param("i", $transaction_id);
-        $stmt_select->execute();
-        $t = $stmt_select->get_result()->fetch_assoc();
-        
-        if (!$t) return false;
-
-        $fs_name = $t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา';
-        $proj_name = !empty($t['remark']) ? $t['remark'] . " ({$fs_name})" : "เงินยืม ({$fs_name})";
-
-        if ($project_id && $project_id > 0) {
-            $stmt_proj = $this->conn->prepare("SELECT allocated_amount, actual_amount, name FROM projects WHERE id = ?");
-            $stmt_proj->bind_param("i", $project_id);
-            $stmt_proj->execute();
-            $proj = $stmt_proj->get_result()->fetch_assoc();
+        try {
+            $this->conn->begin_transaction();
+            // Fetch transaction
+            $sql_select = "SELECT t.*, fs.name as funding_source_name FROM {$this->table} t LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id WHERE t.id = ?";
+            $stmt_select = $this->conn->prepare($sql_select);
+            $stmt_select->bind_param("i", $transaction_id);
+            $stmt_select->execute();
+            $t = $stmt_select->get_result()->fetch_assoc();
             
-            if (!$proj) throw new Exception("ไม่พบข้อมูลโครงการ");
-            
-            if (($proj['actual_amount'] + $amount) > $proj['allocated_amount']) {
-                throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+            if (!$t) {
+                $this->conn->rollback();
+                return false;
+            }
+
+            $fs_name = $t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา';
+            $proj_name = !empty($t['remark']) ? $t['remark'] . " ({$fs_name})" : "เงินยืม ({$fs_name})";
+
+            if ($project_id && $project_id > 0) {
+                $stmt_proj = $this->conn->prepare("SELECT allocated_amount, actual_amount, name FROM projects WHERE id = ?");
+                $stmt_proj->bind_param("i", $project_id);
+                $stmt_proj->execute();
+                $proj = $stmt_proj->get_result()->fetch_assoc();
+                
+                if (!$proj) throw new Exception("ไม่พบข้อมูลโครงการ");
+                
+                if (($proj['actual_amount'] + $amount) > $proj['allocated_amount']) {
+                    throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+                }
+                
+                // จองงบ (บวกเพิ่มไปใน actual_amount ก่อน)
+                $sql_upd_proj = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
+                $stmt_upd_proj = $this->conn->prepare($sql_upd_proj);
+                $stmt_upd_proj->bind_param("di", $amount, $project_id);
+                $stmt_upd_proj->execute();
+                $proj_name = $proj['name'];
+            } else {
+                $project_id = null;
             }
             
-            // จองงบ (บวกเพิ่มไปใน actual_amount ก่อน)
-            $sql_upd_proj = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
-            $stmt_upd_proj = $this->conn->prepare($sql_upd_proj);
-            $stmt_upd_proj->bind_param("di", $amount, $project_id);
-            $stmt_upd_proj->execute();
-            $proj_name = $proj['name'];
-        } else {
-            $project_id = null;
+            // Update transaction
+            $sql_upd_trans = "UPDATE {$this->table} SET project_id = ?, amount = ?, status = 'pending_finance', current_assignee = 'finance', updated_at = NOW() WHERE id = ?";
+            $stmt_upd_trans = $this->conn->prepare($sql_upd_trans);
+            $stmt_upd_trans->bind_param("idi", $project_id, $amount, $transaction_id);
+            
+            if ($stmt_upd_trans->execute()) {
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนอนุมัติเงินยืม: {$proj_name} จำนวน " . number_format($amount, 2));
+                Notification::send($this->conn, 'finance', 'แผนอนุมัติเงินยืมแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 2) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/loans.php');
+                $this->conn->commit();
+                return true;
+            }
+            $this->conn->rollback();
+            return false;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
         }
-        
-        // Update transaction
-        $sql_upd_trans = "UPDATE {$this->table} SET project_id = ?, amount = ?, status = 'pending_finance', current_assignee = 'finance', updated_at = NOW() WHERE id = ?";
-        $stmt_upd_trans = $this->conn->prepare($sql_upd_trans);
-        $stmt_upd_trans->bind_param("idi", $project_id, $amount, $transaction_id);
-        
-        if ($stmt_upd_trans->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนอนุมัติเงินยืม: {$proj_name} จำนวน " . number_format($amount, 2));
-            Notification::send($this->conn, 'finance', 'แผนอนุมัติเงินยืมแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 2) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/loans.php');
-            return true;
-        }
-        return false;
     }
 
     // แผนเคลียร์เงินยืม (คืนเงินทอน)
     public function planClearBorrow(int $transaction_id, int $user_id): bool {
-        // Fetch transaction details
-        $sql_select = "SELECT t.project_id, t.amount, t.actual_amount, p.name as project_name, fs.name as funding_source_name 
-                       FROM {$this->table} t 
-                       LEFT JOIN projects p ON t.project_id = p.id 
-                       LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-                       WHERE t.id = ?";
-        $stmt_select = $this->conn->prepare($sql_select);
-        $stmt_select->bind_param("i", $transaction_id);
-        $stmt_select->execute();
-        $t = $stmt_select->get_result()->fetch_assoc();
-        
-        if (!$t) return false;
-        
-        $borrowed = $t['amount'];
-        $spent = $t['actual_amount'];
-        $refund = $borrowed - $spent;
-        
-        if ($t['project_id'] && $refund > 0) {
-            // คืนเงินส่วนต่างเข้าโครงการ
-            $sql = "UPDATE projects SET actual_amount = actual_amount - ? WHERE id = ?";
+        try {
+            $this->conn->begin_transaction();
+            // Fetch transaction details
+            $sql_select = "SELECT t.project_id, t.amount, t.actual_amount, p.name as project_name, fs.name as funding_source_name 
+                           FROM {$this->table} t 
+                           LEFT JOIN projects p ON t.project_id = p.id 
+                           LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
+                           WHERE t.id = ?";
+            $stmt_select = $this->conn->prepare($sql_select);
+            $stmt_select->bind_param("i", $transaction_id);
+            $stmt_select->execute();
+            $t = $stmt_select->get_result()->fetch_assoc();
+            
+            if (!$t) {
+                $this->conn->rollback();
+                return false;
+            }
+            
+            $borrowed = $t['amount'];
+            $spent = $t['actual_amount'];
+            $refund = $borrowed - $spent;
+            
+            if ($t['project_id'] && $refund > 0) {
+                // คืนเงินส่วนต่างเข้าโครงการ
+                $sql = "UPDATE projects SET actual_amount = actual_amount - ? WHERE id = ?";
+                $stmt = $this->conn->prepare($sql);
+                $stmt->bind_param("di", $refund, $t['project_id']);
+                $stmt->execute();
+            }
+            
+            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, updated_at = NOW() WHERE id = ?";
             $stmt = $this->conn->prepare($sql);
-            $stmt->bind_param("di", $refund, $t['project_id']);
-            $stmt->execute();
+            if (!$stmt) {
+                $this->conn->rollback();
+                return false;
+            }
+            $stmt->bind_param("i", $transaction_id);
+            
+            if($stmt->execute()) {
+                $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "เงินรายได้สถานศึกษา");
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเคลียร์เงินยืม (คืนเงินทอน: " . number_format($refund, 2) . " บาท)");
+                Notification::send($this->conn, 'supply', 'เคลียร์เงินยืมเสร็จสิ้น', "รายการ \"{$p_name}\" แผนเคลียร์เงินทอนเข้าระบบแล้ว", '../../views/shared/tracking.php');
+                $this->conn->commit();
+                return true;
+            }
+            $this->conn->rollback();
+            return false;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
         }
-        
-        $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, updated_at = NOW() WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("i", $transaction_id);
-        
-        if($stmt->execute()) {
-            $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "เงินรายได้สถานศึกษา");
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเคลียร์เงินยืม (คืนเงินทอน: " . number_format($refund, 2) . " บาท)");
-            Notification::send($this->conn, 'supply', 'เคลียร์เงินยืมเสร็จสิ้น', "รายการ \"{$p_name}\" แผนเคลียร์เงินทอนเข้าระบบแล้ว", '../../views/shared/tracking.php');
-            return true;
-        }
-        return false;
     }
     
     // งานแผนเลือกโครงการและตัดงบสำหรับคำขอจากพัสดุ
     public function planAssignProjectAndCutBudget(int $transaction_id, ?int $project_id, float $amount, int $user_id): bool {
-        // Fetch transaction details
-        $sql_select = "SELECT t.*, fs.name as funding_source_name FROM {$this->table} t LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id WHERE t.id = ?";
-        $stmt_select = $this->conn->prepare($sql_select);
-        $stmt_select->bind_param("i", $transaction_id);
-        $stmt_select->execute();
-        $t = $stmt_select->get_result()->fetch_assoc();
-        
-        if (!$t) return false;
-        
-        $proj_name = !empty($t['remark']) ? $t['remark'] : "รายการจัดซื้อ/ยืมเงิน";
-        
-        if ($project_id && $project_id > 0) {
-            // Check project budget
-            $stmt_proj = $this->conn->prepare("SELECT allocated_amount, actual_amount, name, funding_source_id FROM projects WHERE id = ?");
-            $stmt_proj->bind_param("i", $project_id);
-            $stmt_proj->execute();
-            $proj = $stmt_proj->get_result()->fetch_assoc();
+        try {
+            $this->conn->begin_transaction();
+            // Fetch transaction details
+            $sql_select = "SELECT t.*, fs.name as funding_source_name FROM {$this->table} t LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id WHERE t.id = ?";
+            $stmt_select = $this->conn->prepare($sql_select);
+            $stmt_select->bind_param("i", $transaction_id);
+            $stmt_select->execute();
+            $t = $stmt_select->get_result()->fetch_assoc();
             
-            if (!$proj) throw new Exception("ไม่พบข้อมูลโครงการ");
-            
-            if (($proj['actual_amount'] + $amount) > $proj['allocated_amount']) {
-                throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+            if (!$t) {
+                $this->conn->rollback();
+                return false;
             }
             
-            // 1. Update project actual amount
-            $sql_upd_proj = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
-            $stmt_upd_proj = $this->conn->prepare($sql_upd_proj);
-            $stmt_upd_proj->bind_param("di", $amount, $project_id);
-            $stmt_upd_proj->execute();
-            $proj_name = $proj['name'];
-            $fs_id = $proj['funding_source_id'] ?? null;
-        } else {
-            $project_id = null;
-            $fs_name = $t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา';
-            $fs_id = $t['actual_funding_source_id'] ?? 2; // Default to Income
-            $proj_name = "{$proj_name} ({$fs_name})";
+            $proj_name = !empty($t['remark']) ? $t['remark'] : "รายการจัดซื้อ/ยืมเงิน";
+            
+            if ($project_id && $project_id > 0) {
+                // Check project budget
+                $stmt_proj = $this->conn->prepare("SELECT allocated_amount, actual_amount, name, funding_source_id FROM projects WHERE id = ?");
+                $stmt_proj->bind_param("i", $project_id);
+                $stmt_proj->execute();
+                $proj = $stmt_proj->get_result()->fetch_assoc();
+                
+                if (!$proj) throw new Exception("ไม่พบข้อมูลโครงการ");
+                
+                if (($proj['actual_amount'] + $amount) > $proj['allocated_amount']) {
+                    throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+                }
+                
+                // 1. Update project actual amount
+                $sql_upd_proj = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
+                $stmt_upd_proj = $this->conn->prepare($sql_upd_proj);
+                $stmt_upd_proj->bind_param("di", $amount, $project_id);
+                $stmt_upd_proj->execute();
+                $proj_name = $proj['name'];
+                $fs_id = $proj['funding_source_id'] ?? null;
+            } else {
+                $project_id = null;
+                $fs_name = $t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา';
+                $fs_id = $t['actual_funding_source_id'] ?? 2; // Default to Income
+                $proj_name = "{$proj_name} ({$fs_name})";
+            }
+            
+            // 2. Update transaction
+            $sql_upd_trans = "UPDATE {$this->table} SET project_id = ?, amount = ?, actual_amount = ?, status = 'pending_finance', current_assignee = 'finance', actual_funding_source_id = ?, updated_at = NOW() WHERE id = ?";
+            $stmt_upd_trans = $this->conn->prepare($sql_upd_trans);
+            $stmt_upd_trans->bind_param("iddii", $project_id, $amount, $amount, $fs_id, $transaction_id);
+            
+            if ($stmt_upd_trans->execute()) {
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$proj_name} จำนวน " . number_format($amount, 2));
+                Notification::send($this->conn, 'finance', 'งานแผนตัดงบเรียบร้อยแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 2) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
+                $this->conn->commit();
+                return true;
+            }
+            $this->conn->rollback();
+            return false;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
         }
-        
-        // 2. Update transaction
-        $sql_upd_trans = "UPDATE {$this->table} SET project_id = ?, amount = ?, actual_amount = ?, status = 'pending_finance', current_assignee = 'finance', actual_funding_source_id = ?, updated_at = NOW() WHERE id = ?";
-        $stmt_upd_trans = $this->conn->prepare($sql_upd_trans);
-        $stmt_upd_trans->bind_param("iddii", $project_id, $amount, $amount, $fs_id, $transaction_id);
-        
-        if ($stmt_upd_trans->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$proj_name} จำนวน " . number_format($amount, 2));
-            Notification::send($this->conn, 'finance', 'งานแผนตัดงบเรียบร้อยแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 2) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
-            return true;
-        }
-        return false;
     }
     
     // งานแผนกดตัดงบ แล้วส่งเรื่องต่อให้การเงิน (กรณีมี project_id แล้ว เช่น เงินยืม)
     public function planCutBudgetAndSendToFinance(int $transaction_id, int $user_id): bool {
-        // Fetch transaction details
-        $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, t.actual_funding_source_id, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual, p.funding_source_id as p_fs_id 
-                       FROM {$this->table} t 
-                       LEFT JOIN projects p ON t.project_id = p.id 
-                       WHERE t.id = ?";
-        $stmt_select = $this->conn->prepare($sql_select);
-        $stmt_select->bind_param("i", $transaction_id);
-        $stmt_select->execute();
-        $t = $stmt_select->get_result()->fetch_assoc();
-        
-        if ($t) {
-            $cut_amount = $t['actual_amount'] ?? $t['amount'];
-            if ($t['project_id']) {
-                $allocated = $t['allocated_amount'];
-                $actual = $t['p_actual'];
-                if (($actual + $cut_amount) > $allocated) {
-                    throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+        try {
+            $this->conn->begin_transaction();
+            // Fetch transaction details
+            $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, t.actual_funding_source_id, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual, p.funding_source_id as p_fs_id 
+                           FROM {$this->table} t 
+                           LEFT JOIN projects p ON t.project_id = p.id 
+                           WHERE t.id = ?";
+            $stmt_select = $this->conn->prepare($sql_select);
+            $stmt_select->bind_param("i", $transaction_id);
+            $stmt_select->execute();
+            $t = $stmt_select->get_result()->fetch_assoc();
+            
+            if ($t) {
+                $cut_amount = $t['actual_amount'] ?? $t['amount'];
+                if ($t['project_id']) {
+                    $allocated = $t['allocated_amount'];
+                    $actual = $t['p_actual'];
+                    if (($actual + $cut_amount) > $allocated) {
+                        throw new Exception("ยอดเงินเกินงบจริงคงเหลือที่ได้รับการจัดสรร");
+                    }
+                    
+                    // ตัดงบจริงจากโครงการ (ถ้ามีโครงการ)
+                    $sql = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
+                    $stmt = $this->conn->prepare($sql);
+                    $stmt->bind_param("di", $cut_amount, $t['project_id']);
+                    $stmt->execute();
                 }
-                
-                // ตัดงบจริงจากโครงการ (ถ้ามีโครงการ)
-                $sql = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
-                $stmt = $this->conn->prepare($sql);
-                $stmt->bind_param("di", $cut_amount, $t['project_id']);
-                $stmt->execute();
             }
-        }
 
-        $fs_id = ($t && isset($t['p_fs_id'])) ? $t['p_fs_id'] : ($t['actual_funding_source_id'] ?? 2);
+            $fs_id = ($t && isset($t['p_fs_id'])) ? $t['p_fs_id'] : ($t['actual_funding_source_id'] ?? 2);
 
-        $sql = "UPDATE {$this->table} SET status = 'pending_finance', current_assignee = 'finance', actual_funding_source_id = ?, updated_at = NOW() WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("ii", $fs_id, $transaction_id);
-        
-        if($stmt->execute()) {
-            $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "รายการ #{$transaction_id}");
-            $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 2);
+            $sql = "UPDATE {$this->table} SET status = 'pending_finance', current_assignee = 'finance', actual_funding_source_id = ?, updated_at = NOW() WHERE id = ?";
+            $stmt = $this->conn->prepare($sql);
+            if (!$stmt) {
+                $this->conn->rollback();
+                return false;
+            }
+            $stmt->bind_param("ii", $fs_id, $transaction_id);
             
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "งานแผนตัดงบและส่งเรื่องให้การเงิน");
-            Notification::send($this->conn, 'finance', 'งานแผนตัดงบ/อนุมัติเรียบร้อยแล้ว', "รายการ \"{$p_name}\" ยอด {$amt} บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
-            
-            return true;
+            if($stmt->execute()) {
+                $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "รายการ #{$transaction_id}");
+                $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 2);
+                
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "งานแผนตัดงบและส่งเรื่องให้การเงิน");
+                Notification::send($this->conn, 'finance', 'งานแผนตัดงบ/อนุมัติเรียบร้อยแล้ว', "รายการ \"{$p_name}\" ยอด {$amt} บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
+                
+                $this->conn->commit();
+                return true;
+            }
+            $this->conn->rollback();
+            return false;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
         }
-        return false;
     }
     
     // การเงินโอนเงินและปิดรายการ หรือถ้าเป็นเงินยืมให้ส่งไปพัสดุ
     public function financeTransferMoneyAndComplete(int $transaction_id, int $user_id, int $funding_source_id = null): bool {
-        // Fetch transaction details
-        $sql_select = "SELECT t.transaction_type, t.status, t.actual_amount, t.amount, p.name as project_name 
-                       FROM {$this->table} t 
-                       LEFT JOIN projects p ON t.project_id = p.id 
-                       WHERE t.id = ?";
-        $stmt_select = $this->conn->prepare($sql_select);
-        $stmt_select->bind_param("i", $transaction_id);
-        $stmt_select->execute();
-        $t = $stmt_select->get_result()->fetch_assoc();
-        
-        if (!$t) return false;
-        
-        $source_clause = $funding_source_id ? ", actual_funding_source_id = {$funding_source_id}" : "";
-        $p_name = $t['project_name'] ?? "โครงการ";
-        $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 2);
-        
-        if ($t['transaction_type'] === 'borrow_trip' && $t['status'] === 'pending_finance') {
-            // จ่ายเงินยืมไปราชการ -> ส่งต่อให้พัสดุดำเนินการเคลียร์บิล
-            $sql = "UPDATE {$this->table} SET status = 'pending_supply', current_assignee = 'supply', is_finance_paid = 1, updated_at = NOW(){$source_clause} WHERE id = ?";
-            $msg = "จ่ายเงินยืมไปราชการ และส่งต่อให้พัสดุเคลียร์บิล";
-            Notification::send($this->conn, 'supply', 'การเงินจ่ายเงินยืมแล้ว', "รายการ \"{$p_name}\" ได้รับเงินยืม {$amt} บาท รอพัสดุเคลียร์บิล", '../../views/supply/borrows_clear.php');
-        } else {
-            // โอนเงินเบิกจ่ายปกติ / ยืมเงินโครงการที่ผ่านพัสดุและแผนมาแล้ว -> เสร็จสิ้น
-            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, is_finance_paid = 1, updated_at = NOW(){$source_clause} WHERE id = ?";
-            $msg = "โอนเงินและปิดรายการเรียบร้อย";
-            Notification::send($this->conn, 'plan', 'โอนเงินเบิกจ่ายเสร็จสิ้น', "รายการ \"{$p_name}\" ยอด {$amt} บาท ได้รับการโอนเงินและปิดรายการแล้ว", '../../views/shared/tracking.php');
-            Notification::send($this->conn, 'supply', 'โอนเงินเบิกจ่ายเสร็จสิ้น', "รายการ \"{$p_name}\" ยอด {$amt} บาท ได้รับการโอนเงินและปิดรายการแล้ว", '../../views/shared/tracking.php');
+        try {
+            $this->conn->begin_transaction();
+            // Fetch transaction details
+            $sql_select = "SELECT t.transaction_type, t.status, t.actual_amount, t.amount, p.name as project_name 
+                           FROM {$this->table} t 
+                           LEFT JOIN projects p ON t.project_id = p.id 
+                           WHERE t.id = ?";
+            $stmt_select = $this->conn->prepare($sql_select);
+            $stmt_select->bind_param("i", $transaction_id);
+            $stmt_select->execute();
+            $t = $stmt_select->get_result()->fetch_assoc();
+            
+            if (!$t) {
+                $this->conn->rollback();
+                return false;
+            }
+            
+            $source_clause = $funding_source_id ? ", actual_funding_source_id = {$funding_source_id}" : "";
+            $p_name = $t['project_name'] ?? "โครงการ";
+            $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 2);
+            
+            if ($t['transaction_type'] === 'borrow_trip' && $t['status'] === 'pending_finance') {
+                // จ่ายเงินยืมไปราชการ -> ส่งต่อให้พัสดุดำเนินการเคลียร์บิล
+                $sql = "UPDATE {$this->table} SET status = 'pending_supply', current_assignee = 'supply', is_finance_paid = 1, updated_at = NOW(){$source_clause} WHERE id = ?";
+                $msg = "จ่ายเงินยืมไปราชการ และส่งต่อให้พัสดุเคลียร์บิล";
+                Notification::send($this->conn, 'supply', 'การเงินจ่ายเงินยืมแล้ว', "รายการ \"{$p_name}\" ได้รับเงินยืม {$amt} บาท รอพัสดุเคลียร์บิล", '../../views/supply/borrows_clear.php');
+            } else {
+                // โอนเงินเบิกจ่ายปกติ / ยืมเงินโครงการที่ผ่านพัสดุและแผนมาแล้ว -> เสร็จสิ้น
+                $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, is_finance_paid = 1, updated_at = NOW(){$source_clause} WHERE id = ?";
+                $msg = "โอนเงินและปิดรายการเรียบร้อย";
+                Notification::send($this->conn, 'plan', 'โอนเงินเบิกจ่ายเสร็จสิ้น', "รายการ \"{$p_name}\" ยอด {$amt} บาท ได้รับการโอนเงินและปิดรายการแล้ว", '../../views/shared/tracking.php');
+                Notification::send($this->conn, 'supply', 'โอนเงินเบิกจ่ายเสร็จสิ้น', "รายการ \"{$p_name}\" ยอด {$amt} บาท ได้รับการโอนเงินและปิดรายการแล้ว", '../../views/shared/tracking.php');
+            }
+            
+            $stmt = $this->conn->prepare($sql);
+            if (!$stmt) {
+                $this->conn->rollback();
+                return false;
+            }
+            $stmt->bind_param("i", $transaction_id);
+            
+            if($stmt->execute()) {
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, $msg);
+                $this->conn->commit();
+                return true;
+            }
+            $this->conn->rollback();
+            return false;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
         }
-        
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("i", $transaction_id);
-        
-        if($stmt->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, $msg);
-            return true;
-        }
-        return false;
     }
     
     // พัสดุบันทึกค่าใช้จ่ายและส่งให้งานแผน (รองรับทั้งขั้นตอนจัดซื้อเริ่มต้น และขั้นตอนเคลียร์เงินยืม)
@@ -485,47 +546,76 @@ class TransactionController {
     
     // ตีกลับเอกสาร
     public function rejectTransaction(int $transaction_id, string $reason, int $user_id, string $current_role): bool {
-        // Fetch transaction details
-        $sql_select = "SELECT t.project_id, t.status, t.actual_amount, t.amount, p.name as project_name 
-                       FROM {$this->table} t 
-                       LEFT JOIN projects p ON t.project_id = p.id 
-                       WHERE t.id = ?";
-        $stmt_select = $this->conn->prepare($sql_select);
-        $stmt_select->bind_param("i", $transaction_id);
-        $stmt_select->execute();
-        $t = $stmt_select->get_result()->fetch_assoc();
-        
-        if (!$t) return false;
-        
-        $new_status = 'pending_supply';
-        $new_assignee = 'supply';
-        
-        // ถ้าเป็นการเงินตีกลับ แล้วรายการเป็นเงินยืมที่มาจากงานแผน ก็ให้ส่งกลับไปงานแผน?
-        // ปกติให้ส่งกลับต้นทางคือพัสดุ (หรือตาม role แต่ default ให้กลับ supply)
-        // หักยอด actual_amount คืนโครงการ ถ้าสถานะเป็น pending_finance (งานแผนเคยตัดงบไปแล้ว)
-        if ($t['status'] === 'pending_finance') {
-            $amount_to_subtract = $t['actual_amount'] ?? $t['amount'];
-            $sql_proj = "UPDATE projects SET actual_amount = actual_amount - ? WHERE id = ?";
-            $stmt_proj = $this->conn->prepare($sql_proj);
-            $stmt_proj->bind_param("di", $amount_to_subtract, $t['project_id']);
-            $stmt_proj->execute();
-        }
+        try {
+            $this->conn->begin_transaction();
+            // Fetch transaction details
+            $sql_select = "SELECT t.project_id, t.status, t.actual_amount, t.amount, p.name as project_name 
+                           FROM {$this->table} t 
+                           LEFT JOIN projects p ON t.project_id = p.id 
+                           WHERE t.id = ?";
+            $stmt_select = $this->conn->prepare($sql_select);
+            $stmt_select->bind_param("i", $transaction_id);
+            $stmt_select->execute();
+            $t = $stmt_select->get_result()->fetch_assoc();
+            
+            if (!$t) {
+                $this->conn->rollback();
+                return false;
+            }
+            
+            $new_status = 'pending_supply';
+            $new_assignee = 'supply';
+            
+            // ถ้าเป็นการเงินตีกลับ แล้วรายการเป็นเงินยืมที่มาจากงานแผน ก็ให้ส่งกลับไปงานแผน?
+            // ปกติให้ส่งกลับต้นทางคือพัสดุ (หรือตาม role แต่ default ให้กลับ supply)
+            // หักยอด actual_amount คืนโครงการ ถ้าสถานะเป็น pending_finance (งานแผนเคยตัดงบไปแล้ว)
+            if ($t['status'] === 'pending_finance') {
+                $amount_to_subtract = $t['actual_amount'] ?? $t['amount'];
+                $sql_proj = "UPDATE projects SET actual_amount = actual_amount - ? WHERE id = ?";
+                $stmt_proj = $this->conn->prepare($sql_proj);
+                $stmt_proj->bind_param("di", $amount_to_subtract, $t['project_id']);
+                $stmt_proj->execute();
+            }
 
-        $sql = "UPDATE {$this->table} SET status = ?, current_assignee = ?, rejection_reason = ?, updated_at = NOW() WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("sssi", $new_status, $new_assignee, $reason, $transaction_id);
-        
-        if($stmt->execute()) {
-            $role_name = ($current_role === 'plan') ? 'งานแผน' : 'การเงิน';
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "{$role_name} ตีกลับเอกสาร: {$reason}");
+            $sql = "UPDATE {$this->table} SET status = ?, current_assignee = ?, rejection_reason = ?, updated_at = NOW() WHERE id = ?";
+            $stmt = $this->conn->prepare($sql);
+            if (!$stmt) {
+                $this->conn->rollback();
+                return false;
+            }
+            $stmt->bind_param("sssi", $new_status, $new_assignee, $reason, $transaction_id);
             
-            $p_name = $t['project_name'] ?? "โครงการ #{$t['project_id']}";
-            Notification::send($this->conn, 'supply', 'รายการถูกตีกลับ', "โครงการ \"{$p_name}\" ถูกตีกลับโดย {$role_name} เหตุผล: {$reason}", '../../views/shared/tracking.php');
-            
-            return true;
+            if($stmt->execute()) {
+                $role_name = ($current_role === 'plan') ? 'งานแผน' : 'การเงิน';
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "{$role_name} ตีกลับเอกสาร: {$reason}");
+                
+                $p_name = $t['project_name'] ?? "โครงการ #{$t['project_id']}";
+                Notification::send($this->conn, 'supply', 'รายการถูกตีกลับ', "โครงการ \"{$p_name}\" ถูกตีกลับโดย {$role_name} เหตุผล: {$reason}", '../../views/shared/tracking.php');
+                
+                $this->conn->commit();
+                return true;
+            }
+            $this->conn->rollback();
+            return false;
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return false;
         }
-        return false;
+    }
+    
+    // ดึงรายการเดินเรื่องทั้งหมดตาม project_id
+    public function getTransactionsByProject(int $project_id): array {
+        $sql = "SELECT t.*, u.username as creator_name, fs.name as funding_source_name 
+                FROM {$this->table} t 
+                LEFT JOIN user u ON t.created_by = u.id
+                LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
+                WHERE t.project_id = ? AND t.is_deleted = 0
+                ORDER BY t.id DESC";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return [];
+        $stmt->bind_param("i", $project_id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?? [];
     }
 }
 ?>

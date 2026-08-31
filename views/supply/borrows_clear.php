@@ -3,6 +3,7 @@
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
+require_once __DIR__ . '/../../helpers/CSRF.php';
 require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 Auth::requireRole('supply');
 
@@ -102,6 +103,8 @@ if (isset($_SESSION['success'])) {
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <form action="../../actions/supply/complete_borrow.php" method="POST">
+' . CSRF::generateTokenField() . '
+
                                                     <div class="modal-body p-4">
                                                         <input type="hidden" name="transaction_id" value="'.$t['id'].'">
                                                         <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>

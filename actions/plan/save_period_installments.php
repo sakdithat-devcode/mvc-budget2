@@ -7,6 +7,9 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $period_id = intval($_POST['period_id'] ?? 0);
     $amounts = $_POST['amounts'] ?? [];
     

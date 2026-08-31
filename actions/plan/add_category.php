@@ -7,6 +7,9 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $name = trim($_POST['name'] ?? '');
     $icon = trim($_POST['icon'] ?? 'bi-folder');
     

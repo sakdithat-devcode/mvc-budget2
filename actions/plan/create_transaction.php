@@ -8,6 +8,9 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $project_id = intval($_POST['project_id']);
     $amount = floatval($_POST['amount']);
     $remark = $_POST['remark'] ?? '';

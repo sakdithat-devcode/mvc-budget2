@@ -3,6 +3,9 @@ session_start();
 require_once __DIR__ . '/../config/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $fiscal_year_id = isset($_POST['fiscal_year_id']) ? (int)$_POST['fiscal_year_id'] : 0;
     
     if ($fiscal_year_id > 0) {

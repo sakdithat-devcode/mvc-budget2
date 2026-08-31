@@ -187,6 +187,8 @@ if (isset($_SESSION['success'])) {
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/finance/create_borrow.php" method="POST" id="formAddBorrow">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <div class="modal-body p-4">
                         <div class="alert alert-info small mb-3">
                             <i class="bi bi-info-circle-fill me-1"></i> การเงินสามารถสั่งจ่ายเงินยืมได้ทันทีโดยไม่ต้องรออนุมัติ ระบบจะตัดเงินจากกระเป๋าที่เลือกและส่งเรื่องต่อไปยังงานพัสดุเพื่อเตรียมเคลียร์บิล

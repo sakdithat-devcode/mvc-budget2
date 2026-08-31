@@ -259,11 +259,14 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                     ?>
                                     <!-- Project Row -->
                                     <tr class="project-row <?php echo $bg_class; ?>" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 2); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
-                                        <td class="<?php echo $indent_class; ?> text-dark">
+                                        <td class="<?php echo $indent_class; ?> text-dark align-middle">
                                             <?php if ($isSub): ?><i class="bi bi-arrow-return-right text-muted me-2"></i><?php endif; ?>
                                             <?php echo htmlspecialchars($p['name']); ?>
                                             <?php if ($p['status'] !== 'active'): ?>
                                                 <span class="badge bg-secondary ms-1">ปิด/ระงับ</span>
+                                            <?php endif; ?>
+                                            <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'director'): ?>
+                                                <a href="../../views/shared/project_details.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2 rounded-pill" style="font-size: 0.75rem;"><i class="bi bi-search me-1"></i>ดูการทำงาน</a>
                                             <?php endif; ?>
                                         </td>
                                         

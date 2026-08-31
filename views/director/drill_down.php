@@ -60,7 +60,7 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
                             <?php foreach ($projects as $project) : ?>
                             <tr>
                                 <td>#<?php echo $project['id']; ?></td>
-                                <td><?php echo $project['name']; ?></td>
+                                <td><?php echo htmlspecialchars($project['name'], ENT_QUOTES, 'UTF-8'); ?></td>
                                 <td><?php echo number_format($project['estimated_amount'], 2); ?></td>
                                 <td><?php echo number_format($project['actual_amount'], 2); ?></td>
                                 <td><?php echo number_format($project['estimated_amount'] - $project['actual_amount'], 2); ?></td>

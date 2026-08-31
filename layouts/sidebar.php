@@ -118,15 +118,9 @@ if ($conn && $role !== 'unknown') {
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/director/projects.php" class="nav-link">
+                    <a href="../../views/shared/projects.php" class="nav-link">
                         <i class="bi bi-folder2-open"></i>
                         <span><?php echo __('menu_projects_overview'); ?></span>
-                    </a>
-                </div>
-                <div class="menu-item">
-                    <a href="../../views/director/analysis.php" class="nav-link">
-                        <i class="bi bi-graph-up"></i>
-                        <span><?php echo __('menu_budget_analysis'); ?></span>
                     </a>
                 </div>
                 <div class="menu-item">
@@ -208,15 +202,7 @@ if ($conn && $role !== 'unknown') {
                         <span>ขอจัดซื้อจัดจ้าง</span>
                     </a>
                 </div>
-                <div class="menu-item">
-                    <a href="../../views/supply/record_expense.php" class="nav-link d-flex align-items-center">
-                        <i class="bi bi-receipt"></i>
-                        <span>บันทึกยอดจริงจัดซื้อ</span>
-                        <?php if ($pending_counts['supply_purchase'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['supply_purchase']; ?></span>
-                        <?php endif; ?>
-                    </a>
-                </div>
+
                 <div class="menu-item">
                     <a href="../../views/supply/borrows_clear.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-wallet2"></i>

@@ -7,6 +7,9 @@ require_once __DIR__ . '/../../controllers/TransactionController.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $transaction_id = $_POST['transaction_id'] ?? 0;
     $user_id = $_SESSION['user_id'];
 

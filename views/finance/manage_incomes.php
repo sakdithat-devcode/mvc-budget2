@@ -249,6 +249,8 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/finance/manage_income.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <input type="hidden" name="action" value="add">
                     <div class="modal-body p-4">
                         <div class="mb-3">
@@ -292,6 +294,8 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/finance/manage_income.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <input type="hidden" name="action" value="edit">
                     <input type="hidden" name="id" value="<?php echo $inc['id']; ?>">
                     <div class="modal-body p-4">
@@ -336,6 +340,8 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/finance/manage_income.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="id" value="<?php echo $inc['id']; ?>">
                     <div class="modal-body p-4 text-center">

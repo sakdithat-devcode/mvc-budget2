@@ -13,6 +13,9 @@ if (!isset($_SESSION['role']) || !in_array($_SESSION['role'], ['plan', 'finance'
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $transaction_id = intval($_POST['transaction_id'] ?? 0);
     $reason = trim($_POST['rejection_reason'] ?? '');
     

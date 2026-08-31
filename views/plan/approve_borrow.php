@@ -149,6 +149,8 @@ if (isset($_SESSION['success'])) {
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form action="../../actions/plan/approve_borrow_action.php" method="POST">
+    <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+
                     <input type="hidden" name="transaction_id" id="approve_transaction_id">
                     <div class="modal-body p-4">
                         <div id="modalApproveAlert" class="alert alert-warning small mb-3">

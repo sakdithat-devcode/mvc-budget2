@@ -376,23 +376,14 @@ class BudgetController {
     }
 
     public function deletePeriod(int $id): bool {
-        // ลบงวด (จะลบข้อมูลใน project_installments ด้วยเพราะมี ON DELETE CASCADE)
-        $sql = "DELETE FROM budget_periods WHERE id = ?";
+        // Soft delete งวดเวลา (เปลี่ยนสถานะเป็น inactive) เพื่อป้องกันข้อมูล project_installments สูญหาย
+        $sql = "UPDATE budget_periods SET status = 'inactive' WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("i", $id);
         $result = $stmt->execute();
         
-        if ($result) {
-            // อัปเดตยอดรวมให้ทุกโครงการใหม่
-            $this->conn->query("
-                UPDATE projects p 
-                SET estimated_amount = (
-                    SELECT COALESCE(SUM(amount), 0) 
-                    FROM project_installments 
-                    WHERE project_id = p.id
-                )
-            ");
-        }
+        // เราไม่ต้องคำนวณยอดใหม่ทันที หรือถ้าต้องการคำนวณใหม่ก็คำนวณโดยอาจจะตัด period ที่ inactive ออก
+        // แต่เพื่อคงยอดประวัติการเงินไว้ เราจะไม่ลบ project_installments 
         return $result;
     }
 

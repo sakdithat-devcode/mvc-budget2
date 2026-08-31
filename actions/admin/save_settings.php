@@ -13,6 +13,9 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../helpers/CSRF.php';
+    CSRF::validateToken();
+
     $system_name = $_POST['system_name'] ?? 'MVC BUDGET PRO';
     $current_fiscal_year = $_POST['current_fiscal_year'] ?? '2569';
     $primary_color = $_POST['primary_color'] ?? '#3b82f6';
