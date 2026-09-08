@@ -23,7 +23,7 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8);
         </button>
         <!-- Breadcrumbs Placeholder -->
         <div class="breadcrumb-text d-none d-sm-block">
-            <a href="../../views/<?php echo $_SESSION['role'] ?? 'plan'; ?>/index_<?php echo $_SESSION['role'] ?? 'plan'; ?>.php" class="text-decoration-none text-dark"><?php echo htmlspecialchars(Settings::get($conn, 'system_name', 'ระบบจัดการงบประมาณ')); ?></a> <span class="mx-2 text-muted">></span> <span class="active"><?php echo htmlspecialchars($page_title); ?></span>
+            <a href="../../index.php" class="text-decoration-none text-dark"><?php echo htmlspecialchars(Settings::get($conn, 'system_name', 'ระบบจัดการงบประมาณ')); ?></a> <span class="mx-2 text-muted">></span> <span class="active"><?php echo htmlspecialchars($page_title); ?></span>
         </div>
     </div>
     

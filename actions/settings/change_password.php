@@ -8,7 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_once __DIR__ . '/../helpers/CSRF.php';
+    require_once __DIR__ . '/../../helpers/CSRF.php';
     CSRF::validateToken();
 
     $current_password = $_POST['current_password'] ?? '';

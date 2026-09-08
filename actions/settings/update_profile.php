@@ -7,17 +7,10 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
-require_once '../../helpers/CSRF.php';
+require_once __DIR__ . '/../../helpers/CSRF.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['profile_image'])) {
-    require_once __DIR__ . '/../helpers/CSRF.php';
     CSRF::validateToken();
-
-    if (!isset($_POST['csrf_token']) || !CSRF::validateToken($_POST['csrf_token'])) {
-        $_SESSION['settings_error'] = "คำขอไม่ถูกต้อง (Invalid CSRF Token)";
-        header("Location: ../../views/settings/index_setting.php");
-        exit();
-    }
     
     $username = $_SESSION['username'];
     $file = $_FILES['profile_image'];

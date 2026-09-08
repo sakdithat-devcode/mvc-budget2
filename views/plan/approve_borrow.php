@@ -261,7 +261,7 @@ if (isset($_SESSION['success'])) {
                 if (result.isConfirmed) {
                     const form = document.createElement('form');
                     form.method = 'POST';
-                    form.action = '../../actions/plan/reject_transaction.php';
+                    form.action = '../../actions/shared/reject_transaction.php';
                     
                     const idInput = document.createElement('input');
                     idInput.type = 'hidden';
@@ -273,8 +273,14 @@ if (isset($_SESSION['success'])) {
                     reasonInput.name = 'rejection_reason';
                     reasonInput.value = result.value;
                     
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = 'csrf_token';
+                    csrfInput.value = '<?php echo CSRF::generateToken(); ?>';
+                    
                     form.appendChild(idInput);
                     form.appendChild(reasonInput);
+                    form.appendChild(csrfInput);
                     document.body.appendChild(form);
                     form.submit();
                 }

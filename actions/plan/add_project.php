@@ -10,7 +10,7 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    require_once __DIR__ . '/../helpers/CSRF.php';
+    require_once __DIR__ . '/../../helpers/CSRF.php';
     CSRF::validateToken();
 
     $category_id = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;

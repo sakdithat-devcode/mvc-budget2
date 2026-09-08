@@ -316,8 +316,14 @@ if (isset($_SESSION['success'])) {
                     reasonInput.name = 'rejection_reason';
                     reasonInput.value = result.value;
                     
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = 'csrf_token';
+                    csrfInput.value = '<?php echo CSRF::generateToken(); ?>';
+                    
                     form.appendChild(idInput);
                     form.appendChild(reasonInput);
+                    form.appendChild(csrfInput);
                     document.body.appendChild(form);
                     form.submit();
                 }

@@ -152,7 +152,6 @@ $page_title = __('settings_title');
                         <form action="../../actions/settings/update_profile.php" method="POST" enctype="multipart/form-data">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
 
-                            <input type="hidden" name="csrf_token" value="<?php echo CSRF::generateToken(); ?>">
                             <div class="d-flex align-items-center gap-4 mb-4">
                                 <?php if ($profile_pic): ?>
                                     <div class="avatar-circle shadow d-flex align-items-center justify-content-center overflow-hidden" style="width: 80px; height: 80px; border-radius: 50%;">
@@ -290,7 +289,7 @@ $page_title = __('settings_title');
             fetch('../../actions/settings/save_preferences.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `font=${font}&theme=${theme}&language=${lang}&notif_email=${notifEmail}&notif_system=${notifSystem}`
+                body: `font=${font}&theme=${theme}&language=${lang}&notif_email=${notifEmail}&notif_system=${notifSystem}&csrf_token=<?php echo CSRF::generateToken(); ?>`
             }).then(() => {
                 localStorage.setItem('app_font', font);
                 localStorage.setItem('app_theme', theme);

@@ -4,8 +4,15 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once '../config/db.php';
 require_once '../controllers/AuthController.php';
+require_once '../helpers/CSRF.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    if (!CSRF::checkToken()) {
+        $_SESSION['error_message'] = 'คำขอไม่ถูกต้องหรือเซสชันหมดอายุ กรุณาลองใหม่อีกครั้ง';
+        header("Location: login.php");
+        exit();
+    }
+
     $username = trim($_POST['username'] ?? '');
     $password = trim($_POST['password'] ?? '');
     
@@ -28,10 +35,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         
         // กำหนดเส้นทางตาม Role
         $redirect_map = [
-            'director' => '../views/director/index_director.php',
+            'director' => '../views/shared/projects.php',
             'plan' => '../views/plan/manage_estimated.php',
             'supply' => '../views/supply/purchases.php',
-            'finance' => '../views/finance/transfer.php'
+            'finance' => '../views/finance/loans.php',
+            'admin' => '../views/admin/index_admin.php'
         ];
         
         $target_url = $redirect_map[$role] ?? '../views/plan/manage_estimated.php';

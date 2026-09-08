@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../helpers/BadgeHelper.php';
+require_once __DIR__ . '/../../helpers/CSRF.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('plan');
@@ -157,7 +158,13 @@ if (isset($_SESSION['success'])) {
                     idInput.name = 'transaction_id';
                     idInput.value = id;
                     
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = 'csrf_token';
+                    csrfInput.value = '<?php echo CSRF::generateToken(); ?>';
+                    
                     form.appendChild(idInput);
+                    form.appendChild(csrfInput);
                     document.body.appendChild(form);
                     form.submit();
                 }
