@@ -106,7 +106,7 @@ if (isset($_SESSION['success'])) {
                                 <i class="bi <?php echo $iconClass; ?> fs-3"></i>
                             </div>
                             <div>
-                                <span class="text-muted small fw-semibold">ยอดคงเหลือ: <?php echo htmlspecialchars($fs['name']); ?></span>
+                                <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
                                 <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
                             </div>
                         </div>

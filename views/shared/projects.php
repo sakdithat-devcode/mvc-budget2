@@ -18,6 +18,12 @@ $budgetCtrl = new BudgetController($conn);
 $categories = $budgetCtrl->getAllCategories();
 $projects = $budgetCtrl->getProjectHierarchy();
 
+// ดึงยอดที่โอนเงินจริงแล้ว (Finance Paid) ของแต่ละโครงการ
+$sql_fp = "SELECT project_id, SUM(IFNULL(actual_amount, amount)) as total_paid FROM transactions WHERE is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 GROUP BY project_id";
+$res_fp = $conn->query($sql_fp);
+$finance_paid_data = [];
+if($res_fp) { while($r = $res_fp->fetch_assoc()) { $finance_paid_data[$r['project_id']] = $r['total_paid']; } }
+
 $cat_projects = [];
 $matrix = [];
 $periods = [];
@@ -41,12 +47,24 @@ foreach ($projects as $p) {
 $budget_remaining = $budget_allocated - $budget_actual;
 
 // ดึงยอดเงินรายได้ทั้งหมด
-$res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes");
+$res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes WHERE funding_source_id = 2");
 $total_income = 0;
 if ($res_inc && $row = $res_inc->fetch_assoc()) {
     $total_income = (float)$row['total_received'];
 }
 $income_remaining = $total_income - $income_actual;
+
+// ดึงยอดโอนเงินจริง (การเงินตัด) แบบแยกตามแหล่งเงินเพื่อสรุปบัญชี
+$sql_fs_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IN (1, 2) AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 GROUP BY actual_funding_source_id";
+$res_fs_used = $conn->query($sql_fs_used);
+$fs_used_data = [];
+if($res_fs_used) { while($r = $res_fs_used->fetch_assoc()) { $fs_used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
+
+$budget_finance_paid = floatval($fs_used_data[1] ?? 0);
+$budget_bank_remaining = $budget_allocated - $budget_finance_paid;
+
+$income_finance_paid = floatval($fs_used_data[2] ?? 0);
+$income_bank_remaining = $total_income - $income_finance_paid;
 
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
@@ -146,6 +164,39 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                     </div>
                 </div>
             </div>
+            
+            <div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
+                <div class="col">
+                    <div class="card summary-card border-info text-dark shadow-sm h-100 bg-white" style="border-width: 2px;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-info fw-bold"><i class="bi bi-send-check me-1"></i> เบิกจ่ายบัญชี (การเงินโอนแล้ว)</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_finance_paid, 2); ?></h3>
+                                </div>
+                                <div class="bg-info bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-info" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-cash-stack fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card summary-card border-primary text-dark shadow-sm h-100 bg-white" style="border-width: 2px;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-primary fw-bold"><i class="bi bi-bank me-1"></i> คงเหลือบัญชี</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_bank_remaining, 2); ?></h3>
+                                </div>
+                                <div class="bg-primary bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-primary" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-safe fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Summary Cards: เงินรายได้สถานศึกษา -->
             <h6 class="fw-bold mb-3 text-secondary" style="color: #6c757d;"><i class="bi bi-cash-stack me-2"></i>เงินรายได้สถานศึกษา</h6>
@@ -196,6 +247,39 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                     </div>
                 </div>
             </div>
+            
+            <div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
+                <div class="col">
+                    <div class="card summary-card border-info text-dark shadow-sm h-100 bg-white" style="border-width: 2px;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-info fw-bold"><i class="bi bi-send-check me-1"></i> เบิกจ่ายบัญชี (การเงินโอนแล้ว)</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_finance_paid, 2); ?></h3>
+                                </div>
+                                <div class="bg-info bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-info" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-cash-stack fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card summary-card border-success text-dark shadow-sm h-100 bg-white" style="border-width: 2px;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-success fw-bold"><i class="bi bi-bank me-1"></i> คงเหลือบัญชี</p>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_bank_remaining, 2); ?></h3>
+                                </div>
+                                <div class="bg-success bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-success" style="width: 50px; height: 50px;">
+                                    <i class="bi bi-safe fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="card card-enterprise border-0 shadow-sm">
                 <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
@@ -215,15 +299,17 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-4">หมวดหมู่ / ชื่อโครงการ</th>
-                                    <th class="text-end view-header-amount" style="width: 150px;">งบจริง (฿)</th>
-                                    <th class="text-end view-header-actual" style="width: 150px;">ใช้จ่ายจริง (฿)</th>
-                                    <th class="text-end view-header-remain" style="width: 150px;">คงเหลือ (฿)</th>
+                                    <th class="text-end view-header-amount" style="width: 120px;">งบจริง (฿)</th>
+                                    <th class="text-end view-header-actual" style="width: 120px;">ใช้จ่ายจริง (฿)</th>
+                                    <th class="text-end view-header-remain" style="width: 120px;">คงเหลืองบ (฿)</th>
+                                    <th class="text-end view-header-finance" style="width: 120px;">เบิกจ่ายบัญชี (฿)</th>
+                                    <th class="text-end view-header-bank" style="width: 120px;">คงเหลือบัญชี (฿)</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if (empty($categories)): ?>
                                 <tr>
-                                    <td colspan="4" class="text-center py-5 text-muted">
+                                    <td colspan="6" class="text-center py-5 text-muted">
                                         <i class="bi bi-folder-x display-4 mb-3 d-block text-black-50"></i>
                                         ยังไม่มีข้อมูลหมวดหมู่และโครงการ
                                     </td>
@@ -233,7 +319,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 <?php foreach ($categories as $cat): ?>
                                 <!-- Category Row -->
                                 <tr class="category-row">
-                                    <td colspan="4" class="ps-4 fw-bold text-dark border-bottom">
+                                    <td colspan="6" class="ps-4 fw-bold text-dark border-bottom">
                                         <i class="bi bi-folder2-open text-primary me-2"></i>
                                         <?php echo htmlspecialchars($cat['name']); ?>
                                         <span class="badge bg-secondary ms-2 rounded-pill" style="font-size: 0.7rem;">
@@ -244,8 +330,10 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 
                                     <?php 
                                     if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
-                                        $renderProject = function($p, $isSub) use ($matrix, $cat, &$renderProject) {
+                                        $renderProject = function($p, $isSub) use ($matrix, $cat, $finance_paid_data, &$renderProject) {
                                             $p_rem = $p['allocated_amount'] - $p['actual_amount'];
+                                            $f_paid = $finance_paid_data[$p['id']] ?? 0;
+                                            $f_rem = $p['allocated_amount'] - $f_paid;
                                             $pct = $p['allocated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['allocated_amount']) * 100) : 0;
                                             $pb_color = $pct > 90 ? 'bg-danger' : ($pct > 75 ? 'bg-warning' : 'bg-success');
                                             
@@ -299,6 +387,18 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                                 <div class="mb-1 remain-text">0.00</div>
                                             </div>
                                         </td>
+                                        <td class="text-end fw-semibold text-info cell-finance-paid">
+                                            <div class="view-all-content">
+                                                <?php echo number_format($f_paid, 2); ?>
+                                            </div>
+                                            <div class="view-period-content d-none period-finance-display">0.00</div>
+                                        </td>
+                                        <td class="text-end fw-bold text-primary cell-bank-remain">
+                                            <div class="view-all-content">
+                                                <?php echo number_format($f_rem, 2); ?>
+                                            </div>
+                                            <div class="view-period-content d-none period-bank-display">0.00</div>
+                                        </td>
                                     </tr>
                                     <?php 
                                         }; // End closure
@@ -313,7 +413,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         }
                                     else: ?>
                                     <tr>
-                                        <td colspan="4" class="indent-project text-muted fst-italic small py-2">
+                                        <td colspan="6" class="indent-project text-muted fst-italic small py-2">
                                             - ไม่มีโครงการในหมวดหมู่นี้ -
                                         </td>
                                     </tr>

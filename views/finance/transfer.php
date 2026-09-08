@@ -63,6 +63,30 @@ foreach($funding_sources as $fs) {
         <div class="p-4">
             <h2 class="mb-4">โอนเงินเบิกจ่าย</h2>
             
+            <!-- กล่องแสดงสถานะกระเป๋าเงิน -->
+            <div class="row g-3 mb-4">
+                <?php foreach ($funding_sources as $fs): 
+                    if (!in_array($fs['id'], [1, 2])) continue;
+                    $bal = $fs_balances[$fs['id']] ?? 0;
+                    $is_income = ($fs['id'] == 2);
+                    $iconClass = $is_income ? 'bi-cash-coin text-success' : 'bi-bank text-primary';
+                    $bgClass = $is_income ? 'border-success-subtle' : 'border-primary-subtle';
+                ?>
+                <div class="col-md-6">
+                    <div class="card card-enterprise border p-3 <?php echo $bgClass; ?>">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle p-3 bg-light me-3">
+                                <i class="bi <?php echo $iconClass; ?> fs-3"></i>
+                            </div>
+                            <div>
+                                <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
             <div class="row mb-4">
                 <div class="col-md-3">
                     <div class="card bg-warning text-white">

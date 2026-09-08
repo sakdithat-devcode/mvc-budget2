@@ -19,8 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount = !empty($_POST['amount']) ? (float)$_POST['amount'] : null;
     $user_id = $_SESSION['user_id'] ?? null;
     
-    if (!$transaction_id || !$amount || $amount <= 0 || !$user_id) {
-        $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และจำนวนเงินต้องมากกว่า 0';
+    if (!$transaction_id || !$amount || $amount <= 0 || !$user_id || !$project_id) {
+        $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และเลือกโครงการที่ต้องการตัดงบ';
     } else {
         try {
             $transactionCtrl = new TransactionController($conn);
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             if ($result) {
                 $_SESSION['success'] = 'เลือกโครงการและตัดงบเสร็จสิ้น ส่งเรื่องให้การเงินแล้ว';
-                header('Location: ../../views/plan/slip.php?id=' . $transaction_id);
+                header('Location: ../../views/plan/cut_budget.php');
                 exit();
             } else {
                 $_SESSION['error'] = 'เกิดข้อผิดพลาดในการตัดงบ (ข้อมูลคำขออาจไม่ถูกต้อง)';

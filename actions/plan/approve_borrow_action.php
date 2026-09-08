@@ -15,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount = floatval($_POST['amount'] ?? 0);
     $user_id = $_SESSION['user_id'];
 
-    if ($transaction_id <= 0 || $amount <= 0) {
-        $_SESSION['error'] = 'ข้อมูลไม่ถูกต้อง';
+    if ($transaction_id <= 0 || $amount <= 0 || !$project_id) {
+        $_SESSION['error'] = 'ข้อมูลไม่ถูกต้อง หรือยังไม่ได้เลือกโครงการ';
         header("Location: ../../views/plan/approve_borrow.php");
         exit;
     }

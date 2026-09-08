@@ -143,9 +143,6 @@ $page_title = 'จัดการโครงการและหมวดห�
                     <button class="btn btn-outline-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                         <i class="bi bi-folder-plus me-1"></i> เพิ่มหมวดหมู่
                     </button>
-                    <button class="btn btn-outline-success px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#globalPoolModal">
-                        <i class="bi bi-cash-stack me-1"></i> นำเงินเข้าระบบ (กองกลาง)
-                    </button>
                     <button class="btn btn-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addProjectModal">
                         <i class="bi bi-plus-lg me-1"></i> เพิ่มโครงการ
                     </button>

@@ -23,7 +23,7 @@ if (isset($_GET['id'])) {
             
             if ($result) {
                 $_SESSION['success'] = 'ตัดงบเสร็จสิ้น และส่งให้ Finance';
-                header('Location: ../../views/plan/slip.php?id=' . $transaction_id);
+                header('Location: ../../views/plan/cut_budget.php');
                 exit();
             } else {
                 $_SESSION['error'] = 'เกิดข้อผิดพลาดในการตัดงบ';

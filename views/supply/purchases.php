@@ -149,6 +149,7 @@ if (isset($_SESSION['success'])) {
                                     <th class="text-end">ยอดจริง (บาท)</th>
                                     <th>วันที่</th>
                                     <th class="text-center">สถานะ</th>
+                                    <th class="text-center">การกระทำ</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -171,10 +172,23 @@ if (isset($_SESSION['success'])) {
                                     <td class="text-center">
                                         <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                     </td>
+                                    <td class="text-center">
+                                        <?php if ($t['status'] === 'pending_supply'): ?>
+                                            <form action="../../actions/supply/forward_to_plan.php" method="POST" class="d-inline">
+                                                <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
+                                                <input type="hidden" name="transaction_id" value="<?php echo $t['id']; ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary" style="border-radius: 8px;">
+                                                    <i class="bi bi-send me-1"></i> ส่งให้แผน
+                                                </button>
+                                            </form>
+                                        <?php else: ?>
+                                            -
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($active_transactions)): ?>
-                                <tr><td colspan="9" class="text-center text-muted py-4">
+                                <tr><td colspan="10" class="text-center text-muted py-4">
                                     <i class="bi bi-check2-circle fs-2 d-block mb-2 text-success opacity-75"></i>
                                     ไม่มีรายการจัดซื้อที่ค้างดำเนินการในขณะนี้
                                 </td></tr>
