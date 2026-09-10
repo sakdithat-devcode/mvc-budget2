@@ -8,11 +8,13 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('finance');
 $page_title = 'จัดการรายรับ';
 
+$current_fy = $_SESSION['fiscal_year_id'] ?? 0;
+
 // ดึงข้อมูลรายรับเฉพาะงบรายได้สถานศึกษา (id = 2)
 $sql = "SELECT i.*, f.name as funding_name 
         FROM incomes i 
         LEFT JOIN funding_sources f ON i.funding_source_id = f.id 
-        WHERE i.funding_source_id = 2
+        WHERE i.funding_source_id = 2 AND i.fiscal_year_id = $current_fy
         ORDER BY i.date_received DESC, i.id DESC";
 $result = $conn->query($sql);
 $incomes = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
@@ -27,7 +29,7 @@ if (isset($_SESSION['success'])) {
 }
 
 // สรุปยอดรับรวม งบรายได้ (id=2)
-$sql_incomes_total = "SELECT SUM(amount) as total_received FROM incomes WHERE funding_source_id = 2";
+$sql_incomes_total = "SELECT SUM(amount) as total_received FROM incomes WHERE funding_source_id = 2 AND fiscal_year_id = $current_fy";
 $res_inc = $conn->query($sql_incomes_total);
 $total_all_received = $res_inc ? floatval($res_inc->fetch_row()[0]) : 0;
 
@@ -36,7 +38,7 @@ $sql_fund_summary = "SELECT
                             SUM(CASE WHEN is_finance_paid = 1 THEN IFNULL(actual_amount, amount) ELSE 0 END) as total_used,
                             SUM(CASE WHEN is_finance_paid = 0 THEN IFNULL(actual_amount, amount) ELSE 0 END) as pending_transfer
                      FROM transactions 
-                     WHERE actual_funding_source_id = 2 AND is_deleted = 0";
+                     WHERE actual_funding_source_id = 2 AND is_deleted = 0 AND fiscal_year_id = $current_fy";
 $res_summary = $conn->query($sql_fund_summary);
 $row_sum = $res_summary ? $res_summary->fetch_assoc() : null;
 $total_all_used = $row_sum ? floatval($row_sum['total_used']) : 0;

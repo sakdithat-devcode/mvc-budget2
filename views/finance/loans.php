@@ -23,18 +23,20 @@ $sql_fs = "SELECT * FROM funding_sources WHERE id IN (1, 2) ORDER BY id ASC";
 $res_fs = $conn->query($sql_fs);
 $funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
 
+$current_fy = $_SESSION['fiscal_year_id'] ?? 0;
+
 // คำนวณยอดเงินคงเหลือแต่ละกระเป๋า
-$sql_incomes = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
+$sql_incomes = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes WHERE fiscal_year_id = $current_fy GROUP BY funding_source_id";
 $res_inc = $conn->query($sql_incomes);
 $incomes_data = [];
 if($res_inc) { while($r = $res_inc->fetch_assoc()) { $incomes_data[$r['funding_source_id']] = $r['total_received']; } }
 
-$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 GROUP BY actual_funding_source_id";
+$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
 $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
 
-$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects";
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND is_deleted = 0";
 $res_proj = $conn->query($sql_proj);
 $total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
 

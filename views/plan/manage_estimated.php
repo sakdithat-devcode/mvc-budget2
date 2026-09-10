@@ -140,12 +140,18 @@ $page_title = 'จัดการโครงการและหมวดห�
                         <span class="input-group-text bg-white border-end-0 text-muted border-secondary-subtle"><i class="bi bi-search"></i></span>
                         <input type="text" id="projectSearch" class="form-control border-start-0 ps-0 border-secondary-subtle" placeholder="ค้นหาโครงการ..." onkeyup="filterProjects()">
                     </div>
+                    <?php if (!$current_fy_is_closed): ?>
                     <button class="btn btn-outline-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                         <i class="bi bi-folder-plus me-1"></i> เพิ่มหมวดหมู่
                     </button>
                     <button class="btn btn-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addProjectModal">
                         <i class="bi bi-plus-lg me-1"></i> เพิ่มโครงการ
                     </button>
+                    <?php else: ?>
+                    <button class="btn btn-secondary px-3 py-2 rounded-3" disabled title="ปีงบประมาณถูกปิดแล้ว">
+                        <i class="bi bi-lock-fill me-1"></i> ปีงบประมาณถูกปิดแล้ว
+                    </button>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -262,11 +268,15 @@ $page_title = 'จัดการโครงการและหมวดห�
                                         </td>
                                         <td class="text-center border-bottom">
                                             <div class="d-flex justify-content-center gap-2">
+                                                <?php if (!$current_fy_is_closed): ?>
                                                 <a href="../../actions/plan/update_category_order.php?category_id=<?php echo $cat['id']; ?>&action=up" class="btn btn-sm btn-outline-secondary text-decoration-none" title="เลื่อนขึ้น"><i class="bi bi-arrow-up me-1"></i>ขึ้น</a>
                                                 <a href="../../actions/plan/update_category_order.php?category_id=<?php echo $cat['id']; ?>&action=down" class="btn btn-sm btn-outline-secondary text-decoration-none" title="เลื่อนลง"><i class="bi bi-arrow-down me-1"></i>ลง</a>
                                                 <a href="../../actions/plan/delete_category.php?id=<?php echo $cat['id']; ?>" class="btn btn-sm btn-outline-danger text-decoration-none" onclick="return confirm('ยืนยันลบหมวดหมู่? (ลบได้เฉพาะที่ไม่มีโครงการ)');" title="ลบหมวดหมู่">
                                                     <i class="bi bi-trash me-1"></i>ลบ
                                                 </a>
+                                                <?php else: ?>
+                                                <span class="text-muted"><i class="bi bi-lock"></i></span>
+                                                <?php endif; ?>
                                             </div>
                                         </td>
                                     </tr>
@@ -370,12 +380,16 @@ $page_title = 'จัดการโครงการและหมวดห�
 
                                                     <td class="text-center cell-action">
                                                         <div class="d-flex justify-content-center gap-1">
+                                                            <?php if (!$current_fy_is_closed): ?>
                                                             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editProjectModal<?php echo $p['id']; ?>">
                                                                 <i class="bi bi-pencil me-1"></i>แก้ไข
                                                             </button>
                                                             <a href="../../actions/plan/delete_project.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('ยืนยันลบ?');">
                                                                 <i class="bi bi-trash me-1"></i>ลบ
                                                             </a>
+                                                            <?php else: ?>
+                                                            <span class="text-muted"><i class="bi bi-lock"></i></span>
+                                                            <?php endif; ?>
                                                         </div>
                                                     </td>
                                                 </tr>

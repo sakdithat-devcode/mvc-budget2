@@ -28,11 +28,12 @@ class TransactionController {
     
     // ดึงรายการเดินเรื่องตามแผนกที่รับผิดชอบ
     public function getAllTransactions(string $assignee): array {
+        $fiscal_year_id = (int)($_SESSION['fiscal_year_id'] ?? 0);
         $sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-                WHERE t.current_assignee = ? AND t.is_deleted = 0
+                WHERE t.current_assignee = ? AND t.is_deleted = 0 AND t.fiscal_year_id = $fiscal_year_id
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -42,11 +43,12 @@ class TransactionController {
     }
 
     public function getTransactionsByAssigneeExcludingType(string $assignee, string $excludedType): array {
+        $fiscal_year_id = (int)($_SESSION['fiscal_year_id'] ?? 0);
         $sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-                WHERE t.current_assignee = ? AND t.transaction_type != ? AND t.is_deleted = 0
+                WHERE t.current_assignee = ? AND t.transaction_type != ? AND t.is_deleted = 0 AND t.fiscal_year_id = $fiscal_year_id
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -57,12 +59,13 @@ class TransactionController {
     
     // ดึงรายการเดินเรื่องตามประเภท (เช่น purchase, borrow)
     public function getAllTransactionsByType(string $type): array {
+        $fiscal_year_id = (int)($_SESSION['fiscal_year_id'] ?? 0);
         $sql = "SELECT t.*, p.name as project_name, u.username as creator_name, fs.name as funding_source_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN user u ON t.created_by = u.id
                 LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-                WHERE t.transaction_type = ? AND t.is_deleted = 0
+                WHERE t.transaction_type = ? AND t.is_deleted = 0 AND t.fiscal_year_id = $fiscal_year_id
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -74,13 +77,14 @@ class TransactionController {
     // ดึงรายการเดินเรื่องตามประเภท (หลายประเภท)
     public function getAllTransactionsByTypes(array $types): array {
         if (empty($types)) return [];
+        $fiscal_year_id = (int)($_SESSION['fiscal_year_id'] ?? 0);
         $typesStr = "'" . implode("','", array_map([$this->conn, 'real_escape_string'], $types)) . "'";
         $sql = "SELECT t.*, p.name as project_name, u.username as creator_name, fs.name as funding_source_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN user u ON t.created_by = u.id
                 LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-                WHERE t.transaction_type IN ($typesStr) AND t.is_deleted = 0
+                WHERE t.transaction_type IN ($typesStr) AND t.is_deleted = 0 AND t.fiscal_year_id = $fiscal_year_id
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -90,12 +94,13 @@ class TransactionController {
 
     // ดึงรายการเดินเรื่องทั้งหมดสำหรับหน้า Tracking ของ ผอ.
     public function getAllTransactionsForTracking(): array {
+        $fiscal_year_id = (int)($_SESSION['fiscal_year_id'] ?? 0);
         $sql = "SELECT t.*, p.name as project_name, u.username as creator_name, fs.name as funding_source_name 
                 FROM {$this->table} t 
                 LEFT JOIN projects p ON t.project_id = p.id 
                 LEFT JOIN user u ON t.created_by = u.id
                 LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-                WHERE t.is_deleted = 0
+                WHERE t.is_deleted = 0 AND t.fiscal_year_id = $fiscal_year_id
                 ORDER BY t.id DESC";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return [];
@@ -109,15 +114,16 @@ class TransactionController {
         
         $status = 'pending_plan'; 
         $assignee = 'plan';
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
 
         // ให้รายการใหม่ส่งไปที่แผน (pending_plan) ทันทีตามที่ผู้ใช้ร้องขอ
 
-        $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id, fiscal_year_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
         
-        $stmt->bind_param("iisdsssi", $project_id, $created_by, $type, $amount, $status, $assignee, $remark, $funding_source_id);
+        $stmt->bind_param("iisdssssi", $project_id, $created_by, $type, $amount, $status, $assignee, $remark, $funding_source_id, $fiscal_year_id);
         
         if ($stmt->execute()) {
             $transaction_id = $this->conn->insert_id;
@@ -167,12 +173,13 @@ class TransactionController {
             if ($fs_res) $fs_name = $fs_res['name'];
         }
 
-        $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id, is_finance_paid) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)";
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
+        $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id, is_finance_paid, fiscal_year_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
         
-        $stmt->bind_param("iisdsssi", $project_id, $created_by, $type, $amount, $status, $assignee, $remark, $funding_source_id);
+        $stmt->bind_param("iisdssssi", $project_id, $created_by, $type, $amount, $status, $assignee, $remark, $funding_source_id, $fiscal_year_id);
         
         if ($stmt->execute()) {
             $transaction_id = $this->conn->insert_id;

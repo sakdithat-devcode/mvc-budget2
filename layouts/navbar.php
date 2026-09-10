@@ -30,32 +30,71 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8);
     <div class="d-flex ms-auto align-items-center gap-4">
         <!-- Fiscal Year Switcher -->
         <?php
-        if (!isset($_SESSION['fiscal_year_id'])) {
-            $fy_res = $conn->query("SELECT id, year_name FROM fiscal_years WHERE is_active = 1 LIMIT 1");
-            if ($fy_res && $fy_res->num_rows > 0) {
-                $fy_row = $fy_res->fetch_assoc();
-                $_SESSION['fiscal_year_id'] = $fy_row['id'];
-                $_SESSION['fiscal_year_name'] = $fy_row['year_name'];
-            }
+        // Fetch the global active fiscal year
+        $active_fy = null;
+        $active_fy_res = $conn->query("SELECT id, year_name, is_closed FROM fiscal_years WHERE is_active = 1 LIMIT 1");
+        if ($active_fy_res && $active_fy_res->num_rows > 0) {
+            $active_fy = $active_fy_res->fetch_assoc();
         }
-        $fiscal_years_res = $conn->query("SELECT id, year_name FROM fiscal_years ORDER BY year_name DESC");
+
+        // Force switch if user hasn't explicitly overridden
+        if ($active_fy && empty($_SESSION['fiscal_year_override'])) {
+            $_SESSION['fiscal_year_id'] = $active_fy['id'];
+            $_SESSION['fiscal_year_name'] = $active_fy['year_name'];
+        } elseif (!isset($_SESSION['fiscal_year_id']) && $active_fy) {
+            $_SESSION['fiscal_year_id'] = $active_fy['id'];
+            $_SESSION['fiscal_year_name'] = $active_fy['year_name'];
+        }
+        
+        require_once __DIR__ . '/../helpers/FiscalYear.php';
+        $current_fy_is_closed = FiscalYear::isClosed($conn, $_SESSION['fiscal_year_id'] ?? 0);
+
+        $fiscal_years_res = $conn->query("SELECT id, year_name, is_active, is_closed FROM fiscal_years ORDER BY year_name DESC");
         ?>
         <div class="dropdown d-none d-sm-block">
-            <button class="btn btn-light btn-sm dropdown-toggle rounded-pill px-3 fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--brand-dark); background-color: #f3f6fa; border: 1px solid #e0e6ed;">
-                <i class="bi bi-calendar3 me-1 text-primary"></i> ปีงบประมาณ <?php echo $_SESSION['fiscal_year_name'] ?? '2569'; ?>
+            <button class="btn btn-light btn-sm dropdown-toggle rounded-pill px-3 fw-bold <?php echo $current_fy_is_closed ? 'text-danger' : ''; ?>" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--brand-dark); background-color: #f3f6fa; border: 1px solid #e0e6ed;">
+                <i class="bi <?php echo $current_fy_is_closed ? 'bi-lock-fill text-danger' : 'bi-calendar3 text-primary'; ?> me-1"></i> ปีงบประมาณ <?php echo $_SESSION['fiscal_year_name'] ?? '2569'; ?>
+                <?php echo (!empty($_SESSION['fiscal_year_override'])) ? '<i class="bi bi-eye ms-1 text-muted" title="ดูข้อมูลย้อนหลัง"></i>' : ''; ?>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px; overflow: hidden;">
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px; overflow: hidden; min-width: 280px;">
                 <li><h6 class="dropdown-header">เลือกปีงบประมาณ</h6></li>
                 <?php if ($fiscal_years_res): while($fy = $fiscal_years_res->fetch_assoc()): ?>
-                <li>
-                    <form action="../../actions/switch_fiscal_year.php" method="POST" class="m-0 p-0">
+                <li class="d-flex align-items-center justify-content-between px-2">
+                    <form action="../../actions/switch_fiscal_year.php" method="POST" class="m-0 p-0 flex-grow-1">
                         <input type="hidden" name="fiscal_year_id" value="<?php echo $fy['id']; ?>">
-                        <button type="submit" class="dropdown-item py-2 <?php echo (isset($_SESSION['fiscal_year_id']) && $_SESSION['fiscal_year_id'] == $fy['id']) ? 'active bg-primary text-white' : ''; ?>">
+                        <button type="submit" class="dropdown-item py-2 <?php echo (isset($_SESSION['fiscal_year_id']) && $_SESSION['fiscal_year_id'] == $fy['id']) ? 'active bg-primary text-white' : ''; ?> rounded">
+                            <?php echo $fy['is_closed'] ? '<i class="bi bi-lock-fill text-danger me-1"></i>' : ''; ?>
                             ปีงบประมาณ <?php echo htmlspecialchars($fy['year_name']); ?>
+                            <?php echo $fy['is_active'] ? '<span class="badge bg-success ms-1">ปัจจุบัน</span>' : ''; ?>
                         </button>
                     </form>
+                    <?php if (in_array($user_role, ['plan', 'admin'])): ?>
+                        <div class="d-flex">
+                            <?php if (!$fy['is_active']): ?>
+                            <form action="../../actions/plan/set_active_fiscal_year.php" method="POST" class="m-0 p-0" onsubmit="return confirm('คุณต้องการตั้งให้ปีงบประมาณ <?php echo $fy['year_name']; ?> เป็นปีปัจจุบันของระบบหรือไม่? ผู้ใช้อื่นจะถูกเปลี่ยนตามทันที');">
+                                <input type="hidden" name="fiscal_year_id" value="<?php echo $fy['id']; ?>">
+                                <button type="submit" class="btn btn-sm btn-link text-success p-1" title="ตั้งเป็นปีปัจจุบันของระบบ"><i class="bi bi-check-circle-fill"></i></button>
+                            </form>
+                            <?php endif; ?>
+                            <?php if (!$fy['is_closed']): ?>
+                            <form action="../../actions/plan/close_fiscal_year.php" method="POST" class="m-0 p-0" onsubmit="return confirm('คุณแน่ใจหรือไม่ที่จะปิดปีงบประมาณ <?php echo $fy['year_name']; ?>? หากปิดแล้วจะไม่สามารถแก้ไขข้อมูลใดๆ ในปีนี้ได้อีก');">
+                                <input type="hidden" name="fiscal_year_id" value="<?php echo $fy['id']; ?>">
+                                <button type="submit" class="btn btn-sm btn-link text-danger p-1" title="ปิดปีงบประมาณ"><i class="bi bi-lock-fill"></i></button>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                 </li>
                 <?php endwhile; endif; ?>
+                
+                <?php if (in_array($user_role, ['plan', 'admin'])): ?>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <button class="dropdown-item text-primary fw-bold" data-bs-toggle="modal" data-bs-target="#addFiscalYearModal">
+                        <i class="bi bi-plus-circle me-1"></i> เพิ่มปีงบประมาณใหม่
+                    </button>
+                </li>
+                <?php endif; ?>
             </ul>
         </div>
         
@@ -204,3 +243,30 @@ function markAllNotificationsRead(event) {
     .catch(console.error);
 }
 </script>
+
+<?php if (in_array($user_role, ['plan', 'admin'])): ?>
+<!-- Add Fiscal Year Modal -->
+<div class="modal fade" id="addFiscalYearModal" tabindex="-1" aria-labelledby="addFiscalYearModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow" style="border-radius: 12px;">
+      <form action="../../actions/plan/add_fiscal_year.php" method="POST">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="addFiscalYearModalLabel">เพิ่มปีงบประมาณใหม่</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-4">
+          <p class="text-muted small mb-3">เมื่อเพิ่มปีงบประมาณใหม่ ระบบจะตั้งให้เป็นปีงบประมาณปัจจุบันโดยอัตโนมัติ และผู้ใช้อื่นจะถูกเปลี่ยนมาใช้ปีนี้ด้วย (รีระบบใหม่)</p>
+          <div class="mb-3">
+            <label for="year_name" class="form-label fw-bold">ปีงบประมาณ (พ.ศ.)</label>
+            <input type="number" class="form-control" id="year_name" name="year_name" required placeholder="เช่น <?php echo (date('Y') + 543 + 1); ?>" min="2560" max="2600">
+          </div>
+        </div>
+        <div class="modal-footer border-top-0 pt-0">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary px-4">บันทึกและตั้งเป็นปีปัจจุบัน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<?php endif; ?>

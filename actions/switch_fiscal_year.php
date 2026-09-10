@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $row = $result->fetch_assoc();
             $_SESSION['fiscal_year_id'] = $fiscal_year_id;
             $_SESSION['fiscal_year_name'] = $row['year_name'];
+            $_SESSION['fiscal_year_override'] = true;
             $_SESSION['success'] = "เปลี่ยนปีงบประมาณเป็น " . $row['year_name'] . " เรียบร้อยแล้ว";
         } else {
             $_SESSION['error'] = "ไม่พบปีงบประมาณที่เลือก";

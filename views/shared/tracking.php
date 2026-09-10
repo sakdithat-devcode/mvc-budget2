@@ -15,12 +15,14 @@ $search = $_GET['search'] ?? '';
 $status_filter = $_GET['status'] ?? '';
 $type_filter = $_GET['type'] ?? '';
 
+$current_fy = $_SESSION['fiscal_year_id'] ?? 0;
+
 // Build query dynamically
 $sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name 
         FROM transactions t 
         LEFT JOIN projects p ON t.project_id = p.id 
         LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
-        WHERE 1=1 ";
+        WHERE t.is_deleted = 0 AND t.fiscal_year_id = $current_fy ";
 
 $params = [];
 $types = "";
@@ -57,7 +59,7 @@ $stmt->execute();
 $transactions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?? [];
 
 // Summary Stats (Query totals so they don't change when filtering)
-$count_sql = "SELECT status, COUNT(*) as count FROM transactions GROUP BY status";
+$count_sql = "SELECT status, COUNT(*) as count FROM transactions WHERE is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY status";
 $count_result = $conn->query($count_sql);
 $counts = [];
 if ($count_result) {

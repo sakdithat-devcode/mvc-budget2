@@ -18,8 +18,10 @@ $budgetCtrl = new BudgetController($conn);
 $categories = $budgetCtrl->getAllCategories();
 $projects = $budgetCtrl->getProjectHierarchy();
 
+$current_fy = $_SESSION['fiscal_year_id'] ?? 0;
+
 // ดึงยอดที่โอนเงินจริงแล้ว (Finance Paid) ของแต่ละโครงการ
-$sql_fp = "SELECT project_id, SUM(IFNULL(actual_amount, amount)) as total_paid FROM transactions WHERE is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 GROUP BY project_id";
+$sql_fp = "SELECT project_id, SUM(IFNULL(actual_amount, amount)) as total_paid FROM transactions WHERE is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY project_id";
 $res_fp = $conn->query($sql_fp);
 $finance_paid_data = [];
 if($res_fp) { while($r = $res_fp->fetch_assoc()) { $finance_paid_data[$r['project_id']] = $r['total_paid']; } }
@@ -47,14 +49,14 @@ foreach ($projects as $p) {
 $budget_remaining = $budget_allocated - $budget_actual;
 
 // ดึงยอดเงินรายได้ทั้งหมด
-$res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes WHERE funding_source_id = 2");
+$res_inc = $conn->query("SELECT SUM(amount) as total_received FROM incomes WHERE funding_source_id = 2 AND fiscal_year_id = $current_fy");
 $total_income = 0;
 if ($res_inc && $row = $res_inc->fetch_assoc()) {
     $total_income = (float)$row['total_received'];
 }
 
 // ดึงยอด "ใช้ไปแล้ว" ของงบรายได้สถานศึกษา (อนุมัติแล้ว)
-$sql_income_used = "SELECT SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND status NOT IN ('pending_supply', 'pending_plan', 'rejected') AND is_deleted = 0";
+$sql_income_used = "SELECT SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND status NOT IN ('pending_supply', 'pending_plan', 'rejected') AND is_deleted = 0 AND fiscal_year_id = $current_fy";
 $res_income_used = $conn->query($sql_income_used);
 $income_actual = 0;
 if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
@@ -64,7 +66,7 @@ if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
 $income_remaining = $total_income - $income_actual;
 
 // ดึงยอดโอนเงินจริง (การเงินตัด) แบบแยกตามแหล่งเงินเพื่อสรุปบัญชี
-$sql_fs_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IN (1, 2) AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 GROUP BY actual_funding_source_id";
+$sql_fs_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IN (1, 2) AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
 $res_fs_used = $conn->query($sql_fs_used);
 $fs_used_data = [];
 if($res_fs_used) { while($r = $res_fs_used->fetch_assoc()) { $fs_used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
