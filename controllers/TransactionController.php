@@ -110,11 +110,7 @@ class TransactionController {
         $status = 'pending_plan'; 
         $assignee = 'plan';
 
-        // ส่งไปพัสดุก่อนตามกระบวนการที่ถูกต้อง
-        if ($type === 'purchase' || $type === 'borrow_project') {
-            $status = 'pending_supply';
-            $assignee = 'supply';
-        }
+        // ให้รายการใหม่ส่งไปที่แผน (pending_plan) ทันทีตามที่ผู้ใช้ร้องขอ
 
         $sql = "INSERT INTO {$this->table} (project_id, created_by, transaction_type, amount, status, current_assignee, remark, actual_funding_source_id) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -136,9 +132,9 @@ class TransactionController {
             $formatted_amt = number_format($amount, 2);
             
             if ($type === 'purchase') {
-                Notification::send($this->conn, 'supply', 'มีรายการขอจัดซื้อใหม่', "ยอดเงิน {$formatted_amt} บาท รอพัสดุตรวจสอบ", '../../views/supply/purchases.php');
+                Notification::send($this->conn, 'plan', 'มีคำขอจัดซื้อใหม่', "ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและตัดงบ", '../../views/plan/cut_budget.php');
             } elseif ($type === 'borrow_project') {
-                Notification::send($this->conn, 'supply', 'มีรายการยืมเงินโครงการ', "ยอดเงิน {$formatted_amt} บาท รอพัสดุตรวจสอบ", '../../views/supply/purchases.php');
+                Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินโครงการ', "ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและอนุมัติ", '../../views/plan/clear_borrow.php');
             } else {
                 Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินไปราชการจากการเงิน', "ยอดเงิน {$formatted_amt} บาท รอแผนอนุมัติ", '../../views/plan/approve_borrow.php');
             }
@@ -282,11 +278,11 @@ class TransactionController {
     }
 
     // แผนเคลียร์เงินยืม (คืนเงินทอน)
-    public function planClearBorrow(int $transaction_id, int $user_id): bool {
+    public function planClearBorrow(int $transaction_id, int $user_id, ?int $project_id = null): bool {
         try {
             $this->conn->begin_transaction();
             // Fetch transaction details
-            $sql_select = "SELECT t.project_id, t.amount, t.actual_amount, p.name as project_name, fs.name as funding_source_name 
+            $sql_select = "SELECT t.project_id, t.amount, t.actual_amount, t.transaction_type, p.name as project_name, fs.name as funding_source_name 
                            FROM {$this->table} t 
                            LEFT JOIN projects p ON t.project_id = p.id 
                            LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
@@ -302,24 +298,40 @@ class TransactionController {
             }
             
             $borrowed = $t['amount'];
-            $spent = $t['actual_amount'];
+            $spent = $t['actual_amount'] ?? 0;
             $refund = $borrowed - $spent;
+            $type = $t['transaction_type'];
             
-            if ($t['project_id'] && $refund > 0) {
-                // คืนเงินส่วนต่างเข้าโครงการ
-                $sql = "UPDATE projects SET actual_amount = actual_amount - ? WHERE id = ?";
-                $stmt = $this->conn->prepare($sql);
-                $stmt->bind_param("di", $refund, $t['project_id']);
-                $stmt->execute();
+            // ถ้ามีการส่ง project_id มาใหม่ ให้ยึดตามที่ส่งมา (สำหรับการเลือกโครงการใหม่)
+            $final_project_id = $project_id ?: $t['project_id'];
+            
+            if ($final_project_id) {
+                if ($type === 'borrow_project') {
+                    // สำหรับ borrow_project ยังไม่เคยตัดงบ (ไม่ได้ผ่าน cut_budget.php) 
+                    // ดังนั้นต้องตัดงบ "ยอดที่ใช้จ่ายจริง" ออกจากโครงการ
+                    $sql = "UPDATE projects SET actual_amount = actual_amount + ? WHERE id = ?";
+                    $stmt = $this->conn->prepare($sql);
+                    $stmt->bind_param("di", $spent, $final_project_id);
+                    $stmt->execute();
+                } else {
+                    // สำหรับ borrow และ borrow_trip เคยตัดงบไปเต็มจำนวน (amount) ตั้งแต่ตอนอนุมัติแล้ว 
+                    // ดังนั้นต้องคืนเงินทอน (refund) เข้าโครงการ
+                    if ($refund > 0) {
+                        $sql = "UPDATE projects SET actual_amount = actual_amount - ? WHERE id = ?";
+                        $stmt = $this->conn->prepare($sql);
+                        $stmt->bind_param("di", $refund, $final_project_id);
+                        $stmt->execute();
+                    }
+                }
             }
             
-            $sql = "UPDATE {$this->table} SET status = 'completed', current_assignee = NULL, updated_at = NOW() WHERE id = ?";
+            $sql = "UPDATE {$this->table} SET project_id = ?, status = 'completed', current_assignee = NULL, updated_at = NOW() WHERE id = ?";
             $stmt = $this->conn->prepare($sql);
             if (!$stmt) {
                 $this->conn->rollback();
                 return false;
             }
-            $stmt->bind_param("i", $transaction_id);
+            $stmt->bind_param("ii", $final_project_id, $transaction_id);
             
             if($stmt->execute()) {
                 $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "เงินรายได้สถานศึกษา");
@@ -547,7 +559,7 @@ class TransactionController {
 
         if (!$t) return false;
 
-        $new_status = ($is_clearing && $t['transaction_type'] !== 'borrow_project') ? 'pending_plan_clear' : 'pending_plan';
+        $new_status = $is_clearing ? 'pending_plan_clear' : 'pending_plan';
 
         $sql = "UPDATE {$this->table} SET actual_amount = ?, status = ?, current_assignee = 'plan', updated_at = NOW() WHERE id = ?";
         $stmt = $this->conn->prepare($sql);

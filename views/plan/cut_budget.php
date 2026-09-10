@@ -13,7 +13,7 @@ $page_title = 'ตัดงบประมาณ';
 $transactionCtrl = new TransactionController($conn);
 $transactions = $transactionCtrl->getAllTransactions('plan');
 $transactions = array_filter($transactions, function($t) {
-    return in_array($t['transaction_type'], ['purchase', 'borrow_project']) && $t['status'] === 'pending_plan';
+    return $t['transaction_type'] === 'purchase' && $t['status'] === 'pending_plan';
 });
 
 require_once __DIR__ . '/../../controllers/BudgetController.php';
@@ -195,12 +195,12 @@ if (isset($_SESSION['success'])) {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
-                                <select name="project_id" id="assign_project" class="form-select" disabled>
+                                <select name="project_id" id="assign_project" class="form-select" onchange="updateCalculation()" disabled>
                                     <option value="">-- กรุณาเลือกหมวดหมู่ก่อน --</option>
                                     <?php foreach ($projects as $p): 
                                         $rem = $p['allocated_amount'] - $p['actual_amount'];
                                     ?>
-                                    <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>">
+                                    <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>" data-remaining="<?php echo $rem; ?>">
                                         <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
                                     </option>
                                     <?php endforeach; ?>
@@ -208,9 +208,26 @@ if (isset($_SESSION['success'])) {
                             </div>
                         </div>
                         
+                        <!-- Calculation Block -->
+                        <div class="card bg-light border-0 mt-3 p-3 rounded-3" id="calc_block" style="display: none;">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">ยอดคงเหลือในโครงการ:</span>
+                                <span class="fw-bold text-dark" id="calc_rem">฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">หักจ่ายเงินรอบนี้:</span>
+                                <span class="fw-bold text-danger" id="calc_deduct">-฿0.00</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-dark">ยอดคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-success fs-5" id="calc_net">฿0.00</span>
+                            </div>
+                        </div>
+                        
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงินที่ต้องตัดงบ (บาท) <span class="text-danger">*</span></label>
-                            <input type="number" name="amount" id="assign_amount" class="form-control fw-bold text-danger" step="0.01" required>
+                            <input type="number" name="amount" id="assign_amount" class="form-control fw-bold text-danger" step="0.01" oninput="updateCalculation()" required>
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
@@ -352,6 +369,36 @@ if (isset($_SESSION['success'])) {
                     }
                 });
             }
+            updateCalculation();
+        }
+        
+        function updateCalculation() {
+            const select = document.getElementById('assign_project');
+            const calcBlock = document.getElementById('calc_block');
+            
+            if (!select || !select.value) {
+                if (calcBlock) calcBlock.style.display = 'none';
+                return;
+            }
+            
+            const option = select.options[select.selectedIndex];
+            const remaining = parseFloat(option.getAttribute('data-remaining')) || 0;
+            const deduct = parseFloat(document.getElementById('assign_amount').value) || 0;
+            const net = remaining - deduct;
+            
+            document.getElementById('calc_rem').innerText = '฿' + remaining.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('calc_deduct').innerText = '-฿' + deduct.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            const netEl = document.getElementById('calc_net');
+            netEl.innerText = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            if (net < 0) {
+                netEl.className = 'fw-bold text-danger fs-5';
+            } else {
+                netEl.className = 'fw-bold text-success fs-5';
+            }
+            
+            if (calcBlock) calcBlock.style.display = 'block';
         }
         
         // Reset modal on open

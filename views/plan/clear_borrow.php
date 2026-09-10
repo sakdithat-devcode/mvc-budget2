@@ -6,16 +6,24 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../helpers/BadgeHelper.php';
 require_once __DIR__ . '/../../helpers/CSRF.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
+require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
 
 $page_title = 'เคลียร์เงินยืม (คืนงบ)';
 
 $transactionCtrl = new TransactionController($conn);
+$budgetCtrl = new BudgetController($conn);
+$categories = $budgetCtrl->getAllCategories();
+$projects = $budgetCtrl->getAllProjects();
 $transactions = $transactionCtrl->getAllTransactions('plan');
-// กรองเฉพาะรายการเงินยืมที่พัสดุเคลียร์บิลแล้ว รอแผนยืนยัน (status = pending_plan_clear)
+// กรองเฉพาะรายการเงินยืมที่พัสดุส่งมา (รวมที่ยังเป็น pending_plan และ pending_plan_clear)
 $borrows = array_filter($transactions, function($t) {
-    return $t['status'] === 'pending_plan_clear';
+    if ($t['transaction_type'] === 'borrow_trip') {
+        return $t['status'] === 'pending_plan_clear'; // สำหรับยืมไปราชการ แสดงเฉพาะตอนเคลียร์
+    }
+    return in_array($t['transaction_type'], ['borrow', 'borrow_project']) 
+        && in_array($t['status'], ['pending_plan', 'pending_plan_clear']);
 });
 
 $message = '';
@@ -113,9 +121,15 @@ if (isset($_SESSION['success'])) {
                                     <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>
                                 <td class="text-end pe-4">
-                                    <button class="btn btn-success px-3 rounded-pill" onclick="confirmClear(<?php echo $t['id']; ?>)">
-                                        <i class="bi bi-check2-all me-1"></i> ยืนยันเคลียร์เงินยืม
-                                    </button>
+                                    <?php if (empty($t['project_id']) && !$is_income): ?>
+                                        <button class="btn btn-primary px-3 rounded-pill" onclick="openAssignModal(<?php echo $t['id']; ?>, <?php echo $t['actual_amount'] ?? $t['amount']; ?>, '<?php echo htmlspecialchars($fs_name, ENT_QUOTES); ?>')">
+                                            <i class="bi bi-diagram-3 me-1"></i> เลือกโครงการและเคลียร์
+                                        </button>
+                                    <?php else: ?>
+                                        <button class="btn btn-success px-3 rounded-pill" onclick="confirmClear(<?php echo $t['id']; ?>)">
+                                            <i class="bi bi-check2-all me-1"></i> ยืนยันเคลียร์เงินยืม
+                                        </button>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                             <?php endforeach; ?>
@@ -134,13 +148,82 @@ if (isset($_SESSION['success'])) {
         </div>
     </div>
     
+    <!-- Modal เลือกโครงการตัดงบ -->
+    <div class="modal fade" id="assignModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold" id="modalAssignTitle"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการที่ใช้เงินยืมและเคลียร์บิล</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="../../actions/plan/clear_borrow_action.php" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?php echo CSRF::generateToken(); ?>">
+                    <input type="hidden" name="transaction_id" id="assign_transaction_id">
+                    <div class="modal-body p-4">
+                        <div id="modalAssignAlert" class="alert alert-warning small mb-3">
+                            <i class="bi bi-info-circle me-1"></i> กรุณาเลือกโครงการเพื่อให้ระบบตัดงบประมาณจากการใช้เงินยืมนี้
+                        </div>
+                        
+                        <div id="assign_project_selection_section">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">หมวดหมู่ <span class="text-danger">*</span></label>
+                                <select id="assign_category" class="form-select" onchange="filterProjectsByCategory()" required>
+                                    <option value="">-- เลือกหมวดหมู่ --</option>
+                                    <?php foreach ($categories as $cat): ?>
+                                    <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">โครงการ <span class="text-danger">*</span></label>
+                                <select name="project_id" id="assign_project" class="form-select" onchange="updateCalculation()" disabled required>
+                                    <option value="">-- กรุณาเลือกหมวดหมู่ก่อน --</option>
+                                    <?php foreach ($projects as $p): 
+                                        $rem = $p['allocated_amount'] - $p['actual_amount'];
+                                    ?>
+                                    <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>" data-remaining="<?php echo $rem; ?>">
+                                        <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
+                                    </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Calculation Block -->
+                        <div class="card bg-light border-0 mt-3 p-3 rounded-3" id="calc_block" style="display: none;">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">ยอดคงเหลือในโครงการ:</span>
+                                <span class="fw-bold text-dark" id="calc_rem">฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">หักจ่ายเงินยืมรอบนี้:</span>
+                                <span class="fw-bold text-danger" id="calc_deduct">-฿0.00</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-dark">ยอดคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-success fs-5" id="calc_net">฿0.00</span>
+                            </div>
+                        </div>
+                        <input type="hidden" id="assign_amount_val" value="0">
+                        
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
+                        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" id="btnSubmitAssign" class="btn btn-primary px-4">ยืนยันเคลียร์เงินยืม</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function confirmClear(id) {
             Swal.fire({
                 title: 'ยืนยันการเคลียร์เงินยืม?',
-                text: "ยอดเงินทอน (ถ้ามี) จะถูกคืนกลับเข้าโครงการทันที",
+                text: "ยอดเงินทอน (ถ้ามี) จะถูกคืนกลับเข้าโครงการทันที (หากเป็นยืมเงินโครงการ ระบบจะทำการตัดงบตามยอดที่ใช้จ่ายจริง)",
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#198754',
@@ -169,6 +252,73 @@ if (isset($_SESSION['success'])) {
                     form.submit();
                 }
             });
+        }
+
+        function openAssignModal(id, amount, fundingSourceName) {
+            document.getElementById('assign_transaction_id').value = id;
+            document.getElementById('assign_amount_val').value = amount;
+            
+            const alertEl = document.getElementById('modalAssignAlert');
+            alertEl.innerHTML = '<i class="bi bi-info-circle-fill me-1"></i> <strong>แหล่งเงิน: ' + (fundingSourceName || 'เงินอุดหนุน') + '</strong><br>กรุณาเลือกโครงการที่ต้องการตัดงบประมาณสำหรับการยืมเงินครั้งนี้';
+            
+            document.getElementById('assign_category').value = '';
+            filterProjectsByCategory();
+            
+            new bootstrap.Modal(document.getElementById('assignModal')).show();
+        }
+
+        function filterProjectsByCategory() {
+            const catId = document.getElementById('assign_category').value;
+            const projectSelect = document.getElementById('assign_project');
+            const options = projectSelect.querySelectorAll('option[data-category]');
+            
+            projectSelect.value = '';
+            
+            if (catId === '') {
+                projectSelect.disabled = true;
+                projectSelect.options[0].text = '-- กรุณาเลือกหมวดหมู่ก่อน --';
+                options.forEach(opt => opt.style.display = 'none');
+            } else {
+                projectSelect.disabled = false;
+                projectSelect.options[0].text = '-- เลือกโครงการ --';
+                options.forEach(opt => {
+                    if (opt.getAttribute('data-category') === catId) {
+                        opt.style.display = '';
+                    } else {
+                        opt.style.display = 'none';
+                    }
+                });
+            }
+            updateCalculation();
+        }
+
+        function updateCalculation() {
+            const select = document.getElementById('assign_project');
+            const calcBlock = document.getElementById('calc_block');
+            
+            if (!select.value) {
+                calcBlock.style.display = 'none';
+                return;
+            }
+            
+            const option = select.options[select.selectedIndex];
+            const remaining = parseFloat(option.getAttribute('data-remaining')) || 0;
+            const deduct = parseFloat(document.getElementById('assign_amount_val').value) || 0;
+            const net = remaining - deduct;
+            
+            document.getElementById('calc_rem').innerText = '฿' + remaining.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('calc_deduct').innerText = '-฿' + deduct.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            const netEl = document.getElementById('calc_net');
+            netEl.innerText = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            if (net < 0) {
+                netEl.className = 'fw-bold text-danger fs-5';
+            } else {
+                netEl.className = 'fw-bold text-success fs-5';
+            }
+            
+            calcBlock.style.display = 'block';
         }
 
         document.addEventListener('DOMContentLoaded', function() {

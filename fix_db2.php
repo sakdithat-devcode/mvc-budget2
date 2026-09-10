@@ -1,4 +1,3 @@
 <?php
-require_once __DIR__ . '/config/db.php';
-$conn->query("UPDATE transactions SET actual_funding_source_id = 1 WHERE actual_funding_source_id IS NULL");
-echo "Fixed actual_funding_source_id.";
+require 'config/db.php';
+$conn->query("UPDATE transactions SET status = 'pending_plan_clear' WHERE transaction_type = 'borrow_project' AND status = 'pending_plan'");

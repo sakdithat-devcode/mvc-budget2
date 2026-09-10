@@ -8,18 +8,14 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::requireRole('finance');
 $page_title = 'จัดการรายรับ';
 
-// ดึงข้อมูลรายรับพร้อมกับชื่อแหล่งเงิน
+// ดึงข้อมูลรายรับเฉพาะงบรายได้สถานศึกษา (id = 2)
 $sql = "SELECT i.*, f.name as funding_name 
         FROM incomes i 
         LEFT JOIN funding_sources f ON i.funding_source_id = f.id 
+        WHERE i.funding_source_id = 2
         ORDER BY i.date_received DESC, i.id DESC";
 $result = $conn->query($sql);
 $incomes = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-
-// ดึงตัวเลือกแหล่งเงินทั้งหมด เพื่อดูทั้งงบประมาณและเงินรายได้
-$sql_fs = "SELECT * FROM funding_sources ORDER BY id ASC";
-$res_fs = $conn->query($sql_fs);
-$funding_sources = $res_fs ? $res_fs->fetch_all(MYSQLI_ASSOC) : [];
 
 $message = '';
 if (isset($_SESSION['success'])) {
@@ -30,57 +26,22 @@ if (isset($_SESSION['success'])) {
     unset($_SESSION['error']);
 }
 
-// สรุปยอดรับรวมแยกตามแหล่งเงิน
-$sql_incomes_total = "SELECT funding_source_id, SUM(amount) as total_received FROM incomes GROUP BY funding_source_id";
+// สรุปยอดรับรวม งบรายได้ (id=2)
+$sql_incomes_total = "SELECT SUM(amount) as total_received FROM incomes WHERE funding_source_id = 2";
 $res_inc = $conn->query($sql_incomes_total);
-$incomes_summary = [];
-if($res_inc) {
-    while($r = $res_inc->fetch_assoc()) {
-        $incomes_summary[$r['funding_source_id']] = $r['total_received'];
-    }
-}
+$total_all_received = $res_inc ? floatval($res_inc->fetch_row()[0]) : 0;
 
-// สรุปยอดจ่ายรวมและยอดรอโอนแยกตามแหล่งเงิน
-$sql_fund_summary = "SELECT actual_funding_source_id, 
+// สรุปยอดจ่ายรวม งบรายได้ (id=2)
+$sql_fund_summary = "SELECT 
                             SUM(CASE WHEN is_finance_paid = 1 THEN IFNULL(actual_amount, amount) ELSE 0 END) as total_used,
                             SUM(CASE WHEN is_finance_paid = 0 THEN IFNULL(actual_amount, amount) ELSE 0 END) as pending_transfer
                      FROM transactions 
-                     WHERE actual_funding_source_id IS NOT NULL AND is_deleted = 0
-                     GROUP BY actual_funding_source_id";
+                     WHERE actual_funding_source_id = 2 AND is_deleted = 0";
 $res_summary = $conn->query($sql_fund_summary);
-$fund_summary = [];
-$fund_pending = [];
-if($res_summary) {
-    while($r = $res_summary->fetch_assoc()) {
-        $fund_summary[$r['actual_funding_source_id']] = $r['total_used'];
-        $fund_pending[$r['actual_funding_source_id']] = $r['pending_transfer'];
-    }
-}
+$row_sum = $res_summary ? $res_summary->fetch_assoc() : null;
+$total_all_used = $row_sum ? floatval($row_sum['total_used']) : 0;
+$total_all_pending = $row_sum ? floatval($row_sum['pending_transfer']) : 0;
 
-$total_all_received = 0;
-$total_all_used = 0;
-$total_all_pending = 0;
-$summary_table = [];
-foreach($funding_sources as $fs) {
-    $id = $fs['id'];
-    $received = floatval($incomes_summary[$id] ?? 0);
-    $used = floatval($fund_summary[$id] ?? 0);
-    $pending = floatval($fund_pending[$id] ?? 0);
-    // คงเหลือในบัญชีจริง คือ รับ - จ่ายจริงที่โอนแล้ว
-    $balance = $received - $used;
-    
-    $total_all_received += $received;
-    $total_all_used += $used;
-    $total_all_pending += $pending;
-    
-    $summary_table[] = [
-        'name' => $fs['name'],
-        'received' => $received,
-        'used' => $used,
-        'pending' => $pending,
-        'balance' => $balance
-    ];
-}
 $total_all_balance = $total_all_received - $total_all_used;
 ?>
 <!DOCTYPE html>
@@ -140,46 +101,9 @@ $total_all_balance = $total_all_received - $total_all_used;
                 </div>
             </div>
 
-            <!-- Summary Table -->
-            <div class="card card-modern border-0 mb-4">
-                <div class="card-body p-4">
-                    <h5 class="fw-bold mb-4" style="color: var(--brand-dark);">ภาพรวมแหล่งเงินรายได้</h5>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr style="border-bottom: 2px solid #edf2f7;">
-                                    <th class="text-muted fw-semibold py-2 border-0">ประเภทเงิน / แหล่งเงิน</th>
-                                    <th class="text-muted fw-semibold py-2 border-0 text-end">ยอดรับรวม (฿)</th>
-                                    <th class="text-muted fw-semibold py-2 border-0 text-end">ใช้จ่ายจริงแล้ว (฿)</th>
-                                    <th class="text-muted fw-semibold py-2 border-0 text-end text-warning">รอโอน (฿)</th>
-                                    <th class="text-muted fw-semibold py-2 border-0 text-end">คงเหลือในบัญชี (฿)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($summary_table as $sum): ?>
-                                <tr>
-                                    <td class="fw-medium">
-                                        <i class="bi bi-wallet2 text-primary me-2"></i> 
-                                        <?php echo htmlspecialchars($sum['name']); ?>
-                                    </td>
-                                    <td class="text-end fw-bold text-dark"><?php echo number_format($sum['received'], 2); ?></td>
-                                    <td class="text-end text-danger"><?php echo number_format($sum['used'], 2); ?></td>
-                                    <td class="text-end text-warning"><?php echo number_format($sum['pending'], 2); ?></td>
-                                    <td class="text-end fw-bold text-success">
-                                        <?php echo number_format($sum['balance'], 2); ?>
-                                        <?php if($sum['pending'] > 0): ?>
-                                            <div class="small text-muted fw-normal mt-1">หลังหักรอโอน: ฿<?php echo number_format($sum['balance'] - $sum['pending'], 2); ?></div>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
             </div>
 
-            <h5 class="fw-bold mb-3 mt-4" style="color: var(--brand-dark);">ประวัติการรับเงิน</h5>
+            <h5 class="fw-bold mb-3 mt-4" style="color: var(--brand-dark);">ประวัติการรับเงิน (งบรายได้สถานศึกษา)</h5>
             <div class="card card-modern border-0">
                 <div class="card-body p-4">
                     <div class="table-responsive">
@@ -266,12 +190,9 @@ $total_all_balance = $total_all_received - $total_all_used;
                             <input type="number" step="0.01" name="amount" class="form-control" placeholder="0.00" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">ประเภทเงินรายได้ <span class="text-danger">*</span></label>
-                            <select name="funding_source_id" class="form-select" required>
-                                <?php foreach ($funding_sources as $fs): ?>
-                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
+                            <label class="form-label fw-semibold">ประเภทเงินรายได้</label>
+                            <input type="text" class="form-control" value="งบรายได้สถานศึกษา" disabled>
+                            <input type="hidden" name="funding_source_id" value="2">
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
@@ -312,14 +233,9 @@ $total_all_balance = $total_all_received - $total_all_used;
                             <input type="number" step="0.01" name="amount" class="form-control" value="<?php echo htmlspecialchars($inc['amount']); ?>" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">ประเภทเงินรายได้ <span class="text-danger">*</span></label>
-                            <select name="funding_source_id" class="form-select" required>
-                                <?php foreach ($funding_sources as $fs): ?>
-                                <option value="<?php echo $fs['id']; ?>" <?php echo $fs['id'] == $inc['funding_source_id'] ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($fs['name']); ?>
-                                </option>
-                                <?php endforeach; ?>
-                            </select>
+                            <label class="form-label fw-semibold">ประเภทเงินรายได้</label>
+                            <input type="text" class="form-control" value="งบรายได้สถานศึกษา" disabled>
+                            <input type="hidden" name="funding_source_id" value="2">
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">

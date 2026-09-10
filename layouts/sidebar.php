@@ -62,13 +62,18 @@ $pending_counts = [
 
 if ($conn && $role !== 'unknown') {
     if ($role === 'plan') {
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan' AND transaction_type IN ('purchase', 'borrow_project')");
+        // ตัดงบประมาณ - เฉพาะ purchase ที่รอแผน (เอา borrow ออกแล้ว)
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan' AND transaction_type = 'purchase'");
         $pending_counts['plan_cut_budget'] = $r ? (int)$r->fetch_array()[0] : 0;
         
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan' AND transaction_type = 'borrow_trip'");
+        // อนุมัติยืมไปราชการ - เฉพาะยืมเงินไปราชการ ที่รอแผนอนุมัติ (pending_plan)
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE transaction_type = 'borrow_trip' AND status = 'pending_plan'");
         $pending_counts['plan_borrow_trip'] = $r ? (int)$r->fetch_array()[0] : 0;
         
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan_clear'");
+        // เคลียร์เงินยืม - รวมทุกเงินยืมที่อยู่ระหว่างเคลียร์ (pending_plan_clear) และยืมโครงการที่รอแผน (pending_plan)
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE 
+            (transaction_type IN ('borrow', 'borrow_project') AND status IN ('pending_plan', 'pending_plan_clear')) 
+            OR (transaction_type = 'borrow_trip' AND status = 'pending_plan_clear')");
         $pending_counts['plan_clear_borrow'] = $r ? (int)$r->fetch_array()[0] : 0;
     } elseif ($role === 'supply') {
         $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE current_assignee = 'supply' AND transaction_type = 'purchase'");
@@ -80,8 +85,8 @@ if ($conn && $role !== 'unknown') {
         $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_finance'");
         $pending_counts['finance_transfer'] = $r ? (int)$r->fetch_array()[0] : 0;
         
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE transaction_type IN ('borrow_trip', 'borrow_project', 'borrow') AND status != 'completed'");
-        $pending_counts['finance_active_loans'] = $r ? (int)$r->fetch_array()[0] : 0;
+        // หน้าประวัติเงินยืม ไม่ควรมีการแจ้งเตือน (ไม่ใช่หน้าที่ต้องจัดการอนุมัติ)
+        $pending_counts['finance_active_loans'] = 0;
     }
 }
 ?>
@@ -152,7 +157,7 @@ if ($conn && $role !== 'unknown') {
                         <i class="bi bi-airplane"></i>
                         <span>อนุมัติยืมไปราชการ</span>
                         <?php if ($pending_counts['plan_borrow_trip'] > 0): ?>
-                            <span class="badge rounded-pill bg-warning text-dark ms-auto px-2 py-1"><?php echo $pending_counts['plan_borrow_trip']; ?></span>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['plan_borrow_trip']; ?></span>
                         <?php endif; ?>
                     </a>
                 </div>
@@ -161,7 +166,7 @@ if ($conn && $role !== 'unknown') {
                         <i class="bi bi-arrow-counterclockwise"></i>
                         <span>เคลียร์เงินยืม (คืนงบ)</span>
                         <?php if ($pending_counts['plan_clear_borrow'] > 0): ?>
-                            <span class="badge rounded-pill bg-info text-dark ms-auto px-2 py-1"><?php echo $pending_counts['plan_clear_borrow']; ?></span>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['plan_clear_borrow']; ?></span>
                         <?php endif; ?>
                     </a>
                 </div>
@@ -208,7 +213,7 @@ if ($conn && $role !== 'unknown') {
                         <i class="bi bi-wallet2"></i>
                         <span>เคลียร์บิลเงินยืมโครงการ</span>
                         <?php if ($pending_counts['supply_borrow'] > 0): ?>
-                            <span class="badge rounded-pill bg-warning text-dark ms-auto px-2 py-1"><?php echo $pending_counts['supply_borrow']; ?></span>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['supply_borrow']; ?></span>
                         <?php endif; ?>
                     </a>
                 </div>
@@ -240,7 +245,7 @@ if ($conn && $role !== 'unknown') {
                         <i class="bi bi-cash-coin"></i>
                         <span>จ่ายเงินยืม / โอนเงินยืม</span>
                         <?php if ($pending_counts['finance_active_loans'] > 0): ?>
-                            <span class="badge rounded-pill bg-primary ms-auto px-2 py-1"><?php echo $pending_counts['finance_active_loans']; ?></span>
+                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['finance_active_loans']; ?></span>
                         <?php endif; ?>
                     </a>
                 </div>

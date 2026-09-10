@@ -11,10 +11,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     CSRF::validateToken();
 
     $transaction_id = $_POST['transaction_id'] ?? 0;
+    $project_id = !empty($_POST['project_id']) ? (int)$_POST['project_id'] : null;
     $user_id = $_SESSION['user_id'];
 
     if ($transaction_id <= 0) {
-        $_SESSION['error'] = 'ข้อมูลไม่ถูกต้อง';
+        $_SESSION['error'] = 'ข้อมูลไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
         header("Location: ../../views/plan/clear_borrow.php");
         exit;
     }
@@ -22,8 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $transactionCtrl = new TransactionController($conn);
 
     try {
-        if ($transactionCtrl->planClearBorrow($transaction_id, $user_id)) {
-            $_SESSION['success'] = 'ยืนยันเคลียร์เงินยืมสำเร็จ และคืนงบเข้าโครงการเรียบร้อยแล้ว';
+        if ($transactionCtrl->planClearBorrow($transaction_id, $user_id, $project_id)) {
+            $_SESSION['success'] = 'เคลียร์เงินยืมและคืนงบประมาณเรียบร้อยแล้ว';
         } else {
             $_SESSION['error'] = 'เกิดข้อผิดพลาดในการยืนยันเคลียร์เงินยืม';
         }

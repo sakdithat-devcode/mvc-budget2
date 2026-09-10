@@ -14,7 +14,7 @@ $transactionCtrl = new TransactionController($conn);
 $budgetCtrl = new BudgetController($conn);
 
 // ดึงรายการ transactions ที่ยังไม่เสร็จสิ้น (Active / In-progress)
-$all_transactions = $transactionCtrl->getAllTransactionsByTypes(['purchase', 'borrow_project']);
+$all_transactions = $transactionCtrl->getAllTransactionsByTypes(['purchase']);
 $active_transactions = array_filter($all_transactions, function($t) {
     return $t['status'] !== 'completed' && $t['status'] !== 'rejected';
 });
@@ -112,7 +112,12 @@ if (isset($_SESSION['success'])) {
                                     <td style="width: 160px;">
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="progress flex-grow-1" style="height: 6px;">
-                                                <div class="progress-bar bg-<?php echo $color; ?>" style="width: <?php echo min(100, $percent); ?>%"></div>
+                                                <?php 
+                                                    $hex = '#198754';
+                                                    if ($color == 'danger') $hex = '#dc3545';
+                                                    if ($color == 'warning') $hex = '#ffc107';
+                                                ?>
+                                                <div class="progress-bar bg-<?php echo $color; ?>" role="progressbar" style="height: 100%; width: <?php echo number_format(min(100, $percent), 2, '.', ''); ?>%; background-color: <?php echo $hex; ?> !important;" aria-valuenow="<?php echo number_format($percent, 0); ?>" aria-valuemin="0" aria-valuemax="100"></div>
                                             </div>
                                             <span class="small text-muted" style="font-size: 0.75rem;"><?php echo number_format($percent, 0); ?>%</span>
                                         </div>

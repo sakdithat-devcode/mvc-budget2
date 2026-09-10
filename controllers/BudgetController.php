@@ -341,6 +341,54 @@ class BudgetController {
     }
     
     /**
+     * ฟังก์ชัน: ดูสถานะเงินค้างเบิกจ่ายและรอตัดงบ (สิทธิ์: Director)
+     */
+    public function getPendingFundsSummary() {
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+        
+        $sql = "SELECT t.status, SUM(IFNULL(t.actual_amount, t.amount)) as total_amount 
+                FROM transactions t
+                LEFT JOIN projects p ON t.project_id = p.id
+                WHERE t.status NOT IN ('completed', 'rejected') AND t.is_deleted = 0 ";
+                
+        if ($fiscal_year_id) {
+            $sql .= " AND (p.fiscal_year_id = " . intval($fiscal_year_id) . " OR t.project_id IS NULL) ";
+        }
+        
+        $sql .= " GROUP BY t.status";
+        
+        $result = $this->conn->query($sql);
+        $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+        
+        $summary = [
+            'total_pending' => 0,
+            'pending_supply' => 0,
+            'pending_plan' => 0,
+            'pending_plan_clear' => 0,
+            'pending_finance' => 0,
+        ];
+        
+        foreach ($rows as $row) {
+            $amt = (float)$row['total_amount'];
+            $summary['total_pending'] += $amt;
+            
+            if ($row['status'] === 'pending_supply') {
+                $summary['pending_supply'] += $amt;
+            } elseif ($row['status'] === 'pending_plan') {
+                $summary['pending_plan'] += $amt;
+            } elseif ($row['status'] === 'pending_plan_clear') {
+                $summary['pending_plan_clear'] += $amt;
+            } elseif ($row['status'] === 'pending_finance') {
+                $summary['pending_finance'] += $amt;
+            } else {
+                // อื่นๆ ถ้ามีก็บวกเข้า total_pending ไว้
+            }
+        }
+        
+        return $summary;
+    }
+    
+    /**
      * ฟังก์ชัน: ดูรายละเอียดโครงการ (Drill-down)
      */
     public function getProjectDetail($project_id) {

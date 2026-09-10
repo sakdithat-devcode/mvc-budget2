@@ -56,23 +56,20 @@ if (!empty($params)) {
 $stmt->execute();
 $transactions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?? [];
 
-// Summary Stats
-$count_purchase = 0;
-$count_borrow = 0;
-$count_supply = 0;
-$count_plan = 0;
-$count_finance = 0;
-$count_completed = 0;
-
-foreach ($transactions as $t) {
-    if ($t['transaction_type'] === 'purchase') $count_purchase++;
-    else $count_borrow++;
-
-    if ($t['status'] === 'pending_supply') $count_supply++;
-    elseif ($t['status'] === 'pending_plan') $count_plan++;
-    elseif ($t['status'] === 'pending_finance') $count_finance++;
-    elseif ($t['status'] === 'completed') $count_completed++;
+// Summary Stats (Query totals so they don't change when filtering)
+$count_sql = "SELECT status, COUNT(*) as count FROM transactions GROUP BY status";
+$count_result = $conn->query($count_sql);
+$counts = [];
+if ($count_result) {
+    while ($row = $count_result->fetch_assoc()) {
+        $counts[$row['status']] = $row['count'];
+    }
 }
+
+$count_supply = $counts['pending_supply'] ?? 0;
+$count_plan = ($counts['pending_plan'] ?? 0) + ($counts['pending_plan_clear'] ?? 0);
+$count_finance = $counts['pending_finance'] ?? 0;
+$count_completed = $counts['completed'] ?? 0;
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -83,6 +80,14 @@ foreach ($transactions as $t) {
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .card-hover:hover {
+            transform: translateY(-3px);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+        }
+    </style>
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -94,36 +99,51 @@ foreach ($transactions as $t) {
                     <h4 class="mb-1 fw-bold text-dark">
                         <i class="bi bi-arrow-repeat text-primary me-2"></i> ติดตามสถานะการเบิกจ่าย
                     </h4>
-                    <p class="text-muted mb-0">แยกรายการจัดซื้อจัดจ้าง (ปกติ) และเงินยืมอย่างชัดเจน พร้อมติดตามสถานะปัจจุบัน</p>
+                    <p class="text-muted mb-0">ติดตามสถานะปัจจุบันของคำขอทั้งหมดในระบบ</p>
                 </div>
             </div>
             
-            <!-- Summary Dashboard (4 Cards) -->
+            <!-- Summary Dashboard -->
             <div class="row g-3 mb-4">
-
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm bg-warning bg-opacity-10">
-                        <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-calculator me-1"></i> รอแผนระบุโครงการ/ตัดงบ</div>
-                            <div class="fs-3 fw-bold text-warning-emphasis"><?php echo $count_plan; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                <div class="col-md-3 col-sm-6">
+                    <a href="tracking.php?status=pending_supply" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm bg-info bg-opacity-10 h-100 card-hover">
+                            <div class="card-body p-3">
+                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-box-seam me-1"></i> รอพัสดุดำเนินการ</div>
+                                <div class="fs-3 fw-bold text-info"><?php echo $count_supply; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                            </div>
                         </div>
-                    </div>
+                    </a>
                 </div>
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
-                        <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash-stack me-1"></i> รอการเงินจ่ายเงิน/โอนเงิน</div>
-                            <div class="fs-3 fw-bold text-primary"><?php echo $count_finance; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                <div class="col-md-3 col-sm-6">
+                    <a href="tracking.php?status=pending_plan" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm bg-warning bg-opacity-10 h-100 card-hover">
+                            <div class="card-body p-3">
+                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-calculator me-1"></i> รอแผนอนุมัติ/ตัดงบ</div>
+                                <div class="fs-3 fw-bold text-warning-emphasis"><?php echo $count_plan; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                            </div>
                         </div>
-                    </div>
+                    </a>
                 </div>
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm bg-success bg-opacity-10">
-                        <div class="card-body">
-                            <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> เสร็จสิ้นแล้ว</div>
-                            <div class="fs-3 fw-bold text-success"><?php echo $count_completed; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                <div class="col-md-3 col-sm-6">
+                    <a href="tracking.php?status=pending_finance" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm bg-primary bg-opacity-10 h-100 card-hover">
+                            <div class="card-body p-3">
+                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash-stack me-1"></i> รอการเงินโอน</div>
+                                <div class="fs-3 fw-bold text-primary"><?php echo $count_finance; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                            </div>
                         </div>
-                    </div>
+                    </a>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <a href="tracking.php?status=completed" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm bg-success bg-opacity-10 h-100 card-hover">
+                            <div class="card-body p-3">
+                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> เสร็จสิ้นแล้ว</div>
+                                <div class="fs-3 fw-bold text-success"><?php echo $count_completed; ?> <span class="fs-6 fw-normal">รายการ</span></div>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </div>
             

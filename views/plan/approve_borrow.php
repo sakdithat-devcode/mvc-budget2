@@ -15,7 +15,8 @@ $transactionCtrl = new TransactionController($conn);
 $transactions = $transactionCtrl->getAllTransactions('plan');
 // กรองเฉพาะรายการเงินยืมที่รอแผนอนุมัติ/ระบุโครงการ (status = pending_plan, project_id is null or type is borrow)
 $borrows = array_filter($transactions, function($t) {
-    return in_array($t['transaction_type'], ['borrow', 'borrow_project', 'borrow_trip']) && $t['status'] === 'pending_plan';
+    // แสดงเฉพาะรายการ "ยืมเงินไปราชการ" ที่รอแผนอนุมัติ (pending_plan)
+    return $t['transaction_type'] === 'borrow_trip' && $t['status'] === 'pending_plan';
 });
 
 $budgetCtrl = new BudgetController($conn);

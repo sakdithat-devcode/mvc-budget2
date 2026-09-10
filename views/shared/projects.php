@@ -52,6 +52,15 @@ $total_income = 0;
 if ($res_inc && $row = $res_inc->fetch_assoc()) {
     $total_income = (float)$row['total_received'];
 }
+
+// ดึงยอด "ใช้ไปแล้ว" ของงบรายได้สถานศึกษา (อนุมัติแล้ว)
+$sql_income_used = "SELECT SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND status NOT IN ('pending_supply', 'pending_plan', 'rejected') AND is_deleted = 0";
+$res_income_used = $conn->query($sql_income_used);
+$income_actual = 0;
+if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
+    $income_actual = (float)$row['total_used'];
+}
+
 $income_remaining = $total_income - $income_actual;
 
 // ดึงยอดโอนเงินจริง (การเงินตัด) แบบแยกตามแหล่งเงินเพื่อสรุปบัญชี
@@ -380,7 +389,12 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                             <div class="view-all-content">
                                                 <div class="mb-1"><?php echo number_format($p_rem, 2); ?></div>
                                                 <div class="progress progress-slim">
-                                                    <div class="progress-bar <?php echo $pb_color; ?>" style="width: <?php echo $pct; ?>%"></div>
+                                                    <?php 
+                                                        $hex_pb = '#198754';
+                                                        if ($pb_color == 'bg-danger') $hex_pb = '#dc3545';
+                                                        if ($pb_color == 'bg-warning') $hex_pb = '#ffc107';
+                                                    ?>
+                                                    <div class="progress-bar <?php echo $pb_color; ?>" role="progressbar" style="height: 100%; width: <?php echo number_format(min(100, $pct), 2, '.', ''); ?>%; background-color: <?php echo $hex_pb; ?> !important;"></div>
                                                 </div>
                                             </div>
                                             <div class="view-period-content d-none period-remain-display">

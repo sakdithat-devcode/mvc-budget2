@@ -6,18 +6,29 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/BudgetController.php';
+require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('director');
 $page_title = 'ภาพรวมผู้บริหาร';
 
 $budgetCtrl = new BudgetController($conn);
+$transactionCtrl = new TransactionController($conn);
+
 $dashboardData = [];
 $detail = null;
 $message = '';
 $selectedCategoryId = $_GET['category_id'] ?? null;
+$pendingTransactions = [];
 
 try {
     $dashboardData = $budgetCtrl->getDashboardSummary() ?? ['categories' => [], 'funding_sources' => [], 'top_projects' => []];
+    $pendingFunds = $budgetCtrl->getPendingFundsSummary();
+    
+    // ดึงรายการเดินเรื่องทั้งหมดแล้วกรองเฉพาะที่ค้างอยู่
+    $allTransactions = $transactionCtrl->getAllTransactionsForTracking();
+    $pendingTransactions = array_filter($allTransactions, function($t) {
+        return in_array($t['status'], ['pending_supply', 'pending_plan', 'pending_plan_clear', 'pending_finance']);
+    });
     
     if ($selectedCategoryId) {
         $detail = $budgetCtrl->getProjectsByCategory((int)$selectedCategoryId);
@@ -68,296 +79,150 @@ $totalRemaining = $totalEstimated - $totalActual;
                 <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">Dashboard ผู้บริหาร - ภาพรวมงบประมาณ</h4>
             </div>
             
-            <!-- Alerts handled by SweetAlert2 -->
-            
-            <!-- Summary Cards -->
-            <div class="row mb-4 g-4">
-                <div class="col-md-3">
-                    <div class="card card-modern h-100 border-start border-4 border-primary p-2">
-                        <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">งบประมาณทั้งหมด</h6>
-                            <h3 class="text-primary fw-bold mb-0">฿<?php echo number_format($totalEstimated, 2); ?></h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card card-modern h-100 border-start border-4 border-warning p-2">
-                        <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">ใช้จ่ายไปแล้ว</h6>
-                            <h3 class="text-warning fw-bold mb-0">฿<?php echo number_format($totalActual, 2); ?></h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card card-modern h-100 border-start border-4 border-success p-2">
-                        <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">คงเหลือ</h6>
-                            <h3 class="text-success fw-bold mb-0">฿<?php echo number_format($totalRemaining, 2); ?></h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card card-modern h-100 border-start border-4 border-info p-2">
-                        <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">ร้อยละการเบิกจ่าย</h6>
-                            <h3 class="text-info fw-bold mb-0"><?php echo $totalEstimated > 0 ? round(($totalActual / $totalEstimated) * 100) : 0; ?>%</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Charts Row -->
-            <div class="row mb-4 g-4">
-                <!-- Donut Chart -->
-                <div class="col-lg-4">
-                    <div class="card card-modern h-100 shadow-sm border-0">
-                        <div class="card-body p-4 text-center">
-                            <h5 class="fw-semibold mb-4" style="color: var(--text-dark);">สัดส่วนงบประมาณ</h5>
-                            <div style="position: relative; height:250px; width:100%">
-                                <canvas id="budgetDonutChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Bar Chart -->
-                <div class="col-lg-8">
-                    <div class="card card-modern h-100 shadow-sm border-0">
-                        <div class="card-body p-4">
-                            <h5 class="fw-semibold mb-4" style="color: var(--text-dark);">การเบิกจ่ายแยกตามหมวดหมู่</h5>
-                            <div style="position: relative; height:250px; width:100%">
-                                <canvas id="categoryBarChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Bottom Row: Top 5 Projects & Funding Sources -->
-            <div class="row g-4 mb-4">
-                <!-- Funding Sources -->
-                <div class="col-lg-5">
-                    <div class="card card-modern shadow-sm border-0 h-100">
-                        <div class="card-body p-4">
-                            <h5 class="fw-semibold mb-4 text-dark"><i class="bi bi-wallet2 text-success me-2"></i> สรุปตามแหล่งเงิน (Funding Sources)</h5>
-                            <?php if (empty($funding_sources)): ?>
-                                <p class="text-muted">ยังไม่มีข้อมูลแหล่งเงิน</p>
-                            <?php else: ?>
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>แหล่งเงิน</th>
-                                                <th class="text-end">งบทั้งหมด</th>
-                                                <th class="text-end">คงเหลือ</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($funding_sources as $fs): ?>
-                                            <?php 
-                                                $fsName = !empty($fs['name']) ? $fs['name'] : 'ไม่ระบุ';
-                                                $fsEst = $fs['total_estimated'] ?? 0;
-                                                $fsAct = $fs['total_actual'] ?? 0;
-                                                $fsRem = $fsEst - $fsAct;
-                                            ?>
-                                            <tr>
-                                                <td class="fw-medium text-dark"><?php echo htmlspecialchars($fsName); ?></td>
-                                                <td class="text-end text-muted">฿<?php echo number_format($fsEst, 2); ?></td>
-                                                <td class="text-end text-success fw-bold">฿<?php echo number_format($fsRem, 2); ?></td>
-                                            </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Top 5 Projects -->
-                <div class="col-lg-7">
-                    <div class="card card-modern shadow-sm border-0 h-100">
-                        <div class="card-body p-4">
-                            <h5 class="fw-semibold mb-4 text-danger"><i class="bi bi-fire me-2"></i> Top 5 โครงการเบิกจ่ายสูงสุด</h5>
-                            <?php if (empty($top_projects)): ?>
-                                <p class="text-muted">ยังไม่มีข้อมูลโครงการ</p>
-                            <?php else: ?>
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle border-0">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>ชื่อโครงการ</th>
-                                                <th>หมวดหมู่</th>
-                                                <th class="text-end">เบิกจ่ายไปแล้ว</th>
-                                                <th class="text-end">งบตั้งไว้</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($top_projects as $tp): ?>
-                                            <tr>
-                                                <td class="fw-bold text-dark"><?php echo htmlspecialchars($tp['name']); ?></td>
-                                                <td class="text-muted small"><?php echo htmlspecialchars($tp['category_name'] ?? 'ไม่ระบุ'); ?></td>
-                                                <td class="text-end text-danger fw-semibold">฿<?php echo number_format($tp['actual_amount'], 2); ?></td>
-                                                <td class="text-end text-muted">฿<?php echo number_format($tp['estimated_amount'], 2); ?></td>
-                                            </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Detail Drill-Down (Optional, old table) -->
-            <?php if (!empty($detail)): ?>
-            <div class="card card-modern border-0 mt-4 shadow-sm">
+            <!-- Pending Funds Breakdown -->
+            <div class="card card-modern shadow-sm border-0 mb-4">
                 <div class="card-body p-4">
-                    <h5 class="fw-semibold mb-4 text-primary"><i class="bi bi-pin-angle me-2"></i> รายละเอียดโครงการในหมวดหมู่ที่เลือก</h5>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle border">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="text-muted fw-semibold">รหัส</th>
-                                    <th class="text-muted fw-semibold">ชื่อโครงการ</th>
-                                    <th class="text-muted fw-semibold text-end">งบประมาณตั้งไว้</th>
-                                    <th class="text-muted fw-semibold text-end">ใช้จ่ายจริง</th>
-                                    <th class="text-muted fw-semibold text-end">คงเหลือ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($detail as $proj): ?>
-                                <tr>
-                                    <td><span class="text-muted">#<?php echo $proj['id']; ?></span></td>
-                                    <td class="fw-medium text-dark"><?php echo htmlspecialchars($proj['name']); ?></td>
-                                    <td class="text-end">฿<?php echo number_format($proj['estimated_amount'], 2); ?></td>
-                                    <td class="text-end text-danger">฿<?php echo number_format($proj['actual_amount'], 2); ?></td>
-                                    <td class="text-end text-success fw-semibold">฿<?php echo number_format($proj['estimated_amount'] - $proj['actual_amount'], 2); ?></td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-semibold text-dark mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i> สถานะเงินค้าง / รอดำเนินการ (Pending)</h5>
+                        <h4 class="fw-bold text-warning mb-0">รวม ฿<?php echo number_format($pendingFunds['total_pending'], 2); ?></h4>
                     </div>
+                    
+                    <?php 
+                        $total_p = $pendingFunds['total_pending'] > 0 ? $pendingFunds['total_pending'] : 1; // กันหาร 0
+                        $pct_supply = ($pendingFunds['pending_supply'] / $total_p) * 100;
+                        $pct_plan = ($pendingFunds['pending_plan'] / $total_p) * 100;
+                        $pct_clear = ($pendingFunds['pending_plan_clear'] / $total_p) * 100;
+                        $pct_finance = ($pendingFunds['pending_finance'] / $total_p) * 100;
+                    ?>
+                    
+                    <div class="progress mb-3" style="height: 25px; border-radius: 10px;">
+                        <?php if($pendingFunds['pending_supply'] > 0): ?>
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: <?php echo $pct_supply; ?>%" title="รอพัสดุ: ฿<?php echo number_format($pendingFunds['pending_supply'], 2); ?>">รอพัสดุ</div>
+                        <?php endif; ?>
+                        
+                        <?php if($pendingFunds['pending_plan'] > 0): ?>
+                        <div class="progress-bar bg-warning text-dark" role="progressbar" style="width: <?php echo $pct_plan; ?>%" title="รองานแผนตัดงบ: ฿<?php echo number_format($pendingFunds['pending_plan'], 2); ?>">รอตัดงบ</div>
+                        <?php endif; ?>
+                        
+                        <?php if($pendingFunds['pending_plan_clear'] > 0): ?>
+                        <div class="progress-bar bg-info text-dark" role="progressbar" style="width: <?php echo $pct_clear; ?>%" title="รองานแผนเคลียร์เงินยืม: ฿<?php echo number_format($pendingFunds['pending_plan_clear'], 2); ?>">รอเคลียร์เงินยืม</div>
+                        <?php endif; ?>
+                        
+                        <?php if($pendingFunds['pending_finance'] > 0): ?>
+                        <div class="progress-bar bg-success" role="progressbar" style="width: <?php echo $pct_finance; ?>%" title="รอการเงินโอน: ฿<?php echo number_format($pendingFunds['pending_finance'], 2); ?>">รอการเงินโอน</div>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <div class="row g-3 mt-2 text-center">
+                        <div class="col-md-3">
+                            <a href="../shared/tracking.php?status=pending_supply" class="text-decoration-none">
+                                <div class="p-3 bg-light rounded border border-primary-subtle h-100 card-hover">
+                                    <div class="text-muted small fw-bold mb-1">📦 รอพัสดุ (รอเสนอซื้อ/เคลียร์บิล)</div>
+                                    <h5 class="fw-bold text-primary mb-0">฿<?php echo number_format($pendingFunds['pending_supply'], 2); ?></h5>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="../shared/tracking.php?status=pending_plan" class="text-decoration-none">
+                                <div class="p-3 bg-light rounded border border-warning-subtle h-100 card-hover">
+                                    <div class="text-muted small fw-bold mb-1">📋 รองานแผน (รอตัดงบ)</div>
+                                    <h5 class="fw-bold text-warning mb-0">฿<?php echo number_format($pendingFunds['pending_plan'], 2); ?></h5>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="../shared/tracking.php?status=pending_plan_clear" class="text-decoration-none">
+                                <div class="p-3 bg-light rounded border border-info-subtle h-100 card-hover">
+                                    <div class="text-muted small fw-bold mb-1">🔄 รองานแผน (รออนุมัติเคลียร์)</div>
+                                    <h5 class="fw-bold text-info mb-0">฿<?php echo number_format($pendingFunds['pending_plan_clear'], 2); ?></h5>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="../shared/tracking.php?status=pending_finance" class="text-decoration-none">
+                                <div class="p-3 bg-light rounded border border-success-subtle h-100 card-hover">
+                                    <div class="text-muted small fw-bold mb-1">💰 รอการเงิน (รอโอนเงิน)</div>
+                                    <h5 class="fw-bold text-success mb-0">฿<?php echo number_format($pendingFunds['pending_finance'], 2); ?></h5>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <?php if (!empty($pendingTransactions)): ?>
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-list-ul me-2"></i>รายละเอียดรายการที่รอดำเนินการ</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                                <thead class="table-light text-secondary">
+                                    <tr>
+                                        <th style="width: 10%;">เลขที่</th>
+                                        <th style="width: 15%;">ประเภท</th>
+                                        <th style="width: 25%;">โครงการ / แหล่งเงิน</th>
+                                        <th style="width: 20%;">รายการ</th>
+                                        <th style="width: 15%;">ยอดเงิน (บาท)</th>
+                                        <th style="width: 15%;">สถานะ/ผู้รับผิดชอบ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($pendingTransactions as $t): 
+                                        $type_badge = '';
+                                        $type_label = '';
+                                        if ($t['transaction_type'] === 'purchase') {
+                                            $type_badge = 'bg-primary-subtle text-primary';
+                                            $type_label = '<i class="bi bi-cart me-1"></i> จัดซื้อจัดจ้าง';
+                                        } elseif ($t['transaction_type'] === 'borrow') {
+                                            $type_badge = 'bg-warning-subtle text-warning text-dark';
+                                            $type_label = '<i class="bi bi-cash me-1"></i> ยืมเงิน';
+                                        } elseif ($t['transaction_type'] === 'borrow_trip') {
+                                            $type_badge = 'bg-info-subtle text-info text-dark';
+                                            $type_label = '<i class="bi bi-briefcase me-1"></i> ยืมไปราชการ';
+                                        } elseif ($t['transaction_type'] === 'borrow_project') {
+                                            $type_badge = 'bg-secondary-subtle text-secondary';
+                                            $type_label = '<i class="bi bi-folder me-1"></i> ยืมเงินโครงการ';
+                                        }
+
+                                        $status_label = '';
+                                        if ($t['status'] === 'pending_supply') $status_label = '<span class="badge bg-primary">รอพัสดุ</span>';
+                                        elseif ($t['status'] === 'pending_plan') $status_label = '<span class="badge bg-warning text-dark">รองานแผนตัดงบ</span>';
+                                        elseif ($t['status'] === 'pending_plan_clear') $status_label = '<span class="badge bg-info text-dark">รองานแผนเคลียร์ยืม</span>';
+                                        elseif ($t['status'] === 'pending_finance') $status_label = '<span class="badge bg-success">รอการเงินโอน</span>';
+                                    ?>
+                                    <tr>
+                                        <td class="fw-bold text-muted">#<?php echo str_pad($t['id'], 4, '0', STR_PAD_LEFT); ?></td>
+                                        <td><span class="badge rounded-pill <?php echo $type_badge; ?> px-2 py-1"><?php echo $type_label; ?></span></td>
+                                        <td>
+                                            <div class="fw-bold text-dark text-truncate" style="max-width: 200px;" title="<?php echo htmlspecialchars($t['project_name'] ?? '-'); ?>">
+                                                <?php echo htmlspecialchars($t['project_name'] ?? '-'); ?>
+                                            </div>
+                                            <?php if($t['funding_source_name']): ?>
+                                                <div class="small text-muted"><i class="bi bi-wallet2 me-1"></i><?php echo htmlspecialchars($t['funding_source_name']); ?></div>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <div class="text-truncate" style="max-width: 200px;" title="<?php echo htmlspecialchars($t['remark']); ?>">
+                                                <?php echo htmlspecialchars($t['remark']); ?>
+                                            </div>
+                                            <div class="small text-muted"><i class="bi bi-person me-1"></i><?php echo htmlspecialchars($t['creator_name']); ?></div>
+                                        </td>
+                                        <td class="fw-bold text-danger">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                        <td><?php echo $status_label; ?></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
-            <?php endif; ?>
+
+            <!-- Removed Charts, Tables, and Drill-Down as requested -->
         </div>
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Chart.js Configuration
-        const totalActual = <?php echo $totalActual; ?>;
-        const totalRemaining = <?php echo $totalRemaining > 0 ? $totalRemaining : 0; ?>;
-        
-        // Donut Chart: Budget Usage
-        const ctxDonut = document.getElementById('budgetDonutChart').getContext('2d');
-        
-        const gradWarning = ctxDonut.createLinearGradient(0, 0, 0, 250);
-        gradWarning.addColorStop(0, '#f59e0b');
-        gradWarning.addColorStop(1, '#d97706');
-        
-        const gradSuccess = ctxDonut.createLinearGradient(0, 0, 0, 250);
-        gradSuccess.addColorStop(0, '#10b981');
-        gradSuccess.addColorStop(1, '#059669');
-
-        new Chart(ctxDonut, {
-            type: 'doughnut',
-            data: {
-                labels: ['ใช้จ่ายไปแล้ว', 'งบประมาณคงเหลือ'],
-                datasets: [{
-                    data: [totalActual, totalRemaining],
-                    backgroundColor: [gradWarning, gradSuccess],
-                    borderWidth: 0,
-                    hoverOffset: 6,
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { font: { family: "'Sarabun', sans-serif" } }
-                    },
-                    tooltip: {
-                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                        titleFont: { size: 14, family: "'Sarabun', sans-serif" },
-                        bodyFont: { size: 13, family: "'Sarabun', sans-serif" },
-                        padding: 12,
-                        cornerRadius: 8
-                    }
-                },
-                cutout: '75%'
-            }
-        });
-
-        // Bar Chart: Category Expenses
-        const catNames = <?php echo json_encode($catNames); ?>;
-        const catEstimated = <?php echo json_encode($catEstimated); ?>;
-        const catActual = <?php echo json_encode($catActual); ?>;
-        
-        const ctxBar = document.getElementById('categoryBarChart').getContext('2d');
-        
-        const gradDanger = ctxBar.createLinearGradient(0, 0, 0, 300);
-        gradDanger.addColorStop(0, '#ef4444');
-        gradDanger.addColorStop(1, '#dc2626');
-
-        const gradPrimary = ctxBar.createLinearGradient(0, 0, 0, 300);
-        gradPrimary.addColorStop(0, '#3b82f6');
-        gradPrimary.addColorStop(1, '#2563eb');
-
-        new Chart(ctxBar, {
-            type: 'bar',
-            data: {
-                labels: catNames,
-                datasets: [
-                    {
-                        label: 'ใช้จ่ายจริง',
-                        data: catActual,
-                        backgroundColor: gradDanger,
-                        borderRadius: 6,
-                        borderSkipped: false
-                    },
-                    {
-                        label: 'งบตั้งไว้',
-                        data: catEstimated,
-                        backgroundColor: gradPrimary,
-                        borderRadius: 6,
-                        borderSkipped: false
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { font: { family: "'Sarabun', sans-serif" } }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        grid: { borderDash: [4, 4] },
-                        ticks: { font: { family: "'Sarabun', sans-serif" } }
-                    }
-                },
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        labels: { font: { family: "'Sarabun', sans-serif" } }
-                    },
-                    tooltip: {
-                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                        titleFont: { size: 14, family: "'Sarabun', sans-serif" },
-                        bodyFont: { size: 13, family: "'Sarabun', sans-serif" },
-                        padding: 12,
-                        cornerRadius: 8
-                    }
-                }
-            }
-        });
+        // Charts removed
 
         // SweetAlert2 Toast for Error Messages
         <?php if ($message): ?>
