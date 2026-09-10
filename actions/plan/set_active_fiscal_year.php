@@ -30,6 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $year_str = (string)$year_name;
             $stmt_set->bind_param("s", $year_str);
             $stmt_set->execute();
+            
+            // Set current user's session to the new active year and remove override
+            $_SESSION['fiscal_year_id'] = $fiscal_year_id;
+            $_SESSION['fiscal_year_name'] = $year_name;
+            unset($_SESSION['fiscal_year_override']);
 
             $_SESSION['success'] = "ตั้งเป็นปีงบประมาณปัจจุบันของระบบสำเร็จ ผู้ใช้อื่นจะเปลี่ยนตามโดยอัตโนมัติ";
         }
