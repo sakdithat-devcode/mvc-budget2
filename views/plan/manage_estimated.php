@@ -164,7 +164,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม (ขอตั้ง)</p>
+                                    <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม</p>
                                     <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -243,20 +243,22 @@ $page_title = 'จัดการโครงการและหมวดห�
                                         <th class="text-center view-header-action" style="width: 20%">การทำงาน</th>
                                     </tr>
                                 </thead>
-                                <tbody>
                                     <?php 
                                     $modals_html = '';
                                     
                                     if (empty($categories)): ?>
+                                    <tbody>
                                     <tr>
                                         <td colspan="5" class="text-center py-5 text-muted">
                                             <i class="bi bi-folder-x display-4 mb-3 d-block text-black-50"></i>
                                             ยังไม่มีหมวดหมู่งบประมาณ กรุณาเพิ่มหมวดหมู่ก่อน
                                         </td>
                                     </tr>
+                                    </tbody>
                                     <?php endif; ?>
                                     
                                     <?php foreach ($categories as $cat): ?>
+                                    <tbody class="category-group" data-category-id="<?php echo $cat['id']; ?>">
                                     <!-- Category Row -->
                                     <tr class="category-row">
                                         <td colspan="4" class="ps-4 fw-bold text-dark border-bottom">
@@ -269,8 +271,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                                         <td class="text-center border-bottom">
                                             <div class="d-flex justify-content-center gap-2">
                                                 <?php if (!$current_fy_is_closed): ?>
-                                                <a href="../../actions/plan/update_category_order.php?category_id=<?php echo $cat['id']; ?>&action=up" class="btn btn-sm btn-outline-secondary text-decoration-none" title="เลื่อนขึ้น"><i class="bi bi-arrow-up me-1"></i>ขึ้น</a>
-                                                <a href="../../actions/plan/update_category_order.php?category_id=<?php echo $cat['id']; ?>&action=down" class="btn btn-sm btn-outline-secondary text-decoration-none" title="เลื่อนลง"><i class="bi bi-arrow-down me-1"></i>ลง</a>
+                                                <button onclick="moveCategory(this, <?php echo $cat['id']; ?>, 'up')" class="btn btn-sm btn-outline-secondary" title="เลื่อนขึ้น"><i class="bi bi-arrow-up me-1"></i>ขึ้น</button>
+                                                <button onclick="moveCategory(this, <?php echo $cat['id']; ?>, 'down')" class="btn btn-sm btn-outline-secondary" title="เลื่อนลง"><i class="bi bi-arrow-down me-1"></i>ลง</button>
                                                 <a href="../../actions/plan/delete_category.php?id=<?php echo $cat['id']; ?>" class="btn btn-sm btn-outline-danger text-decoration-none" onclick="return confirm('ยืนยันลบหมวดหมู่? (ลบได้เฉพาะที่ไม่มีโครงการ)');" title="ลบหมวดหมู่">
                                                     <i class="bi bi-trash me-1"></i>ลบ
                                                 </a>
@@ -332,14 +334,14 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                             <label class="form-label fw-bold">งบตามแผน (งบขอตั้ง)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text">฿</span>
-                                                                                <input type="number" name="amount" class="form-control" value="'.$p['estimated_amount'].'" step="0.01" min="0" required '.$readonly_parent.'>
+                                                                                <input type="text" inputmode="decimal" name="amount" class="form-control currency-input" value="<?php echo number_format($p['estimated_amount'], 2, '.', ''); ?>" required <?php echo $readonly_parent; ?>>
                                                                             </div>
                                                                         </div>
                                                                         <div class="col-md-6">
                                                                             <label class="form-label fw-bold text-primary">งบจัดสรรจริง (งบที่อนุมัติแล้ว)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text bg-light text-primary border-primary-subtle">฿</span>
-                                                                                <input type="number" name="allocated_amount" class="form-control border-primary-subtle" value="'.$p['allocated_amount'].'" step="0.01" min="0" '.$readonly_parent.'>
+                                                                                <input type="text" inputmode="decimal" name="allocated_amount" class="form-control border-primary-subtle currency-input" value="<?php echo number_format($p['allocated_amount'], 2, '.', ''); ?>" <?php echo $readonly_parent; ?>>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -411,8 +413,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                                             </td>
                                         </tr>
                                         <?php endif; ?>
+                                    </tbody>
                                     <?php endforeach; ?>
-                                </tbody>
                             </table>
                         </div>
                     </div>
@@ -483,11 +485,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label class="form-label-enterprise">งบตามแผน (งบขอตั้ง)</label>
-                                <input type="number" name="amount" class="form-control form-control-enterprise" step="0.01" value="0" required>
+                                <input type="text" inputmode="decimal" name="amount" class="form-control form-control-enterprise currency-input" value="0" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label-enterprise text-primary">งบจัดสรรจริง (ถ้ารู้แล้ว)</label>
-                                <input type="number" name="allocated_amount" class="form-control form-control-enterprise border-primary-subtle" step="0.01" value="0">
+                                <input type="text" inputmode="decimal" name="allocated_amount" class="form-control form-control-enterprise border-primary-subtle currency-input" value="0">
                             </div>
                         </div>
                     </div>
@@ -572,9 +574,30 @@ $page_title = 'จัดการโครงการและหมวดห�
             document.querySelector('#addProjectModal .modal-title').innerHTML = '<i class="bi bi-plus-lg text-primary me-2"></i> สร้างโครงการใหม่';
         });
 
+        function moveCategory(btn, categoryId, action) {
+            let currentTbody = btn.closest('.category-group');
+            if (!currentTbody) return;
+
+            fetch('../../actions/plan/update_category_order.php?category_id=' + categoryId + '&action=' + action)
+                .then(response => {
+                    if (action === 'up') {
+                        let prevTbody = currentTbody.previousElementSibling;
+                        if (prevTbody && prevTbody.classList.contains('category-group')) {
+                            prevTbody.parentNode.insertBefore(currentTbody, prevTbody);
+                        }
+                    } else if (action === 'down') {
+                        let nextTbody = currentTbody.nextElementSibling;
+                        if (nextTbody && nextTbody.classList.contains('category-group')) {
+                            nextTbody.parentNode.insertBefore(nextTbody, currentTbody);
+                        }
+                    }
+                })
+                .catch(err => console.error("Error:", err));
+        }
     </script>
 
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/currency-formatter.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
