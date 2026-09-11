@@ -384,14 +384,14 @@ if (isset($_SESSION['success'])) {
             
             const option = select.options[select.selectedIndex];
             const remaining = parseFloat(option.getAttribute('data-remaining')) || 0;
-            const deduct = parseFloat(document.getElementById('assign_amount').value) || 0;
+            const deduct = parseFloat(document.getElementById('assign_amount').value.replace(/,/g, '')) || 0;
             const net = remaining - deduct;
             
-            document.getElementById('calc_rem').innerText = '฿' + remaining.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            document.getElementById('calc_deduct').innerText = '-฿' + deduct.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('calc_rem').innerText = '฿' + remaining.toLocaleString('en-US');
+            document.getElementById('calc_deduct').innerText = '-฿' + deduct.toLocaleString('en-US');
             
             const netEl = document.getElementById('calc_net');
-            netEl.innerText = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            netEl.innerText = '฿' + net.toLocaleString('en-US');
             
             if (net < 0) {
                 netEl.className = 'fw-bold text-danger fs-5';

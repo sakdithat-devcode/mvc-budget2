@@ -274,15 +274,15 @@ if (isset($_SESSION['success'])) {
             const slipWarning = document.getElementById('slipWarning');
 
             const fsId = fsSelect.value;
-            const amount = parseFloat(amountInput.value) || 0;
+            const amount = parseFloat(amountInput.value.replace(/,/g, '')) || 0;
 
             if (fsId && fsBalances[fsId] !== undefined) {
                 const balance = parseFloat(fsBalances[fsId]) || 0;
                 const net = balance - amount;
 
-                slipBalance.textContent = '฿' + balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                slipDeduct.textContent = '-฿' + amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                slipNet.textContent = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                slipBalance.textContent = '฿' + balance.toLocaleString('en-US');
+                slipDeduct.textContent = '-฿' + amount.toLocaleString('en-US');
+                slipNet.textContent = '฿' + net.toLocaleString('en-US');
 
                 if (net < 0) {
                     slipNet.classList.remove('text-success');

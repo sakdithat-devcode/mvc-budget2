@@ -294,8 +294,8 @@ foreach($funding_sources as $fs) {
                         const balance = parseFloat(fsBalances[this.value]);
                         const net = balance - txAmount;
                         
-                        slipBalance.textContent = '฿' + balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                        slipNet.textContent = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        slipBalance.textContent = '฿' + balance.toLocaleString('en-US');
+                        slipNet.textContent = '฿' + net.toLocaleString('en-US');
                         
                         if (net < 0) {
                             slipNet.classList.remove('text-success');
