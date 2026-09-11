@@ -77,6 +77,15 @@ $budget_bank_remaining = $budget_allocated - $budget_finance_paid;
 $income_finance_paid = floatval($fs_used_data[2] ?? 0);
 $income_bank_remaining = $total_income - $income_finance_paid;
 
+// คำนวณส่วนต่างเพื่อให้ตัวเลขสอดคล้องกัน (อธิบายว่าทำไม ใช้ไปแล้ว != โอนแล้ว)
+$sql_budget_pending = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status IN ('pending_plan', 'pending_supply', 'pending_finance') AND is_deleted = 0 AND fiscal_year_id = $current_fy AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
+$res_bp = $conn->query($sql_budget_pending);
+$budget_pending_amt = ($res_bp && $row = $res_bp->fetch_assoc()) ? floatval($row['total']) : 0;
+
+$sql_budget_cross = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status = 'completed' AND is_finance_paid = 1 AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 2 AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
+$res_bc = $conn->query($sql_budget_cross);
+$budget_cross_amt = ($res_bc && $row = $res_bc->fetch_assoc()) ? floatval($row['total']) : 0;
+
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
 <!DOCTYPE html>
@@ -150,9 +159,20 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_actual, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($budget_actual, 2); ?></h3>
+                                    <?php if($budget_pending_amt > 0 || $budget_cross_amt > 0): ?>
+                                    <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.2;">
+                                        <div class="opacity-75 mb-1" style="font-size: 0.75rem;">ส่วนต่างจากบัญชี เกิดจาก:</div>
+                                        <?php if($budget_pending_amt > 0): ?>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> รอโอน: ฿<?php echo number_format($budget_pending_amt, 2); ?></div>
+                                        <?php endif; ?>
+                                        <?php if($budget_cross_amt > 0): ?>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-arrow-left-right me-1"></i> จ่ายจากรายได้: ฿<?php echo number_format($budget_cross_amt, 2); ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php endif; ?>
                                 </div>
-                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; align-self: flex-start;">
                                     <i class="bi bi-check2-circle fs-4"></i>
                                 </div>
                             </div>

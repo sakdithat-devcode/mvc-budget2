@@ -283,7 +283,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     
                                         <?php 
                                         if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
-                                            $renderProject = function($p, $isSub) use (&$modals_html, $categories, $matrix, $cat) {
+                                            $renderProject = function($p, $isSub) use (&$modals_html, $categories, $matrix, $cat, $current_fy_is_closed) {
                                                 $p_rem = $p['allocated_amount'] - $p['actual_amount'];
                                                 $pct = $p['allocated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['allocated_amount']) * 100) : 0;
                                                 

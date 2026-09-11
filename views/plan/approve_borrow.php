@@ -175,7 +175,7 @@ if (isset($_SESSION['success'])) {
                                     <?php foreach ($projects as $p): 
                                         $rem = $p['allocated_amount'] - $p['actual_amount'];
                                     ?>
-                                    <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>">
+                                    <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>" data-rem="<?php echo $rem; ?>">
                                         <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
                                     </option>
                                     <?php endforeach; ?>
@@ -186,6 +186,28 @@ if (isset($_SESSION['success'])) {
                         <div class="mb-3">
                             <label class="form-label fw-semibold">ยอดเงินยืม (บาท) <span class="text-danger">*</span></label>
                             <input type="number" name="amount" id="approve_amount" class="form-control fw-bold text-primary" step="0.01" required>
+                        </div>
+                        
+                        <!-- Slip Preview -->
+                        <div class="slip-preview bg-light p-3 rounded-3 border d-none" id="approveSlipPreview">
+                            <div class="d-flex align-items-center mb-2 pb-2 border-bottom text-muted small fw-bold">
+                                <i class="bi bi-receipt-cutoff me-1 text-primary"></i> สลิปจำลองการจองงบประมาณ
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span class="text-muted">ยอดคงเหลือในโครงการ:</span>
+                                <span class="fw-bold text-dark" id="slipBalance">฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
+                                <span class="text-muted">หักจองงบยืมรอบนี้:</span>
+                                <span class="fw-bold text-danger" id="slipDeduct">-฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold text-dark">ยอดคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-success fs-5" id="slipNet">฿0.00</span>
+                            </div>
+                            <div class="text-danger small mt-2 d-none" id="slipWarning">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> ยอดเงินโครงการไม่เพียงพอสำหรับการยืมครั้งนี้
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
@@ -217,6 +239,8 @@ if (isset($_SESSION['success'])) {
                 alertEl.innerHTML = '<i class="bi bi-info-circle-fill me-1"></i> <strong>แหล่งเงิน: เงินรายได้สถานศึกษา</strong><br>รายการนี้ใช้เงินรายได้สถานศึกษา ไม่จำเป็นต้องเลือกโครงการงบประมาณ ระบบจะอนุมัติและส่งให้การเงินจ่ายเงินยืมต่อไป';
                 
                 projectSection.classList.add('d-none');
+                document.getElementById('approveSlipPreview').classList.add('d-none');
+                
                 catSelect.removeAttribute('required');
                 projSelect.removeAttribute('required');
                 projSelect.value = '';
@@ -237,6 +261,7 @@ if (isset($_SESSION['success'])) {
                 
                 submitBtn.className = 'btn btn-primary px-4';
                 submitBtn.innerHTML = 'ยืนยันการอนุมัติ';
+                updateSlipPreview();
             }
             
             new bootstrap.Modal(document.getElementById('approveModal')).show();
@@ -310,7 +335,53 @@ if (isset($_SESSION['success'])) {
                     }
                 });
             }
+            updateSlipPreview();
         }
+        
+        function updateSlipPreview() {
+            const projSelect = document.getElementById('approve_project');
+            const amountInput = document.getElementById('approve_amount');
+            const slipPreview = document.getElementById('approveSlipPreview');
+            const slipBalance = document.getElementById('slipBalance');
+            const slipDeduct = document.getElementById('slipDeduct');
+            const slipNet = document.getElementById('slipNet');
+            const slipWarning = document.getElementById('slipWarning');
+            const isIncome = document.getElementById('project_selection_section').classList.contains('d-none');
+            
+            if (isIncome) {
+                slipPreview.classList.add('d-none');
+                return;
+            }
+
+            const selectedOption = projSelect.options[projSelect.selectedIndex];
+            const amount = parseFloat(amountInput.value) || 0;
+
+            if (selectedOption && selectedOption.value) {
+                const balance = parseFloat(selectedOption.getAttribute('data-rem')) || 0;
+                const net = balance - amount;
+
+                slipBalance.textContent = '฿' + balance.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                slipDeduct.textContent = '-฿' + amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                slipNet.textContent = '฿' + net.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+                if (net < 0) {
+                    slipNet.classList.remove('text-success');
+                    slipNet.classList.add('text-danger');
+                    slipWarning.classList.remove('d-none');
+                } else {
+                    slipNet.classList.remove('text-danger');
+                    slipNet.classList.add('text-success');
+                    slipWarning.classList.add('d-none');
+                }
+
+                slipPreview.classList.remove('d-none');
+            } else {
+                slipPreview.classList.add('d-none');
+            }
+        }
+        
+        document.getElementById('approve_project').addEventListener('change', updateSlipPreview);
+        document.getElementById('approve_amount').addEventListener('input', updateSlipPreview);
         
         // Reset modal on open
         document.addEventListener('DOMContentLoaded', function() {
