@@ -15,7 +15,8 @@ $action = $_POST['action'] ?? $_GET['action'] ?? '';
 $id = isset($_POST['id']) ? intval($_POST['id']) : (isset($_GET['id']) ? intval($_GET['id']) : 0);
 
 if ($action === 'mark_all') {
-    $res = Notification::markAllAsRead($conn, $role, $user_id);
+    $active_fy_id = $_SESSION['fiscal_year_id'] ?? null;
+    $res = Notification::markAllAsRead($conn, $role, $user_id, $active_fy_id);
     echo json_encode(['success' => $res]);
     exit;
 } elseif ($id > 0) {

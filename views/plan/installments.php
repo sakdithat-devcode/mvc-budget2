@@ -102,11 +102,11 @@ $page_title = 'จัดการงบตามงวด';
                                                     $rowTotal += $amt;
                                                 ?>
                                                 <td class="text-end">
-                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 2); ?></span>
+                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 0); ?></span>
                                                 </td>
                                                 <?php endforeach; ?>
                                                 <td class="total-cell row-total">
-                                                    <?php echo number_format($rowTotal, 2); ?>
+                                                    <?php echo number_format($rowTotal, 0); ?>
                                                 </td>
                                             </tr>
                                             <?php endforeach; ?>

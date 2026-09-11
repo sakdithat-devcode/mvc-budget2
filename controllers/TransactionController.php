@@ -135,7 +135,7 @@ class TransactionController {
             
             AuditLog::logAction($this->conn, $transaction_id, null, $created_by, "สร้างคำขอ: {$type_label} ยอดตั้งไว้ {$amount}");
             
-            $formatted_amt = number_format($amount, 2);
+            $formatted_amt = number_format($amount, 0);
             
             if ($type === 'purchase') {
                 Notification::send($this->conn, 'plan', 'มีคำขอจัดซื้อใหม่', "ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและตัดงบ", '../../views/plan/cut_budget.php');
@@ -185,7 +185,7 @@ class TransactionController {
             $transaction_id = $this->conn->insert_id;
             
             $type_label = ($type === 'borrow_trip') ? "ยืมเงินไปราชการ" : (($type === 'borrow_project') ? "ยืมเงินโครงการ" : "ยืมเงิน");
-            $formatted_amt = number_format($amount, 2);
+            $formatted_amt = number_format($amount, 0);
             
             AuditLog::logAction($this->conn, $transaction_id, null, $created_by, "การเงินอนุมัติและโอนเงินยืมทันที: {$type_label} ยอด ฿{$formatted_amt} (ตัดจาก: {$fs_name})");
             
@@ -268,10 +268,10 @@ class TransactionController {
             
             if ($stmt_upd_trans->execute()) {
                 if ($is_paid) {
-                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนอนุมัติเงินยืม (เสร็จสิ้น): {$proj_name} จำนวน " . number_format($amount, 2));
+                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนอนุมัติเงินยืม (เสร็จสิ้น): {$proj_name} จำนวน " . number_format($amount, 0));
                 } else {
-                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนอนุมัติเงินยืม: {$proj_name} จำนวน " . number_format($amount, 2));
-                    Notification::send($this->conn, 'finance', 'แผนอนุมัติเงินยืมแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 2) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/loans.php');
+                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนอนุมัติเงินยืม: {$proj_name} จำนวน " . number_format($amount, 0));
+                    Notification::send($this->conn, 'finance', 'แผนอนุมัติเงินยืมแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 0) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/loans.php');
                 }
                 $this->conn->commit();
                 return true;
@@ -342,7 +342,7 @@ class TransactionController {
             
             if($stmt->execute()) {
                 $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "เงินรายได้สถานศึกษา");
-                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเคลียร์เงินยืม (คืนเงินทอน: " . number_format($refund, 2) . " บาท)");
+                AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเคลียร์เงินยืม (คืนเงินทอน: " . number_format($refund, 0) . " บาท)");
                 Notification::send($this->conn, 'supply', 'เคลียร์เงินยืมเสร็จสิ้น', "รายการ \"{$p_name}\" แผนเคลียร์เงินทอนเข้าระบบแล้ว", '../../views/shared/tracking.php');
                 $this->conn->commit();
                 return true;
@@ -411,10 +411,10 @@ class TransactionController {
             
             if ($stmt_upd_trans->execute()) {
                 if ($is_paid) {
-                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ (เสร็จสิ้น): {$proj_name} จำนวน " . number_format($amount, 2));
+                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ (เสร็จสิ้น): {$proj_name} จำนวน " . number_format($amount, 0));
                 } else {
-                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$proj_name} จำนวน " . number_format($amount, 2));
-                    Notification::send($this->conn, 'finance', 'งานแผนตัดงบเรียบร้อยแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 2) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
+                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$proj_name} จำนวน " . number_format($amount, 0));
+                    Notification::send($this->conn, 'finance', 'งานแผนตัดงบเรียบร้อยแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 0) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
                 }
                 $this->conn->commit();
                 return true;
@@ -475,7 +475,7 @@ class TransactionController {
             
             if($stmt->execute()) {
                 $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "รายการ #{$transaction_id}");
-                $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 2);
+                $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 0);
                 
                 if ($is_paid) {
                     AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "งานแผนตัดงบ (เสร็จสิ้น)");
@@ -516,7 +516,7 @@ class TransactionController {
             
             $source_clause = $funding_source_id ? ", actual_funding_source_id = {$funding_source_id}" : "";
             $p_name = $t['project_name'] ?? "โครงการ";
-            $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 2);
+            $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 0);
             
             if ($t['transaction_type'] === 'borrow_trip' && $t['status'] === 'pending_finance') {
                 // จ่ายเงินยืมไปราชการ -> ส่งต่อให้พัสดุดำเนินการเคลียร์บิล
@@ -574,10 +574,10 @@ class TransactionController {
         $stmt->bind_param("dsi", $actual_amount, $new_status, $transaction_id);
         
         if($stmt->execute()) {
-            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "บันทึกค่าใช้จ่ายจริง: " . number_format($actual_amount, 2) . " และส่งให้งานแผน");
+            AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "บันทึกค่าใช้จ่ายจริง: " . number_format($actual_amount, 0) . " และส่งให้งานแผน");
             
             $p_name = $t['project_name'] ?? ($t['remark'] ?? ($t['funding_source_name'] ?? "รายการยืมเงิน/จัดซื้อ"));
-            $amt = number_format($actual_amount, 2);
+            $amt = number_format($actual_amount, 0);
             if ($is_clearing) {
                 Notification::send($this->conn, 'plan', 'พัสดุเคลียร์บิลเงินยืมแล้ว', "รายการ \"{$p_name}\" ยอดใช้จริง {$amt} บาท รอแผนยืนยันคืนงบ/เคลียร์เงินยืม", '../../views/plan/clear_borrow.php');
             } else {

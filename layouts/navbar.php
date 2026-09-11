@@ -11,9 +11,10 @@ $user_id = $_SESSION['user_id'] ?? null;
 $user_initial = mb_substr($username, 0, 1, 'UTF-8');
 $page_title = $page_title ?? 'หน้าหลัก';
 
-// Fetch notifications for current user and role
-$unread_count = Notification::getUnreadCount($conn, $user_role, $user_id);
-$notifications = Notification::getRecent($conn, $user_role, $user_id, 8);
+// Fetch notifications for current user, role, and active fiscal year
+$active_fy_id = $_SESSION['fiscal_year_id'] ?? null;
+$unread_count = Notification::getUnreadCount($conn, $user_role, $user_id, $active_fy_id);
+$notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active_fy_id);
 ?>
 <nav class="navbar navbar-expand bg-white shadow-sm border-0 px-4 py-2">
   <div class="container-fluid p-0">

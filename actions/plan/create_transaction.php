@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
-        $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบจัดสรรจริงที่เหลืออยู่ (' . number_format($remaining, 2) . ' บาท)';
+        $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบจัดสรรจริงที่เหลืออยู่ (' . number_format($remaining, 0) . ' บาท)';
         $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
         header("Location: " . $redirect);
         exit;

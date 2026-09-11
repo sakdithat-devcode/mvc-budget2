@@ -2,23 +2,17 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Function to format number with commas
     function formatCurrency(value) {
-        // Remove all non-numeric characters except for decimal point
-        let numStr = value.replace(/[^0-9.]/g, '');
+        // Remove all non-numeric characters
+        let numStr = value.replace(/[^0-9]/g, '');
         
-        // Handle multiple decimal points (keep only the first one)
-        let parts = numStr.split('.');
-        if (parts.length > 2) {
-            parts = [parts[0], parts.slice(1).join('')];
-        }
-        
-        if (parts[0].length === 0 && parts.length > 1) {
-             parts[0] = '0';
+        // Remove leading zeros, unless it is just '0'
+        if (numStr.length > 1 && numStr.startsWith('0')) {
+             numStr = numStr.replace(/^0+/, '');
+             if(numStr === '') numStr = '0';
         }
 
-        // Add commas to the integer part
-        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        
-        return parts.join('.');
+        // Add commas
+        return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     }
 
     // Attach event listeners to all currency inputs

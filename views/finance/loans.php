@@ -109,7 +109,7 @@ if (isset($_SESSION['success'])) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 0); ?></h4>
                             </div>
                         </div>
                     </div>
@@ -156,7 +156,7 @@ if (isset($_SESSION['success'])) {
                                     <div class="fw-medium text-dark"><?php echo htmlspecialchars($l['remark']); ?></div>
                                 </td>
                                 <td><span class="text-muted small"><?php echo htmlspecialchars($l['creator_name']); ?></span></td>
-                                <td class="text-end fw-bold text-primary">฿<?php echo number_format($l['amount'], 2); ?></td>
+                                <td class="text-end fw-bold text-primary">฿<?php echo number_format($l['amount'], 0); ?></td>
                                 <td><span class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($l['created_at'])); ?></span></td>
                                 <td class="text-center pe-4">
                                     <?php echo BadgeHelper::getStatusBadge($l['status']); ?>
@@ -210,7 +210,7 @@ if (isset($_SESSION['success'])) {
                                     $bal = $fs_balances[$fs['id']] ?? 0;
                                 ?>
                                 <option value="<?php echo $fs['id']; ?>" data-balance="<?php echo $bal; ?>">
-                                    <?php echo htmlspecialchars($fs['name']); ?> (คงเหลือ: ฿<?php echo number_format($bal, 2); ?>)
+                                    <?php echo htmlspecialchars($fs['name']); ?> (คงเหลือ: ฿<?php echo number_format($bal, 0); ?>)
                                 </option>
                                 <?php endforeach; ?>
                             </select>
@@ -222,7 +222,7 @@ if (isset($_SESSION['success'])) {
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงินที่ขอยืม (บาท) <span class="text-danger">*</span></label>
-                            <input type="number" name="amount" id="borrow_amount" class="form-control fw-bold text-primary" step="0.01" min="0.01" placeholder="0.00" required>
+                            <input type="text" inputmode="numeric" name="amount" id="borrow_amount" class="form-control fw-bold text-primary currency-input" placeholder="0" required>
                         </div>
 
                         <!-- Slip Preview -->
@@ -259,6 +259,7 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/currency-formatter.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         const fsBalances = <?php echo json_encode($fs_balances); ?>;

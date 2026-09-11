@@ -106,9 +106,9 @@ if (isset($_SESSION['success'])) {
                                 ?>
                                 <tr>
                                     <td><i class="bi bi-folder2 me-2 text-primary"></i><span class="fw-semibold text-dark"><?php echo htmlspecialchars($p['name']); ?></span></td>
-                                    <td class="text-end fw-semibold">฿<?php echo number_format($alloc, 2); ?></td>
-                                    <td class="text-end text-danger">฿<?php echo number_format($act, 2); ?></td>
-                                    <td class="text-end text-<?php echo $color; ?> fw-bold">฿<?php echo number_format($rem, 2); ?></td>
+                                    <td class="text-end fw-semibold">฿<?php echo number_format($alloc, 0); ?></td>
+                                    <td class="text-end text-danger">฿<?php echo number_format($act, 0); ?></td>
+                                    <td class="text-end text-<?php echo $color; ?> fw-bold">฿<?php echo number_format($rem, 0); ?></td>
                                     <td style="width: 160px;">
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="progress flex-grow-1" style="height: 6px;">
@@ -169,9 +169,9 @@ if (isset($_SESSION['success'])) {
                                     </td>
                                     <td><?php echo htmlspecialchars($t['remark'] ?: '-'); ?></td>
                                     <td class="text-muted"><?php echo htmlspecialchars($t['creator_name'] ?? '-'); ?></td>
-                                    <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                    <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 0); ?></td>
                                     <td class="text-end fw-bold text-success">
-                                        <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 2) : '-'; ?>
+                                        <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 0) : '-'; ?>
                                     </td>
                                     <td class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($t['updated_at'] ?? $t['created_at'])); ?></td>
                                     <td class="text-center">
@@ -227,7 +227,7 @@ if (isset($_SESSION['success'])) {
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงินที่ขอตั้งไว้ (บาท) <span class="text-danger">*</span></label>
-                            <input type="number" name="amount" class="form-control" step="0.01" min="0.01" placeholder="0.00" required>
+                            <input type="text" inputmode="numeric" name="amount" class="form-control currency-input" placeholder="0" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">ร้านค้า/ผู้ขาย (ถ้ามี)</label>
@@ -246,6 +246,7 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/currency-formatter.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             

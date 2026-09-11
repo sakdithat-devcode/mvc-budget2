@@ -109,7 +109,7 @@ if (isset($_SESSION['success'])) {
                                                         <input type="hidden" name="transaction_id" value="'.$t['id'].'">
                                                         <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>
                                                         โครงการ/แหล่งเงิน: <strong>'.htmlspecialchars($displayName).'</strong><br>
-                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 2).' บาท</strong></p>
+                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 0).' บาท</strong></p>
                                                         
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">ร้านค้า/ผู้ขาย (Vendor) <span class="text-danger">*</span></label>
@@ -117,7 +117,7 @@ if (isset($_SESSION['success'])) {
                                                         </div>
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">ยอดเงินที่จ่ายจริงตามบิล (บาท) <span class="text-danger">*</span></label>
-                                                            <input type="number" name="actual_amount" class="form-control form-control-enterprise" step="0.01" value="'.$t['amount'].'" required>
+                                                            <input type="text" inputmode="numeric" name="actual_amount" class="form-control form-control-enterprise currency-input" value="'.number_format($t['amount'], 0, '', '').'" required>
                                                             <small class="text-muted mt-1 d-block">หากมีเงินทอน ให้ใส่เฉพาะยอดที่จ่ายจริงตามบิลเท่านั้น</small>
                                                         </div>
                                                         <div class="mb-3">
@@ -143,7 +143,7 @@ if (isset($_SESSION['success'])) {
                                     <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                                 </td>
                                 <td><?php echo htmlspecialchars($t['remark']); ?></td>
-                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 0); ?></td>
                                 <td>
                                     <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>
@@ -174,6 +174,7 @@ if (isset($_SESSION['success'])) {
     <?php echo $modals_html ?? ''; ?>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/currency-formatter.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {

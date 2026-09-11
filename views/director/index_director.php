@@ -84,7 +84,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h5 class="fw-semibold text-dark mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i> สถานะเงินค้าง / รอดำเนินการ (Pending)</h5>
-                        <h4 class="fw-bold text-warning mb-0">รวม ฿<?php echo number_format($pendingFunds['total_pending'], 2); ?></h4>
+                        <h4 class="fw-bold text-warning mb-0">รวม ฿<?php echo number_format($pendingFunds['total_pending'], 0); ?></h4>
                     </div>
                     
                     <?php 
@@ -97,19 +97,19 @@ $totalRemaining = $totalEstimated - $totalActual;
                     
                     <div class="progress mb-3" style="height: 25px; border-radius: 10px;">
                         <?php if($pendingFunds['pending_supply'] > 0): ?>
-                        <div class="progress-bar bg-primary" role="progressbar" style="width: <?php echo $pct_supply; ?>%" title="รอพัสดุ: ฿<?php echo number_format($pendingFunds['pending_supply'], 2); ?>">รอพัสดุ</div>
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: <?php echo $pct_supply; ?>%" title="รอพัสดุ: ฿<?php echo number_format($pendingFunds['pending_supply'], 0); ?>">รอพัสดุ</div>
                         <?php endif; ?>
                         
                         <?php if($pendingFunds['pending_plan'] > 0): ?>
-                        <div class="progress-bar bg-warning text-dark" role="progressbar" style="width: <?php echo $pct_plan; ?>%" title="รองานแผนตัดงบ: ฿<?php echo number_format($pendingFunds['pending_plan'], 2); ?>">รอตัดงบ</div>
+                        <div class="progress-bar bg-warning text-dark" role="progressbar" style="width: <?php echo $pct_plan; ?>%" title="รองานแผนตัดงบ: ฿<?php echo number_format($pendingFunds['pending_plan'], 0); ?>">รอตัดงบ</div>
                         <?php endif; ?>
                         
                         <?php if($pendingFunds['pending_plan_clear'] > 0): ?>
-                        <div class="progress-bar bg-info text-dark" role="progressbar" style="width: <?php echo $pct_clear; ?>%" title="รองานแผนเคลียร์เงินยืม: ฿<?php echo number_format($pendingFunds['pending_plan_clear'], 2); ?>">รอเคลียร์เงินยืม</div>
+                        <div class="progress-bar bg-info text-dark" role="progressbar" style="width: <?php echo $pct_clear; ?>%" title="รองานแผนเคลียร์เงินยืม: ฿<?php echo number_format($pendingFunds['pending_plan_clear'], 0); ?>">รอเคลียร์เงินยืม</div>
                         <?php endif; ?>
                         
                         <?php if($pendingFunds['pending_finance'] > 0): ?>
-                        <div class="progress-bar bg-success" role="progressbar" style="width: <?php echo $pct_finance; ?>%" title="รอการเงินโอน: ฿<?php echo number_format($pendingFunds['pending_finance'], 2); ?>">รอการเงินโอน</div>
+                        <div class="progress-bar bg-success" role="progressbar" style="width: <?php echo $pct_finance; ?>%" title="รอการเงินโอน: ฿<?php echo number_format($pendingFunds['pending_finance'], 0); ?>">รอการเงินโอน</div>
                         <?php endif; ?>
                     </div>
                     
@@ -118,7 +118,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                             <a href="../shared/tracking.php?status=pending_supply" class="text-decoration-none">
                                 <div class="p-3 bg-light rounded border border-primary-subtle h-100 card-hover">
                                     <div class="text-muted small fw-bold mb-1">📦 รอพัสดุ (รอเสนอซื้อ/เคลียร์บิล)</div>
-                                    <h5 class="fw-bold text-primary mb-0">฿<?php echo number_format($pendingFunds['pending_supply'], 2); ?></h5>
+                                    <h5 class="fw-bold text-primary mb-0">฿<?php echo number_format($pendingFunds['pending_supply'], 0); ?></h5>
                                 </div>
                             </a>
                         </div>
@@ -126,7 +126,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                             <a href="../shared/tracking.php?status=pending_plan" class="text-decoration-none">
                                 <div class="p-3 bg-light rounded border border-warning-subtle h-100 card-hover">
                                     <div class="text-muted small fw-bold mb-1">📋 รองานแผน (รอตัดงบ)</div>
-                                    <h5 class="fw-bold text-warning mb-0">฿<?php echo number_format($pendingFunds['pending_plan'], 2); ?></h5>
+                                    <h5 class="fw-bold text-warning mb-0">฿<?php echo number_format($pendingFunds['pending_plan'], 0); ?></h5>
                                 </div>
                             </a>
                         </div>
@@ -134,7 +134,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                             <a href="../shared/tracking.php?status=pending_plan_clear" class="text-decoration-none">
                                 <div class="p-3 bg-light rounded border border-info-subtle h-100 card-hover">
                                     <div class="text-muted small fw-bold mb-1">🔄 รองานแผน (รออนุมัติเคลียร์)</div>
-                                    <h5 class="fw-bold text-info mb-0">฿<?php echo number_format($pendingFunds['pending_plan_clear'], 2); ?></h5>
+                                    <h5 class="fw-bold text-info mb-0">฿<?php echo number_format($pendingFunds['pending_plan_clear'], 0); ?></h5>
                                 </div>
                             </a>
                         </div>
@@ -142,7 +142,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                             <a href="../shared/tracking.php?status=pending_finance" class="text-decoration-none">
                                 <div class="p-3 bg-light rounded border border-success-subtle h-100 card-hover">
                                     <div class="text-muted small fw-bold mb-1">💰 รอการเงิน (รอโอนเงิน)</div>
-                                    <h5 class="fw-bold text-success mb-0">฿<?php echo number_format($pendingFunds['pending_finance'], 2); ?></h5>
+                                    <h5 class="fw-bold text-success mb-0">฿<?php echo number_format($pendingFunds['pending_finance'], 0); ?></h5>
                                 </div>
                             </a>
                         </div>
@@ -204,7 +204,7 @@ $totalRemaining = $totalEstimated - $totalActual;
                                             </div>
                                             <div class="small text-muted"><i class="bi bi-person me-1"></i><?php echo htmlspecialchars($t['creator_name']); ?></div>
                                         </td>
-                                        <td class="fw-bold text-danger">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                        <td class="fw-bold text-danger">฿<?php echo number_format($t['amount'], 0); ?></td>
                                         <td><?php echo $status_label; ?></td>
                                     </tr>
                                     <?php endforeach; ?>

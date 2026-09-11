@@ -89,21 +89,21 @@ $system_name = 'MVC BUDGET PRO';
                             <div class="row text-center mb-3">
                                 <div class="col">
                                     <div class="text-muted small mb-1">งบประมาณที่จัดสรร (฿)</div>
-                                    <h4 class="fw-bold text-primary"><?php echo number_format($project['allocated_amount'], 2); ?></h4>
+                                    <h4 class="fw-bold text-primary"><?php echo number_format($project['allocated_amount'], 0); ?></h4>
                                 </div>
                                 <div class="col">
                                     <div class="text-muted small mb-1">ใช้จ่ายจริงแล้ว (฿)</div>
-                                    <h4 class="fw-bold text-danger"><?php echo number_format($project['actual_amount'], 2); ?></h4>
+                                    <h4 class="fw-bold text-danger"><?php echo number_format($project['actual_amount'], 0); ?></h4>
                                 </div>
                                 <div class="col">
                                     <div class="text-muted small mb-1">งบประมาณคงเหลือ (฿)</div>
-                                    <h4 class="fw-bold text-success"><?php echo number_format($p_rem, 2); ?></h4>
+                                    <h4 class="fw-bold text-success"><?php echo number_format($p_rem, 0); ?></h4>
                                 </div>
                             </div>
                             <div class="progress" style="height: 10px; border-radius: 5px;">
                                 <div class="progress-bar <?php echo $pb_color; ?> progress-bar-striped progress-bar-animated" style="width: <?php echo $pct; ?>%"></div>
                             </div>
-                            <div class="text-end text-muted small mt-1">อัตราการเบิกจ่าย <?php echo number_format($pct, 2); ?>%</div>
+                            <div class="text-end text-muted small mt-1">อัตราการเบิกจ่าย <?php echo number_format($pct, 0); ?>%</div>
                         </div>
                     </div>
                 </div>
@@ -169,7 +169,7 @@ $system_name = 'MVC BUDGET PRO';
                                     <td class="fw-bold text-dark">
                                         <?php 
                                         $display_amt = $t['actual_amount'] > 0 ? $t['actual_amount'] : $t['amount'];
-                                        echo number_format($display_amt, 2); 
+                                        echo number_format($display_amt, 0); 
                                         ?>
                                     </td>
                                     <td><i class="bi bi-person me-1"></i><?php echo htmlspecialchars($t['creator_name']); ?></td>
