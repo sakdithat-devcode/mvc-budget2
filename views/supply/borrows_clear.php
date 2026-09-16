@@ -40,7 +40,7 @@ if (isset($_SESSION['success'])) {
     <link href="../../assets/css/style.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
 </head>
-<body class="d-flex bg-light">
+<body class="d-flex bg-light" data-page="supply_borrow">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -72,6 +72,7 @@ if (isset($_SESSION['success'])) {
                     <h5 class="fw-bold text-dark mb-0">รายการรอดำเนินการ (Pending Requests)</h5>
                 </div>
                 
+                <div id="workflowTableContainer">
                 <div class="table-responsive">
                     <table class="table table-enterprise mb-0">
                         <thead>
@@ -165,6 +166,7 @@ if (isset($_SESSION['success'])) {
                             <?php endif; ?>
                         </tbody>
                     </table>
+                </div>
                 </div>
             </div>
         </div>

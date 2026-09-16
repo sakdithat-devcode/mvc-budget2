@@ -57,7 +57,7 @@ foreach($funding_sources as $fs) {
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
 </head>
-<body class="d-flex">
+<body class="d-flex" data-page="finance_transfer">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -113,6 +113,7 @@ foreach($funding_sources as $fs) {
                 </div>
             </div>
             
+            <div id="workflowTableContainer">
             <div class="table-responsive">
                 <table class="table table-striped align-middle">
                     <thead class="table-info">
@@ -163,6 +164,7 @@ foreach($funding_sources as $fs) {
                         <?php endif; ?>
                     </tbody>
                 </table>
+            </div>
             </div>
         </div>
     </div>

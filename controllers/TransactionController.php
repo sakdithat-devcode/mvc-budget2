@@ -137,12 +137,13 @@ class TransactionController {
             
             $formatted_amt = number_format($amount, 0);
             
+            $desc = !empty($remark) ? $remark : "ไม่มีชื่อรายการ";
             if ($type === 'purchase') {
-                Notification::send($this->conn, 'plan', 'มีคำขอจัดซื้อใหม่', "ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและตัดงบ", '../../views/plan/cut_budget.php');
+                Notification::send($this->conn, 'plan', 'มีคำขอจัดซื้อใหม่', "รายการ \"{$desc}\" ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและตัดงบ", '../../views/plan/cut_budget.php');
             } elseif ($type === 'borrow_project') {
-                Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินโครงการ', "ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและอนุมัติ", '../../views/plan/clear_borrow.php');
+                Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินโครงการ', "รายการ \"{$desc}\" ยอดเงิน {$formatted_amt} บาท รอแผนเลือกโครงการและอนุมัติ", '../../views/plan/clear_borrow.php');
             } else {
-                Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินไปราชการจากการเงิน', "ยอดเงิน {$formatted_amt} บาท รอแผนอนุมัติ", '../../views/plan/approve_borrow.php');
+                Notification::send($this->conn, 'plan', 'มีคำขอยืมเงินไปราชการจากการเงิน', "รายการ \"{$desc}\" ยอดเงิน {$formatted_amt} บาท รอแผนอนุมัติ", '../../views/plan/approve_borrow.php');
             }
 
             return $transaction_id;
@@ -341,7 +342,7 @@ class TransactionController {
             $stmt->bind_param("ii", $final_project_id, $transaction_id);
             
             if($stmt->execute()) {
-                $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "เงินรายได้สถานศึกษา");
+                $p_name = !empty($t['remark']) ? $t['remark'] : ($t['project_name'] ?? ($t['funding_source_name'] ?? "รายการเงินยืม"));
                 AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเคลียร์เงินยืม (คืนเงินทอน: " . number_format($refund, 0) . " บาท)");
                 Notification::send($this->conn, 'supply', 'เคลียร์เงินยืมเสร็จสิ้น', "รายการ \"{$p_name}\" แผนเคลียร์เงินทอนเข้าระบบแล้ว", '../../views/shared/tracking.php');
                 $this->conn->commit();
@@ -371,7 +372,7 @@ class TransactionController {
                 return false;
             }
             
-            $proj_name = !empty($t['remark']) ? $t['remark'] : "รายการจัดซื้อ/ยืมเงิน";
+            $remark_text = !empty($t['remark']) ? $t['remark'] : "รายการจัดซื้อ/ยืมเงิน";
             
             if ($project_id && $project_id > 0) {
                 // Check project budget
@@ -392,12 +393,13 @@ class TransactionController {
                 $stmt_upd_proj->bind_param("di", $amount, $project_id);
                 $stmt_upd_proj->execute();
                 $proj_name = $proj['name'];
+                $p_name = "{$remark_text} ({$proj_name})";
                 $fs_id = $proj['funding_source_id'] ?? 1; // Default to 1
             } else {
                 $project_id = null;
                 $fs_name = $t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา';
                 $fs_id = $t['actual_funding_source_id'] ?? 2; // Default to Income
-                $proj_name = "{$proj_name} ({$fs_name})";
+                $p_name = "{$remark_text} ({$fs_name})";
             }
             
             $is_paid = isset($t['is_finance_paid']) && $t['is_finance_paid'] == 1;
@@ -411,10 +413,10 @@ class TransactionController {
             
             if ($stmt_upd_trans->execute()) {
                 if ($is_paid) {
-                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ (เสร็จสิ้น): {$proj_name} จำนวน " . number_format($amount, 0));
+                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ (เสร็จสิ้น): {$p_name} จำนวน " . number_format($amount, 0));
                 } else {
-                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$proj_name} จำนวน " . number_format($amount, 0));
-                    Notification::send($this->conn, 'finance', 'งานแผนตัดงบเรียบร้อยแล้ว', "รายการ \"{$proj_name}\" ยอด " . number_format($amount, 0) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
+                    AuditLog::logAction($this->conn, $transaction_id, null, $user_id, "แผนเลือกโครงการและตัดงบ: {$p_name} จำนวน " . number_format($amount, 0));
+                    Notification::send($this->conn, 'finance', 'งานแผนตัดงบเรียบร้อยแล้ว', "รายการ \"{$p_name}\" ยอด " . number_format($amount, 0) . " บาท รอการเงินโอนเบิกจ่าย", '../../views/finance/transfer.php');
                 }
                 $this->conn->commit();
                 return true;
@@ -432,7 +434,7 @@ class TransactionController {
         try {
             $this->conn->begin_transaction();
             // Fetch transaction details
-            $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, t.actual_funding_source_id, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual, p.funding_source_id as p_fs_id 
+            $sql_select = "SELECT t.project_id, t.transaction_type, t.actual_amount, t.amount, t.actual_funding_source_id, t.remark, p.name as project_name, p.allocated_amount, p.actual_amount as p_actual, p.funding_source_id as p_fs_id 
                            FROM {$this->table} t 
                            LEFT JOIN projects p ON t.project_id = p.id 
                            WHERE t.id = ?";
@@ -474,7 +476,7 @@ class TransactionController {
             $stmt->bind_param("ssii", $new_status, $new_assignee, $fs_id, $transaction_id);
             
             if($stmt->execute()) {
-                $p_name = $t['project_name'] ?? ($t['funding_source_name'] ?? "รายการ #{$transaction_id}");
+                $p_name = !empty($t['remark']) ? $t['remark'] : ($t['project_name'] ?? ($t['funding_source_name'] ?? "รายการ #{$transaction_id}"));
                 $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 0);
                 
                 if ($is_paid) {
@@ -500,7 +502,7 @@ class TransactionController {
         try {
             $this->conn->begin_transaction();
             // Fetch transaction details
-            $sql_select = "SELECT t.transaction_type, t.status, t.actual_amount, t.amount, p.name as project_name 
+            $sql_select = "SELECT t.transaction_type, t.status, t.actual_amount, t.amount, t.remark, p.name as project_name 
                            FROM {$this->table} t 
                            LEFT JOIN projects p ON t.project_id = p.id 
                            WHERE t.id = ?";
@@ -515,7 +517,7 @@ class TransactionController {
             }
             
             $source_clause = $funding_source_id ? ", actual_funding_source_id = {$funding_source_id}" : "";
-            $p_name = $t['project_name'] ?? "โครงการ";
+            $p_name = !empty($t['remark']) ? $t['remark'] : ($t['project_name'] ?? "รายการ #{$transaction_id}");
             $amt = number_format($t['actual_amount'] ?? $t['amount'] ?? 0, 0);
             
             if ($t['transaction_type'] === 'borrow_trip' && $t['status'] === 'pending_finance') {
@@ -594,7 +596,7 @@ class TransactionController {
         try {
             $this->conn->begin_transaction();
             // Fetch transaction details
-            $sql_select = "SELECT t.project_id, t.status, t.actual_amount, t.amount, p.name as project_name 
+            $sql_select = "SELECT t.project_id, t.status, t.actual_amount, t.amount, t.remark, p.name as project_name 
                            FROM {$this->table} t 
                            LEFT JOIN projects p ON t.project_id = p.id 
                            WHERE t.id = ?";

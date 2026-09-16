@@ -12,15 +12,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $name = trim($_POST['name'] ?? '');
     $icon = trim($_POST['icon'] ?? 'bi-folder');
+    $is_ajax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
     
     if (empty($name)) {
-        $_SESSION['error'] = "กรุณากรอกชื่อหมวดหมู่";
+        $msg = "กรุณากรอกชื่อหมวดหมู่";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
     } else {
         $budgetCtrl = new BudgetController($conn);
         if ($budgetCtrl->addCategory($name, $icon)) {
-            $_SESSION['success'] = "เพิ่มหมวดหมู่เรียบร้อยแล้ว";
+            $msg = "เพิ่มหมวดหมู่เรียบร้อยแล้ว";
+            if ($is_ajax) { echo json_encode(['status' => 'success', 'message' => $msg]); exit(); }
+            $_SESSION['success'] = $msg;
         } else {
-            $_SESSION['error'] = "เกิดข้อผิดพลาดในการเพิ่มหมวดหมู่";
+            $msg = "เกิดข้อผิดพลาดในการเพิ่มหมวดหมู่";
+            if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+            $_SESSION['error'] = $msg;
         }
     }
 }

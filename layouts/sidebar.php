@@ -147,27 +147,27 @@ if ($conn && $role !== 'unknown') {
                     <a href="../../views/plan/cut_budget.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-scissors"></i>
                         <span>ตัดงบประมาณ</span>
-                        <?php if ($pending_counts['plan_cut_budget'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['plan_cut_budget']; ?></span>
-                        <?php endif; ?>
+                        <span id="badge-plan_cut_budget" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['plan_cut_budget'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['plan_cut_budget']; ?>
+                        </span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/plan/approve_borrow.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-airplane"></i>
                         <span>อนุมัติยืมไปราชการ</span>
-                        <?php if ($pending_counts['plan_borrow_trip'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['plan_borrow_trip']; ?></span>
-                        <?php endif; ?>
+                        <span id="badge-plan_borrow_trip" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['plan_borrow_trip'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['plan_borrow_trip']; ?>
+                        </span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/plan/clear_borrow.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-arrow-counterclockwise"></i>
                         <span>เคลียร์เงินยืม (คืนงบ)</span>
-                        <?php if ($pending_counts['plan_clear_borrow'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['plan_clear_borrow']; ?></span>
-                        <?php endif; ?>
+                        <span id="badge-plan_clear_borrow" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['plan_clear_borrow'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['plan_clear_borrow']; ?>
+                        </span>
                     </a>
                 </div>
 
@@ -205,6 +205,9 @@ if ($conn && $role !== 'unknown') {
                     <a href="../../views/supply/purchases.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-cart-plus"></i>
                         <span>ขอจัดซื้อจัดจ้าง</span>
+                        <span id="badge-supply_purchase" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['supply_purchase'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['supply_purchase']; ?>
+                        </span>
                     </a>
                 </div>
 
@@ -212,9 +215,9 @@ if ($conn && $role !== 'unknown') {
                     <a href="../../views/supply/borrows_clear.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-wallet2"></i>
                         <span>เคลียร์บิลเงินยืมโครงการ</span>
-                        <?php if ($pending_counts['supply_borrow'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['supply_borrow']; ?></span>
-                        <?php endif; ?>
+                        <span id="badge-supply_borrow" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['supply_borrow'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['supply_borrow']; ?>
+                        </span>
                     </a>
                 </div>
 
@@ -244,18 +247,18 @@ if ($conn && $role !== 'unknown') {
                     <a href="../../views/finance/loans.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-cash-coin"></i>
                         <span>จ่ายเงินยืม / โอนเงินยืม</span>
-                        <?php if ($pending_counts['finance_active_loans'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['finance_active_loans']; ?></span>
-                        <?php endif; ?>
+                        <span id="badge-finance_active_loans" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['finance_active_loans'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['finance_active_loans']; ?>
+                        </span>
                     </a>
                 </div>
                 <div class="menu-item">
                     <a href="../../views/finance/transfer.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-send-check"></i>
                         <span>โอนเงินเบิกจ่ายจัดซื้อ</span>
-                        <?php if ($pending_counts['finance_transfer'] > 0): ?>
-                            <span class="badge rounded-pill bg-danger ms-auto px-2 py-1"><?php echo $pending_counts['finance_transfer']; ?></span>
-                        <?php endif; ?>
+                        <span id="badge-finance_transfer" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['finance_transfer'] > 0 ? '' : 'display: none;'; ?>">
+                            <?php echo $pending_counts['finance_transfer']; ?>
+                        </span>
                     </a>
                 </div>
 
@@ -381,3 +384,4 @@ if ($conn && $role !== 'unknown') {
     });
     <?php endif; ?>
 </script>
+<script src="../../assets/js/live-updates.js?v=<?php echo time(); ?>"></script>

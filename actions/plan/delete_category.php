@@ -9,14 +9,26 @@ Auth::requireRole('plan');
 if (isset($_GET['id']) && is_numeric($_GET['id'])) {
     $category_id = (int)$_GET['id'];
     $budgetCtrl = new BudgetController($conn);
+    $is_ajax = !empty($_GET['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
     
     if ($budgetCtrl->deleteCategory($category_id)) {
-        $_SESSION['success'] = "ลบหมวดหมู่เรียบร้อยแล้ว";
+        $msg = "ลบหมวดหมู่เรียบร้อยแล้ว";
+        if ($is_ajax) { echo json_encode(['status' => 'success', 'message' => $msg]); exit(); }
+        $_SESSION['success'] = $msg;
     } else {
-        $_SESSION['error'] = "ไม่สามารถลบหมวดหมู่นี้ได้ เนื่องจากมีโครงการที่กำลังใช้งานอยู่";
+        $msg = "ไม่สามารถลบหมวดหมู่นี้ได้ เนื่องจากมีโครงการที่กำลังใช้งานอยู่";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
     }
 } else {
-    $_SESSION['error'] = "รหัสหมวดหมู่ไม่ถูกต้อง";
+    $is_ajax = !empty($_GET['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
+    $msg = "รหัสหมวดหมู่ไม่ถูกต้อง";
+    if (isset($is_ajax) && $is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+    $_SESSION['error'] = $msg;
+}
+
+if (isset($is_ajax) && $is_ajax) {
+    exit();
 }
 
 header("Location: ../../views/plan/categories.php");

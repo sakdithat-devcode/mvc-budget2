@@ -45,7 +45,7 @@ if (isset($_SESSION['success'])) {
     <link href="../../assets/css/style.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="d-flex bg-light">
+<body class="d-flex bg-light" data-page="supply_purchase">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -140,6 +140,7 @@ if (isset($_SESSION['success'])) {
                         <i class="bi bi-clock-history me-1"></i> ดูประวัติทั้งหมด
                     </a>
                 </div>
+                <div id="workflowTableContainer">
                 <div class="card-body px-4 py-3">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
@@ -201,6 +202,7 @@ if (isset($_SESSION['success'])) {
                             </tbody>
                         </table>
                     </div>
+                </div>
                 </div>
             </div>
         </div>

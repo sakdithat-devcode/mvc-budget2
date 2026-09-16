@@ -128,34 +128,37 @@ $page_title = 'จัดการโครงการและหมวดห�
                 </div>
             <?php endif; ?>
             
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 mb-4">
                 <div>
                     <h4 class="mb-1 fw-bold theme-text">
                         <i class="bi bi-folder-plus icon-gradient-primary me-2"></i> จัดการโครงการและงบประมาณ
                     </h4>
                     <p class="text-muted mb-0">ระบบจัดการโครงสร้าง และกำหนดงบประมาณ (งบขอตั้งและงบจริง)</p>
                 </div>
-                <div class="d-flex gap-2 align-items-center">
-                    <div class="input-group me-2" style="width: 250px;">
+                <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center w-100" style="max-width: 600px; justify-content: lg-end;">
+                    <div class="input-group w-100 flex-grow-1 mb-2 mb-sm-0">
                         <span class="input-group-text bg-white border-end-0 text-muted border-secondary-subtle"><i class="bi bi-search"></i></span>
                         <input type="text" id="projectSearch" class="form-control border-start-0 ps-0 border-secondary-subtle" placeholder="ค้นหาโครงการ..." onkeyup="filterProjects()">
                     </div>
-                    <?php if (!$current_fy_is_closed): ?>
-                    <button class="btn btn-outline-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                        <i class="bi bi-folder-plus me-1"></i> เพิ่มหมวดหมู่
-                    </button>
-                    <button class="btn btn-primary px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#addProjectModal">
-                        <i class="bi bi-plus-lg me-1"></i> เพิ่มโครงการ
-                    </button>
-                    <?php else: ?>
-                    <button class="btn btn-secondary px-3 py-2 rounded-3" disabled title="ปีงบประมาณถูกปิดแล้ว">
-                        <i class="bi bi-lock-fill me-1"></i> ปีงบประมาณถูกปิดแล้ว
-                    </button>
-                    <?php endif; ?>
+                    <div class="d-flex gap-2 w-100 flex-shrink-0" style="width: auto;">
+                        <?php if (!$current_fy_is_closed): ?>
+                        <button class="btn btn-outline-primary px-3 py-2 rounded-3 flex-grow-1 flex-sm-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                            <i class="bi bi-folder-plus me-1"></i> <span class="d-none d-sm-inline">เพิ่มหมวดหมู่</span><span class="d-inline d-sm-none">หมวดหมู่</span>
+                        </button>
+                        <button class="btn btn-primary px-3 py-2 rounded-3 flex-grow-1 flex-sm-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+                            <i class="bi bi-plus-lg me-1"></i> <span class="d-none d-sm-inline">เพิ่มโครงการ</span><span class="d-inline d-sm-none">โครงการ</span>
+                        </button>
+                        <?php else: ?>
+                        <button class="btn btn-secondary px-3 py-2 rounded-3 w-100" disabled title="ปีงบประมาณถูกปิดแล้ว">
+                            <i class="bi bi-lock-fill me-1"></i> ปิดปีงบแล้ว
+                        </button>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
 
 
+            <div id="summaryCardsContainer">
             <!-- Summary Cards: แผนงบประมาณการ (Requested) -->
             <h6 class="fw-bold mb-3 theme-text"><i class="bi bi-journal-text me-2"></i>แผนขอตั้งงบประมาณ</h6>
             <div class="row mb-4">
@@ -225,7 +228,9 @@ $page_title = 'จัดการโครงการและหมวดห�
                     </div>
                 </div>
             </div>
+            </div>
 
+            <div id="projectTableContainer">
             <div class="card card-enterprise border-0 shadow-sm">
                 <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0 fw-bold"><i class="bi bi-list-task me-2 text-primary"></i> รายการโครงการ</h5>
@@ -271,10 +276,10 @@ $page_title = 'จัดการโครงการและหมวดห�
                                         <td class="text-center border-bottom">
                                             <div class="d-flex justify-content-center gap-2">
                                                 <?php if (!$current_fy_is_closed): ?>
-                                                <button onclick="moveCategory(this, <?php echo $cat['id']; ?>, 'up')" class="btn btn-sm btn-outline-secondary" title="เลื่อนขึ้น"><i class="bi bi-arrow-up me-1"></i>ขึ้น</button>
-                                                <button onclick="moveCategory(this, <?php echo $cat['id']; ?>, 'down')" class="btn btn-sm btn-outline-secondary" title="เลื่อนลง"><i class="bi bi-arrow-down me-1"></i>ลง</button>
+                                                <button onclick="moveCategory(this, <?php echo $cat['id']; ?>, 'up')" class="btn btn-sm btn-outline-secondary" title="เลื่อนขึ้น"><i class="bi bi-arrow-up"></i> <span class="d-none d-md-inline">ขึ้น</span></button>
+                                                <button onclick="moveCategory(this, <?php echo $cat['id']; ?>, 'down')" class="btn btn-sm btn-outline-secondary" title="เลื่อนลง"><i class="bi bi-arrow-down"></i> <span class="d-none d-md-inline">ลง</span></button>
                                                 <a href="../../actions/plan/delete_category.php?id=<?php echo $cat['id']; ?>" class="btn btn-sm btn-outline-danger text-decoration-none" onclick="return confirm('ยืนยันลบหมวดหมู่? (ลบได้เฉพาะที่ไม่มีโครงการ)');" title="ลบหมวดหมู่">
-                                                    <i class="bi bi-trash me-1"></i>ลบ
+                                                    <i class="bi bi-trash"></i> <span class="d-none d-md-inline">ลบ</span>
                                                 </a>
                                                 <?php else: ?>
                                                 <span class="text-muted"><i class="bi bi-lock"></i></span>
@@ -334,14 +339,14 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                             <label class="form-label fw-bold">งบตามแผน (งบขอตั้ง)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text">฿</span>
-                                                                                <input type="text" inputmode="decimal" name="amount" class="form-control currency-input" value="'.number_format($p['estimated_amount'], 0, '.', '').'" required '.$readonly_parent.'>
+                                                                                <input type="text" inputmode="decimal" name="amount" class="form-control currency-input" value="'.number_format($p['estimated_amount'], 0).'" required '.$readonly_parent.'>
                                                                             </div>
                                                                         </div>
                                                                         <div class="col-md-6">
                                                                             <label class="form-label fw-bold text-primary">งบจัดสรรจริง (งบที่อนุมัติแล้ว)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text bg-light text-primary border-primary-subtle">฿</span>
-                                                                                <input type="text" inputmode="decimal" name="allocated_amount" class="form-control border-primary-subtle currency-input" value="'.number_format($p['allocated_amount'], 0, '.', '').'" '.$readonly_parent.'>
+                                                                                <input type="text" inputmode="decimal" name="allocated_amount" class="form-control border-primary-subtle currency-input" value="'.number_format($p['allocated_amount'], 0).'" '.$readonly_parent.'>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -383,11 +388,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                     <td class="text-center cell-action">
                                                         <div class="d-flex justify-content-center gap-1">
                                                             <?php if (!$current_fy_is_closed): ?>
-                                                            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editProjectModal<?php echo $p['id']; ?>">
-                                                                <i class="bi bi-pencil me-1"></i>แก้ไข
+                                                            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editProjectModal<?php echo $p['id']; ?>" title="แก้ไข">
+                                                                <i class="bi bi-pencil"></i> <span class="d-none d-md-inline">แก้ไข</span>
                                                             </button>
-                                                            <a href="../../actions/plan/delete_project.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('ยืนยันลบ?');">
-                                                                <i class="bi bi-trash me-1"></i>ลบ
+                                                            <a href="../../actions/plan/delete_project.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-danger" title="ลบ">
+                                                                <i class="bi bi-trash"></i> <span class="d-none d-md-inline">ลบ</span>
                                                             </a>
                                                             <?php else: ?>
                                                             <span class="text-muted"><i class="bi bi-lock"></i></span>
@@ -420,12 +425,15 @@ $page_title = 'จัดการโครงการและหมวดห�
                     </div>
                 </div>
             </div>
+            </div>
             
         </div>
     </div>
     
     <!-- Modals -->
+    <div id="modalsContainer">
     <?php echo $modals_html; ?>
+    </div>
     
     <!-- Modal: Add Category -->
     <div class="modal fade" id="addCategoryModal" tabindex="-1">
@@ -597,11 +605,193 @@ $page_title = 'จัดการโครงการและหมวดห�
     </script>
 
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
-    <script src="../../assets/js/currency-formatter.js"></script>
+    <script src="../../assets/js/currency-formatter.js?v=<?php echo time(); ?>"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        // --- ระบบ AJAX สำหรับจัดการโครงการโดยไม่รีเฟรช ---
+        async function handleAjaxFormSubmit(event) {
+            event.preventDefault();
+            const form = event.target;
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalBtnText = submitBtn.innerHTML;
             
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> กำลังบันทึก...';
+            submitBtn.disabled = true;
+
+            try {
+                const formData = new FormData(form);
+                formData.append('ajax', '1'); // บอก Backend ว่านี่คือ AJAX
+
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    // ปิด Modal (ถ้าอยู่ใน Modal)
+                    const modalEl = form.closest('.modal');
+                    if (modalEl) {
+                        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                        if (modalInstance) {
+                            modalInstance.hide();
+                        }
+                    }
+                    
+                    // ล้างข้อมูลฟอร์ม
+                    form.reset();
+
+                    // แจ้งเตือนสำเร็จ
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'สำเร็จ',
+                        text: data.message,
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+
+                    // อัปเดตข้อมูลบนหน้าจอ
+                    refreshPageData();
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด',
+                        text: data.message || 'ไม่สามารถดำเนินการได้'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ข้อผิดพลาดระบบ',
+                    text: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้'
+                });
+            } finally {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        async function handleAjaxDelete(event) {
+            event.preventDefault();
+            const url = event.currentTarget.href;
+            
+            const result = await Swal.fire({
+                title: 'ยืนยันการลบ?',
+                text: "คุณแน่ใจหรือไม่ที่จะลบรายการนี้?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'ใช่, ลบเลย!',
+                cancelButtonText: 'ยกเลิก'
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    // แนบ ?ajax=1 ไปกับ URL
+                    const ajaxUrl = url + (url.includes('?') ? '&' : '?') + 'ajax=1';
+                    const response = await fetch(ajaxUrl, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.status === 'success') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'ลบสำเร็จ',
+                            text: data.message,
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                        refreshPageData();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'ลบไม่สำเร็จ',
+                            text: data.message || 'ไม่สามารถลบรายการนี้ได้'
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ข้อผิดพลาดระบบ',
+                        text: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้'
+                    });
+                }
+            }
+        }
+
+        async function refreshPageData() {
+            try {
+                // ดึงหน้าเดิมมาเพื่อสกัดเอา HTML ใหม่
+                const response = await fetch(window.location.href);
+                const htmlText = await response.text();
+                
+                // สร้าง DOM เสมือนเพื่อดึง element
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlText, 'text/html');
+                
+                // อัปเดต Summary Cards
+                const newSummary = doc.getElementById('summaryCardsContainer');
+                if (newSummary) {
+                    document.getElementById('summaryCardsContainer').innerHTML = newSummary.innerHTML;
+                }
+                
+                // อัปเดตตารางโครงการ
+                const newTable = doc.getElementById('projectTableContainer');
+                if (newTable) {
+                    document.getElementById('projectTableContainer').innerHTML = newTable.innerHTML;
+                    
+                    // อัปเดต Modals ด้วย (เพราะปุ่มแก้ไขอยู่ในตาราง แต่ modal อยู่ข้างนอก)
+                    const newModals = doc.getElementById('modalsContainer');
+                    if (newModals) {
+                        document.getElementById('modalsContainer').innerHTML = newModals.innerHTML;
+                    }
+
+                    // เนื่องจากตารางใหม่ถูกเพิ่มเข้ามา ต้อง bind event ใหม่ให้ฟอร์มใน modals และปุ่มลบ
+                    bindAjaxEvents();
+                    
+                    // อัปเดตสคริปต์ลูกน้ำสำหรับช่องกรอกตัวเลข
+                    if (typeof window.initCurrencyFormatters === 'function') {
+                        window.initCurrencyFormatters(document.getElementById('modalsContainer'));
+                        window.initCurrencyFormatters(document.getElementById('projectTableContainer'));
+                    }
+                }
+            } catch (error) {
+                console.error("Error refreshing data:", error);
+            }
+        }
+
+        function bindAjaxEvents() {
+            // ดักจับการส่งฟอร์มทั้งหมดในหน้านี้ (ที่มี action)
+            const forms = document.querySelectorAll('form[action]');
+            forms.forEach(form => {
+                // ยกเลิก event เดิมก่อนกันซ้ำ
+                form.removeEventListener('submit', handleAjaxFormSubmit);
+                form.addEventListener('submit', handleAjaxFormSubmit);
+            });
+
+            // ดักจับปุ่มลบ (ลบหมวดหมู่ และลบโครงการ)
+            const deleteLinks = document.querySelectorAll('a.btn-outline-danger[href*="delete_"]');
+            deleteLinks.forEach(link => {
+                // เอา onclick="return confirm(...)" ออกเพื่อใช้ Swal แทน
+                link.removeAttribute('onclick');
+                link.removeEventListener('click', handleAjaxDelete);
+                link.addEventListener('click', handleAjaxDelete);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            bindAjaxEvents();
         });
     </script>
 </body>

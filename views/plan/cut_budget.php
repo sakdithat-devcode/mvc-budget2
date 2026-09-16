@@ -42,7 +42,7 @@ if (isset($_SESSION['success'])) {
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
 </head>
-<body class="d-flex">
+<body class="d-flex" data-page="plan_cut_budget">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -83,6 +83,7 @@ if (isset($_SESSION['success'])) {
                     <h5 class="fw-bold text-dark mb-0">รายการเบิกจ่าย/โครงการ ที่สามารถตัดงบได้</h5>
                 </div>
                 
+                <div id="workflowTableContainer">
                 <div class="table-responsive">
                     <table class="table table-enterprise mb-0">
                         <thead style="background-color: #fef2f2;">
@@ -161,6 +162,7 @@ if (isset($_SESSION['success'])) {
                             <?php endif; ?>
                         </tbody>
                     </table>
+                </div>
                 </div>
             </div>
         </div>

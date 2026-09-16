@@ -78,26 +78,43 @@ $income_finance_paid = floatval($fs_used_data[2] ?? 0);
 $income_bank_remaining = $total_income - $income_finance_paid;
 
 // คำนวณส่วนต่างเพื่อให้ตัวเลขสอดคล้องกัน (อธิบายว่าทำไม ใช้ไปแล้ว != โอนแล้ว)
-$sql_budget_pending = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status IN ('pending_plan', 'pending_supply', 'pending_finance') AND is_deleted = 0 AND fiscal_year_id = $current_fy AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
-$res_bp = $conn->query($sql_budget_pending);
-$budget_pending_amt = ($res_bp && $row = $res_bp->fetch_assoc()) ? floatval($row['total']) : 0;
 
-$sql_budget_cross = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status = 'completed' AND is_finance_paid = 1 AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 2 AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
+// 1. เงินงบประมาณ: แผนตัดงบแล้ว แต่การเงินยังไม่โอน (รอโอน)
+$sql_budget_wait_transfer = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+    WHERE status = 'pending_finance' AND is_deleted = 0 AND fiscal_year_id = $current_fy 
+    AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
+$res_bw = $conn->query($sql_budget_wait_transfer);
+$budget_wait_transfer = ($res_bw && $row = $res_bw->fetch_assoc()) ? floatval($row['total']) : 0;
+
+// 2. เงินงบประมาณ: การเงินโอนแล้ว แต่ยังไม่เคลียร์เข้าโครงการ (เงินยืมรอเคลียร์ / รอแผนตัดงบ)
+$sql_budget_borrow_unsettled = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+    WHERE is_finance_paid = 1 AND status IN ('pending_plan', 'pending_supply', 'borrow_finance_paid', 'pending_plan_clear') 
+    AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 1";
+$res_bbu = $conn->query($sql_budget_borrow_unsettled);
+$budget_borrow_unsettled = ($res_bbu && $row = $res_bbu->fetch_assoc()) ? floatval($row['total']) : 0;
+
+// 3. เงินงบประมาณ: โครงการเป็นเงินงบ แต่เบิกจ่ายจริงจากเงินรายได้
+$sql_budget_cross = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+    WHERE status = 'completed' AND is_finance_paid = 1 AND is_deleted = 0 AND fiscal_year_id = $current_fy 
+    AND actual_funding_source_id = 2 
+    AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
 $res_bc = $conn->query($sql_budget_cross);
 $budget_cross_amt = ($res_bc && $row = $res_bc->fetch_assoc()) ? floatval($row['total']) : 0;
 
-$sql_budget_borrow = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status = 'borrow_finance_paid' AND is_deleted = 0 AND fiscal_year_id = $current_fy AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
-$res_bb = $conn->query($sql_budget_borrow);
-$budget_borrow_pending_amt = ($res_bb && $row = $res_bb->fetch_assoc()) ? floatval($row['total']) : 0;
+// รายได้สถานศึกษา
+// 1. รายได้: แผนตัดงบแล้ว แต่การเงินยังไม่โอน
+$sql_income_wait_transfer = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+    WHERE status = 'pending_finance' AND is_deleted = 0 AND fiscal_year_id = $current_fy 
+    AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 2)";
+$res_iw = $conn->query($sql_income_wait_transfer);
+$income_wait_transfer = ($res_iw && $row = $res_iw->fetch_assoc()) ? floatval($row['total']) : 0;
 
-$sql_income_borrow = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status = 'borrow_finance_paid' AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 2";
-$res_ib = $conn->query($sql_income_borrow);
-$income_borrow_pending_amt = ($res_ib && $row = $res_ib->fetch_assoc()) ? floatval($row['total']) : 0;
-
-// หา pending ของรายได้สถานศึกษาด้วย
-$sql_income_pending = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE status IN ('pending_plan', 'pending_supply', 'pending_finance') AND is_deleted = 0 AND fiscal_year_id = $current_fy AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 2)";
-$res_ip = $conn->query($sql_income_pending);
-$income_pending_amt = ($res_ip && $row = $res_ip->fetch_assoc()) ? floatval($row['total']) : 0;
+// 2. รายได้: การเงินโอนแล้ว แต่ยังไม่เคลียร์เข้าโครงการ
+$sql_income_borrow_unsettled = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+    WHERE is_finance_paid = 1 AND status IN ('pending_plan', 'pending_supply', 'borrow_finance_paid', 'pending_plan_clear') 
+    AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 2";
+$res_ibu = $conn->query($sql_income_borrow_unsettled);
+$income_borrow_unsettled = ($res_ibu && $row = $res_ibu->fetch_assoc()) ? floatval($row['total']) : 0;
 
 $page_title = 'ภาพรวมโครงการและงบประมาณ';
 ?>
@@ -173,17 +190,17 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 <div>
                                     <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
                                     <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($budget_actual, 0); ?></h3>
-                                    <?php if($budget_pending_amt > 0 || $budget_cross_amt > 0 || $budget_borrow_pending_amt > 0): ?>
-                                    <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.2;">
-                                        <div class="opacity-75 mb-1" style="font-size: 0.75rem;">ส่วนต่างจากบัญชี เกิดจาก:</div>
-                                        <?php if($budget_pending_amt > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> รอโอน: ฿<?php echo number_format($budget_pending_amt, 0); ?></div>
+                                    <?php if($budget_wait_transfer > 0 || $budget_cross_amt > 0 || $budget_borrow_unsettled > 0): ?>
+                                    <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.3;">
+                                        <div class="opacity-75 mb-1" style="font-size: 0.75rem; font-weight: 500;">รายละเอียดส่วนต่างบัญชี:</div>
+                                        <?php if($budget_wait_transfer > 0): ?>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> โครงการใช้แล้ว รอการเงินโอน: <span class="fw-bold">฿<?php echo number_format($budget_wait_transfer, 0); ?></span></div>
+                                        <?php endif; ?>
+                                        <?php if($budget_borrow_unsettled > 0): ?>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($budget_borrow_unsettled, 0); ?></span></div>
                                         <?php endif; ?>
                                         <?php if($budget_cross_amt > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-arrow-left-right me-1"></i> จ่ายจากรายได้: ฿<?php echo number_format($budget_cross_amt, 0); ?></div>
-                                        <?php endif; ?>
-                                        <?php if($budget_borrow_pending_amt > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> เงินยืมรอเคลียร์: ฿<?php echo number_format($budget_borrow_pending_amt, 0); ?></div>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-arrow-left-right me-1"></i> โครงการงบฯ แต่จ่ายจากรายได้: <span class="fw-bold">฿<?php echo number_format($budget_cross_amt, 0); ?></span></div>
                                         <?php endif; ?>
                                     </div>
                                     <?php endif; ?>
@@ -270,14 +287,14 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 <div>
                                     <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
                                     <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($income_actual, 0); ?></h3>
-                                    <?php if($income_pending_amt > 0 || $income_borrow_pending_amt > 0): ?>
-                                    <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.2;">
-                                        <div class="opacity-75 mb-1" style="font-size: 0.75rem;">ส่วนต่างจากบัญชี เกิดจาก:</div>
-                                        <?php if($income_pending_amt > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> รอโอน: ฿<?php echo number_format($income_pending_amt, 0); ?></div>
+                                    <?php if($income_wait_transfer > 0 || $income_borrow_unsettled > 0): ?>
+                                    <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.3;">
+                                        <div class="opacity-75 mb-1" style="font-size: 0.75rem; font-weight: 500;">รายละเอียดส่วนต่างบัญชี:</div>
+                                        <?php if($income_wait_transfer > 0): ?>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> โครงการใช้แล้ว รอการเงินโอน: <span class="fw-bold">฿<?php echo number_format($income_wait_transfer, 0); ?></span></div>
                                         <?php endif; ?>
-                                        <?php if($income_borrow_pending_amt > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> เงินยืมรอเคลียร์: ฿<?php echo number_format($income_borrow_pending_amt, 0); ?></div>
+                                        <?php if($income_borrow_unsettled > 0): ?>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($income_borrow_unsettled, 0); ?></span></div>
                                         <?php endif; ?>
                                     </div>
                                     <?php endif; ?>

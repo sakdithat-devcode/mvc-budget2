@@ -45,7 +45,7 @@ if (isset($_SESSION['success'])) {
     <link href="../../assets/css/style.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
-<body class="d-flex">
+<body class="d-flex" data-page="plan_borrow_trip">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -74,6 +74,7 @@ if (isset($_SESSION['success'])) {
                     <h5 class="fw-bold text-dark mb-0">รายการขอยืมเงินที่รอการอนุมัติ</h5>
                 </div>
                 
+                <div id="workflowTableContainer">
                 <div class="table-responsive">
                     <table class="table table-enterprise mb-0">
                         <thead style="background-color: #fef2f2;">
@@ -136,6 +137,7 @@ if (isset($_SESSION['success'])) {
                             <?php endif; ?>
                         </tbody>
                     </table>
+                </div>
                 </div>
             </div>
         </div>

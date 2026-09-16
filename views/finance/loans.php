@@ -76,7 +76,7 @@ if (isset($_SESSION['success'])) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="d-flex">
+<body class="d-flex" data-page="finance_active_loans">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
@@ -121,6 +121,7 @@ if (isset($_SESSION['success'])) {
                 <div class="card-header bg-white border-0 p-4">
                     <h5 class="fw-bold text-dark mb-0">ประวัติรายการเงินยืมทั้งหมด</h5>
                 </div>
+                <div id="workflowTableContainer">
                 <div class="table-responsive">
                     <table class="table table-enterprise mb-0">
                         <thead class="bg-light">
@@ -174,7 +175,7 @@ if (isset($_SESSION['success'])) {
                         </tbody>
                     </table>
                 </div>
-            </div>
+                </div>
         </div>
     </div>
     
