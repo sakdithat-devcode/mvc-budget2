@@ -356,30 +356,39 @@ if (isset($_SESSION['success'])) {
                 return;
             }
 
-            const selectedOption = projSelect.options[projSelect.selectedIndex];
             const amount = parseFloat(amountInput.value.replace(/,/g, '')) || 0;
-
-            if (selectedOption && selectedOption.value) {
+            
+            if (amount === 0 && (!projSelect || !projSelect.value)) {
+                slipPreview.classList.add('d-none');
+                return;
+            }
+            
+            slipPreview.classList.remove('d-none');
+            slipDeduct.textContent = '-฿' + amount.toLocaleString('en-US');
+            
+            if (projSelect && projSelect.value) {
+                const selectedOption = projSelect.options[projSelect.selectedIndex];
                 const balance = parseFloat(selectedOption.getAttribute('data-rem')) || 0;
                 const net = balance - amount;
 
                 slipBalance.textContent = '฿' + balance.toLocaleString('en-US');
-                slipDeduct.textContent = '-฿' + amount.toLocaleString('en-US');
                 slipNet.textContent = '฿' + net.toLocaleString('en-US');
 
                 if (net < 0) {
-                    slipNet.classList.remove('text-success');
+                    slipNet.classList.remove('text-success', 'text-muted');
                     slipNet.classList.add('text-danger');
                     slipWarning.classList.remove('d-none');
                 } else {
-                    slipNet.classList.remove('text-danger');
+                    slipNet.classList.remove('text-danger', 'text-muted');
                     slipNet.classList.add('text-success');
                     slipWarning.classList.add('d-none');
                 }
-
-                slipPreview.classList.remove('d-none');
             } else {
-                slipPreview.classList.add('d-none');
+                slipBalance.textContent = 'กรุณาเลือกโครงการ';
+                slipNet.textContent = '-';
+                slipNet.classList.remove('text-success', 'text-danger');
+                slipNet.classList.add('text-muted');
+                slipWarning.classList.add('d-none');
             }
         }
         

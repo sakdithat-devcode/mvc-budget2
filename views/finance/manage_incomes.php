@@ -189,12 +189,31 @@ $total_all_balance = $total_all_received - $total_all_used;
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงิน (บาท) <span class="text-danger">*</span></label>
-                            <input type="text" inputmode="numeric" name="amount" class="form-control currency-input" placeholder="0" required>
+                            <input type="text" inputmode="numeric" name="amount" id="addIncomeAmount" class="form-control currency-input fw-bold text-success" placeholder="0" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">ประเภทเงินรายได้</label>
                             <input type="text" class="form-control" value="งบรายได้สถานศึกษา" disabled>
                             <input type="hidden" name="funding_source_id" value="2">
+                        </div>
+
+                        <!-- Slip Preview -->
+                        <div class="slip-preview bg-light p-3 rounded-3 border mt-3 d-none" id="addSlipPreview">
+                            <div class="d-flex align-items-center mb-2 pb-2 border-bottom text-muted small fw-bold">
+                                <i class="bi bi-receipt-cutoff me-1 text-primary"></i> สลิปจำลองยอดเงินคงเหลือ
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span class="text-muted">ยอดคงเหลือเดิม:</span>
+                                <span class="fw-bold text-dark" id="addSlipBalance">฿<?php echo number_format($total_all_balance, 0); ?></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
+                                <span class="text-muted">รับเข้ารอบนี้:</span>
+                                <span class="fw-bold text-success" id="addSlipIncome">+฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold text-dark">ยอดเงินคงเหลือใหม่:</span>
+                                <span class="fw-bold text-primary fs-5" id="addSlipNet">฿0.00</span>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
@@ -281,19 +300,42 @@ $total_all_balance = $total_all_received - $total_all_used;
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="../../assets/js/currency-formatter.js"></script>
     <script>
-        <?php if ($message): ?>
-        const Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add Slip Preview Logic
+            const addAmountInput = document.getElementById('addIncomeAmount');
+            const addSlipPreview = document.getElementById('addSlipPreview');
+            const addSlipIncome = document.getElementById('addSlipIncome');
+            const addSlipNet = document.getElementById('addSlipNet');
+            const currentBalance = <?php echo $total_all_balance; ?>;
+
+            if (addAmountInput) {
+                addAmountInput.addEventListener('input', function() {
+                    const amount = parseFloat(this.value.replace(/,/g, '')) || 0;
+                    if (amount > 0) {
+                        const net = currentBalance + amount;
+                        addSlipIncome.textContent = '+฿' + amount.toLocaleString('en-US');
+                        addSlipNet.textContent = '฿' + net.toLocaleString('en-US');
+                        addSlipPreview.classList.remove('d-none');
+                    } else {
+                        addSlipPreview.classList.add('d-none');
+                    }
+                });
+            }
+
+            <?php if ($message): ?>
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
+            Toast.fire({
+                icon: '<?php echo isset($_SESSION['error']) ? 'error' : 'success'; ?>',
+                title: '<?php echo addslashes($message); ?>'
+            });
+            <?php endif; ?>
         });
-        Toast.fire({
-            icon: '<?php echo isset($_SESSION['error']) ? 'error' : 'success'; ?>',
-            title: '<?php echo addslashes($message); ?>'
-        });
-        <?php endif; ?>
     </script>
 </body>
 </html>

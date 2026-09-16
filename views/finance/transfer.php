@@ -206,17 +206,20 @@ foreach($funding_sources as $fs) {
                         </div>
                         
                         <!-- Slip Preview -->
-                        <div class="slip-preview bg-light p-3 rounded border d-none" id="slipPreview<?php echo $t['id']; ?>">
-                            <div class="d-flex justify-content-between mb-2">
+                        <div class="slip-preview bg-light p-3 rounded-3 border mt-3 d-none" id="slipPreview<?php echo $t['id']; ?>">
+                            <div class="d-flex align-items-center mb-2 pb-2 border-bottom text-muted small fw-bold">
+                                <i class="bi bi-receipt-cutoff me-1 text-primary"></i> สลิปจำลองการตัดงบ / ยอดเงินคงเหลือ
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
                                 <span class="text-muted">ยอดคงเหลือในกระเป๋า:</span>
                                 <span class="fw-bold text-dark" id="slipBalance<?php echo $t['id']; ?>">฿0.00</span>
                             </div>
-                            <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                            <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                 <span class="text-muted">หักโอนจ่ายรอบนี้:</span>
                                 <span class="fw-bold text-danger">-฿<?php echo isset($t['amount']) ? number_format($t['amount'], 0) : '0.00'; ?></span>
                             </div>
                             <div class="d-flex justify-content-between">
-                                <span class="fw-bold">ยอดเงินคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-dark">ยอดเงินคงเหลือสุทธิ:</span>
                                 <span class="fw-bold text-success fs-5" id="slipNet<?php echo $t['id']; ?>">฿0.00</span>
                             </div>
                         </div>

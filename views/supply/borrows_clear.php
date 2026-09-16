@@ -118,8 +118,27 @@ if (isset($_SESSION['success'])) {
                                                         </div>
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">ยอดเงินที่จ่ายจริงตามบิล (บาท) <span class="text-danger">*</span></label>
-                                                            <input type="text" inputmode="numeric" name="actual_amount" class="form-control form-control-enterprise currency-input" value="'.number_format($t['amount'], 0, '', '').'" required>
+                                                            <input type="text" inputmode="numeric" name="actual_amount" class="form-control form-control-enterprise currency-input clear-amount-input" data-id="'.$t['id'].'" data-amount="'.$t['amount'].'" value="'.number_format($t['amount'], 0, '', '').'" required>
                                                             <small class="text-muted mt-1 d-block">หากมีเงินทอน ให้ใส่เฉพาะยอดที่จ่ายจริงตามบิลเท่านั้น</small>
+                                                        </div>
+                                                        
+                                                        <!-- Slip Preview -->
+                                                        <div class="slip-preview bg-light p-3 rounded-3 border mt-3 d-none" id="clearSlipPreview'.$t['id'].'">
+                                                            <div class="d-flex align-items-center mb-2 pb-2 border-bottom text-muted small fw-bold">
+                                                                <i class="bi bi-receipt-cutoff me-1 text-primary"></i> สลิปคำนวณเงินทอน
+                                                            </div>
+                                                            <div class="d-flex justify-content-between mb-2 small">
+                                                                <span class="text-muted">ยอดที่ยืมไป:</span>
+                                                                <span class="fw-bold text-dark">฿'.number_format($t['amount'], 0).'</span>
+                                                            </div>
+                                                            <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
+                                                                <span class="text-muted">จ่ายจริงตามบิล:</span>
+                                                                <span class="fw-bold text-danger" id="clearSlipActual'.$t['id'].'">-฿0.00</span>
+                                                            </div>
+                                                            <div class="d-flex justify-content-between">
+                                                                <span class="fw-bold text-dark">ยอดเงินทอน (ต้องส่งคืน):</span>
+                                                                <span class="fw-bold text-success fs-5" id="clearSlipChange'.$t['id'].'">฿0.00</span>
+                                                            </div>
                                                         </div>
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">หมายเหตุเพิ่มเติม</label>
@@ -180,7 +199,42 @@ if (isset($_SESSION['success'])) {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            
+            const amountInputs = document.querySelectorAll('.clear-amount-input');
+            amountInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    const id = this.getAttribute('data-id');
+                    const borrowed = parseFloat(this.getAttribute('data-amount')) || 0;
+                    const actual = parseFloat(this.value.replace(/,/g, '')) || 0;
+                    const change = borrowed - actual;
+                    
+                    const preview = document.getElementById('clearSlipPreview' + id);
+                    const actualEl = document.getElementById('clearSlipActual' + id);
+                    const changeEl = document.getElementById('clearSlipChange' + id);
+                    
+                    if (actual >= 0) {
+                        actualEl.textContent = '-฿' + actual.toLocaleString('en-US');
+                        changeEl.textContent = '฿' + (change > 0 ? change : 0).toLocaleString('en-US');
+                        
+                        if (change < 0) {
+                            changeEl.classList.remove('text-success');
+                            changeEl.classList.add('text-danger');
+                            changeEl.textContent = 'เกินงบ: -฿' + Math.abs(change).toLocaleString('en-US');
+                        } else {
+                            changeEl.classList.remove('text-danger');
+                            changeEl.classList.add('text-success');
+                        }
+                        
+                        preview.classList.remove('d-none');
+                    } else {
+                        preview.classList.add('d-none');
+                    }
+                });
+                
+                // Trigger once on load to show initial state if needed
+                if (input.value) {
+                    input.dispatchEvent(new Event('input'));
+                }
+            });
         });
     </script>
 </body>

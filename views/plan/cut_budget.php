@@ -210,26 +210,31 @@ if (isset($_SESSION['success'])) {
                             </div>
                         </div>
                         
-                        <!-- Calculation Block -->
-                        <div class="card bg-light border-0 mt-3 p-3 rounded-3" id="calc_block" style="display: none;">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">ยอดคงเหลือในโครงการ:</span>
-                                <span class="fw-bold text-dark" id="calc_rem">฿0.00</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">หักจ่ายเงินรอบนี้:</span>
-                                <span class="fw-bold text-danger" id="calc_deduct">-฿0.00</span>
-                            </div>
-                            <hr class="my-2">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold text-dark">ยอดคงเหลือสุทธิ:</span>
-                                <span class="fw-bold text-success fs-5" id="calc_net">฿0.00</span>
-                            </div>
-                        </div>
-                        
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงินที่ต้องตัดงบ (บาท) <span class="text-danger">*</span></label>
                             <input type="text" inputmode="numeric" name="amount" id="assign_amount" class="form-control fw-bold text-danger currency-input" oninput="updateCalculation()" required>
+                        </div>
+                        
+                        <!-- Slip Preview -->
+                        <div class="slip-preview bg-light p-3 rounded-3 border mt-3 d-none" id="calc_block">
+                            <div class="d-flex align-items-center mb-2 pb-2 border-bottom text-muted small fw-bold">
+                                <i class="bi bi-receipt-cutoff me-1 text-primary"></i> สลิปจำลองการตัดงบ
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span class="text-muted">ยอดคงเหลือในโครงการ:</span>
+                                <span class="fw-bold text-dark" id="calc_rem">฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
+                                <span class="text-muted">หักตัดงบรอบนี้:</span>
+                                <span class="fw-bold text-danger" id="calc_deduct">-฿0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold text-dark">ยอดเงินคงเหลือสุทธิ:</span>
+                                <span class="fw-bold text-success fs-5" id="calc_net">฿0.00</span>
+                            </div>
+                            <div class="text-danger small mt-2 d-none" id="calc_warning">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> ยอดเงินโครงการไม่เพียงพอสำหรับการตัดงบครั้งนี้
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 bg-white rounded-bottom-4">
@@ -378,30 +383,48 @@ if (isset($_SESSION['success'])) {
         function updateCalculation() {
             const select = document.getElementById('assign_project');
             const calcBlock = document.getElementById('calc_block');
+            const amountInput = document.getElementById('assign_amount');
             
-            if (!select || !select.value) {
-                if (calcBlock) calcBlock.style.display = 'none';
+            const amount = parseFloat(amountInput.value.replace(/,/g, '')) || 0;
+            
+            if (amount === 0 && (!select || !select.value)) {
+                if (calcBlock) calcBlock.classList.add('d-none');
                 return;
             }
             
-            const option = select.options[select.selectedIndex];
-            const remaining = parseFloat(option.getAttribute('data-remaining')) || 0;
-            const deduct = parseFloat(document.getElementById('assign_amount').value.replace(/,/g, '')) || 0;
-            const net = remaining - deduct;
+            if (calcBlock) calcBlock.classList.remove('d-none');
             
-            document.getElementById('calc_rem').innerText = '฿' + remaining.toLocaleString('en-US');
-            document.getElementById('calc_deduct').innerText = '-฿' + deduct.toLocaleString('en-US');
+            const calcRem = document.getElementById('calc_rem');
+            const calcDeduct = document.getElementById('calc_deduct');
+            const calcNet = document.getElementById('calc_net');
+            const calcWarning = document.getElementById('calc_warning');
             
-            const netEl = document.getElementById('calc_net');
-            netEl.innerText = '฿' + net.toLocaleString('en-US');
+            calcDeduct.innerText = '-฿' + amount.toLocaleString('en-US');
             
-            if (net < 0) {
-                netEl.className = 'fw-bold text-danger fs-5';
+            if (select && select.value) {
+                const option = select.options[select.selectedIndex];
+                const remaining = parseFloat(option.getAttribute('data-remaining')) || 0;
+                const net = remaining - amount;
+                
+                calcRem.innerText = '฿' + remaining.toLocaleString('en-US');
+                calcNet.innerText = '฿' + net.toLocaleString('en-US');
+                
+                if (net < 0) {
+                    calcNet.classList.remove('text-success', 'text-muted');
+                    calcNet.classList.add('text-danger');
+                    if (calcWarning) calcWarning.classList.remove('d-none');
+                } else {
+                    calcNet.classList.remove('text-danger', 'text-muted');
+                    calcNet.classList.add('text-success');
+                    if (calcWarning) calcWarning.classList.add('d-none');
+                }
             } else {
-                netEl.className = 'fw-bold text-success fs-5';
+                calcRem.innerText = 'กรุณาเลือกโครงการ';
+                calcNet.innerText = '-';
+                calcNet.classList.remove('text-success', 'text-danger');
+                calcNet.classList.add('text-muted');
+                if (calcWarning) calcWarning.classList.add('d-none');
             }
-            
-            if (calcBlock) calcBlock.style.display = 'block';
         }
         
         // Reset modal on open
