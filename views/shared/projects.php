@@ -31,18 +31,22 @@ $matrix = [];
 $periods = [];
 $budget_allocated = 0;
 $budget_actual = 0;
+$budget_finance_paid = 0;
 $income_allocated = 0;
 $income_actual = 0;
+$income_finance_paid = 0;
 
 foreach ($projects as $p) {
     $cat_projects[$p['category_id']][] = $p;
     if ($p['funding_source_id'] == 2) {
         $income_allocated += $p['allocated_amount'];
         $income_actual += $p['actual_amount'];
+        $income_finance_paid += $finance_paid_data[$p['id']] ?? 0;
     } else {
         // Default to Budget for null or 1 (งบประมาณ)
         $budget_allocated += $p['allocated_amount'];
         $budget_actual += $p['actual_amount'];
+        $budget_finance_paid += $finance_paid_data[$p['id']] ?? 0;
     }
 }
 
@@ -65,13 +69,7 @@ if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
 
 $income_remaining = $total_income - $income_actual;
 
-// ดึงยอดโอนเงินจริง (การเงินตัด) แบบแยกตามแหล่งเงินเพื่อสรุปบัญชี
-$sql_fs_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IN (1, 2) AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
-$res_fs_used = $conn->query($sql_fs_used);
-$fs_used_data = [];
-if($res_fs_used) { while($r = $res_fs_used->fetch_assoc()) { $fs_used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
-
-$budget_finance_paid = floatval($fs_used_data[1] ?? 0);
+// คำนวณ เบิกจ่ายบัญชี (การเงินโอนแล้ว) ย้ายไปทำใน loop ด้านบนแล้ว เพื่อให้ตรงกับตาราง
 $budget_bank_remaining = $budget_allocated - $budget_finance_paid;
 
 $income_finance_paid = floatval($fs_used_data[2] ?? 0);

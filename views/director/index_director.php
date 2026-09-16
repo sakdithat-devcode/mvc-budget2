@@ -70,11 +70,12 @@ $totalRemaining = $totalEstimated - $totalActual;
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="d-flex bg-light">
+<body class="d-flex bg-light" data-page="director_dashboard">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1 d-flex flex-column" style="min-width: 0;">
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper p-4 flex-grow-1 overflow-auto">
+            <div id="workflowTableContainer">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">Dashboard ผู้บริหาร - ภาพรวมงบประมาณ</h4>
             </div>
@@ -217,10 +218,12 @@ $totalRemaining = $totalEstimated - $totalActual;
             </div>
 
             <!-- Removed Charts, Tables, and Drill-Down as requested -->
+            </div>
         </div>
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/live-updates.js"></script>
     <script>
         // Charts removed
 

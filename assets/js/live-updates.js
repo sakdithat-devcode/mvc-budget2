@@ -99,27 +99,41 @@
         const pageData = document.body.dataset.page; // e.g. "plan_cut_budget"
         if (!pageData) return;
 
-        // ถ้ายอดใหม่ > ยอดเก่า แสดงว่ามีคำขอใหม่เข้ามา
-        if (previousCounts[pageData] !== undefined && newCounts[pageData] > previousCounts[pageData]) {
+        if (previousCounts[pageData] !== undefined) {
+            let shouldReload = false;
             
-            let message = 'มีรายการคำขอใหม่เข้ามา';
-            if (pageData === 'plan_cut_budget') message = 'มีคำขอตัดงบประมาณใหม่เข้ามา';
-            else if (pageData === 'plan_borrow_trip') message = 'มีคำขออนุมัติยืมไปราชการใหม่เข้ามา';
-            else if (pageData === 'plan_clear_borrow') message = 'มีรายการเคลียร์เงินยืมใหม่เข้ามา';
-            else if (pageData === 'supply_purchase') message = 'มีคำขอจัดซื้อจัดจ้างใหม่เข้ามา';
-            else if (pageData === 'supply_borrow') message = 'มีรายการเคลียร์บิลเงินยืมโครงการใหม่เข้ามา';
-            else if (pageData === 'finance_active_loans') message = 'มีรายการขอยืมเงินใหม่เข้ามา';
-            else if (pageData === 'finance_transfer') message = 'มีรายการรอโอนเงินเบิกจ่ายใหม่เข้ามา';
-
-            // เช็คว่ามี Modal เปิดค้างอยู่หรือไม่
-            const openModal = document.querySelector('.modal.show');
-            if (openModal) {
-                showToastNotification(message + ' กรุณารีเฟรชหน้าเว็บเมื่อสะดวก', 'info');
-                return;
+            if (pageData === 'director_dashboard') {
+                if (newCounts['director_dashboard'] !== previousCounts['director_dashboard'] || 
+                    newCounts['director_dashboard_amount'] !== previousCounts['director_dashboard_amount']) {
+                    shouldReload = true;
+                }
+            } else {
+                if (newCounts[pageData] > previousCounts[pageData]) {
+                    shouldReload = true;
+                }
             }
 
-            // ถ้ายอดเพิ่มขึ้น และไม่ได้เปิด Modal อยู่ -> โหลดตารางใหม่
-            reloadTableContainer(message);
+            if (shouldReload) {
+                let message = 'มีรายการคำขอใหม่เข้ามา';
+                if (pageData === 'plan_cut_budget') message = 'มีคำขอตัดงบประมาณใหม่เข้ามา';
+                else if (pageData === 'plan_borrow_trip') message = 'มีคำขออนุมัติยืมไปราชการใหม่เข้ามา';
+                else if (pageData === 'plan_clear_borrow') message = 'มีรายการเคลียร์เงินยืมใหม่เข้ามา';
+                else if (pageData === 'supply_purchase') message = 'มีคำขอจัดซื้อจัดจ้างใหม่เข้ามา';
+                else if (pageData === 'supply_borrow') message = 'มีรายการเคลียร์บิลเงินยืมโครงการใหม่เข้ามา';
+                else if (pageData === 'finance_active_loans') message = 'มีรายการขอยืมเงินใหม่เข้ามา';
+                else if (pageData === 'finance_transfer') message = 'มีรายการรอโอนเงินเบิกจ่ายใหม่เข้ามา';
+                else if (pageData === 'director_dashboard') message = 'มีข้อมูลสถานะการเบิกจ่ายเปลี่ยนแปลง';
+
+                // เช็คว่ามี Modal เปิดค้างอยู่หรือไม่
+                const openModal = document.querySelector('.modal.show');
+                if (openModal) {
+                    showToastNotification(message + ' กรุณารีเฟรชหน้าเว็บเมื่อสะดวก', 'info');
+                    return;
+                }
+
+                // ถ้ายอดเพิ่มขึ้น (หรือมีการเปลี่ยนแปลงสำหรับผู้บริหาร) และไม่ได้เปิด Modal อยู่ -> โหลดตารางใหม่
+                reloadTableContainer(message);
+            }
         }
     }
 

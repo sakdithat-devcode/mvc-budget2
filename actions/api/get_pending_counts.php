@@ -45,6 +45,12 @@ if ($conn && $role !== 'unknown') {
     } elseif ($role === 'finance') {
         $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_finance'");
         $pending_counts['finance_transfer'] = $r ? (int)$r->fetch_array()[0] : 0;
+    } elseif ($role === 'director') {
+        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status IN ('pending_supply', 'pending_plan', 'pending_plan_clear', 'pending_finance')");
+        $pending_counts['director_dashboard'] = $r ? (int)$r->fetch_array()[0] : 0;
+        
+        $r2 = $conn->query("SELECT SUM(amount) FROM transactions WHERE status IN ('pending_supply', 'pending_plan', 'pending_plan_clear', 'pending_finance')");
+        $pending_counts['director_dashboard_amount'] = $r2 ? (int)$r2->fetch_array()[0] : 0;
     }
 }
 

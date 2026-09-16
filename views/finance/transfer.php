@@ -195,12 +195,11 @@ foreach($funding_sources as $fs) {
                         <div class="mb-3">
                             <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
                             <select name="funding_source_id" class="form-select fs-select" data-tx-id="<?php echo $t['id']; ?>" data-amount="<?php echo $transferAmount; ?>" required>
-                                <option value="">-- กรุณาเลือกกระเป๋าเงิน --</option>
+                                <option value="" selected>-- กรุณาเลือกกระเป๋าเงิน --</option>
                                 <?php foreach ($funding_sources as $fs): 
                                     if(!in_array($fs['id'], [1, 2])) continue;
-                                    $selected = ($t['actual_funding_source_id'] == $fs['id']) ? 'selected' : '';
                                 ?>
-                                <option value="<?php echo $fs['id']; ?>" <?php echo $selected; ?>><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -233,6 +232,7 @@ foreach($funding_sources as $fs) {
         </div>
     </div>
     <?php endforeach; ?>
+            </div>
 
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -285,37 +285,35 @@ foreach($funding_sources as $fs) {
         
         const fsBalances = <?php echo json_encode($fs_balances); ?>;
         
-        document.addEventListener('DOMContentLoaded', function() {
-            const selects = document.querySelectorAll('.fs-select');
-            selects.forEach(select => {
-                select.addEventListener('change', function() {
-                    const txId = this.getAttribute('data-tx-id');
-                    const txAmount = parseFloat(this.getAttribute('data-amount')) || 0;
-                    const slipPreview = document.getElementById('slipPreview' + txId);
-                    const slipBalance = document.getElementById('slipBalance' + txId);
-                    const slipNet = document.getElementById('slipNet' + txId);
+        document.addEventListener('change', function(e) {
+            if (e.target && e.target.classList.contains('fs-select')) {
+                const select = e.target;
+                const txId = select.getAttribute('data-tx-id');
+                const txAmount = parseFloat(select.getAttribute('data-amount')) || 0;
+                const slipPreview = document.getElementById('slipPreview' + txId);
+                const slipBalance = document.getElementById('slipBalance' + txId);
+                const slipNet = document.getElementById('slipNet' + txId);
+                
+                if (select.value && fsBalances[select.value] !== undefined) {
+                    const balance = parseFloat(fsBalances[select.value]);
+                    const net = balance - txAmount;
                     
-                    if (this.value && fsBalances[this.value] !== undefined) {
-                        const balance = parseFloat(fsBalances[this.value]);
-                        const net = balance - txAmount;
-                        
-                        slipBalance.textContent = '฿' + balance.toLocaleString('en-US');
-                        slipNet.textContent = '฿' + net.toLocaleString('en-US');
-                        
-                        if (net < 0) {
-                            slipNet.classList.remove('text-success');
-                            slipNet.classList.add('text-danger');
-                        } else {
-                            slipNet.classList.remove('text-danger');
-                            slipNet.classList.add('text-success');
-                        }
-                        
-                        slipPreview.classList.remove('d-none');
+                    slipBalance.textContent = '฿' + balance.toLocaleString('en-US');
+                    slipNet.textContent = '฿' + net.toLocaleString('en-US');
+                    
+                    if (net < 0) {
+                        slipNet.classList.remove('text-success');
+                        slipNet.classList.add('text-danger');
                     } else {
-                        slipPreview.classList.add('d-none');
+                        slipNet.classList.remove('text-danger');
+                        slipNet.classList.add('text-success');
                     }
-                });
-            });
+                    
+                    slipPreview.classList.remove('d-none');
+                } else {
+                    slipPreview.classList.add('d-none');
+                }
+            }
         });
     </script>
 </body>

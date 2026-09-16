@@ -67,12 +67,12 @@ if (isset($_SESSION['success'])) {
                 </div>
             </div>
             
+            <div id="workflowTableContainer">
             <div class="card card-enterprise border-0 overflow-hidden mb-4">
                 <div class="card-header bg-white border-0 p-4">
-                    <h5 class="fw-bold text-dark mb-0">รายการรอดำเนินการ (Pending Requests)</h5>
+                    <h5 class="fw-bold text-dark mb-0">รายการที่รอดำเนินการ (Pending Requests)</h5>
                 </div>
                 
-                <div id="workflowTableContainer">
                 <div class="table-responsive">
                     <table class="table table-enterprise mb-0">
                         <thead>
@@ -186,53 +186,54 @@ if (isset($_SESSION['success'])) {
                         </tbody>
                     </table>
                 </div>
-                </div>
+            </div>
+            <!-- Modals -->
+            <?php echo $modals_html ?? ''; ?>
             </div>
         </div>
     </div>
-    
-    <!-- Modals (Moved outside of table to fix layout flickering) -->
-    <?php echo $modals_html ?? ''; ?>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="../../assets/js/currency-formatter.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
     <script>
+        document.addEventListener('input', function(e) {
+            if (e.target && e.target.classList.contains('clear-amount-input')) {
+                const input = e.target;
+                const id = input.getAttribute('data-id');
+                const borrowed = parseFloat(input.getAttribute('data-amount')) || 0;
+                const actual = parseFloat(input.value.replace(/,/g, '')) || 0;
+                const change = borrowed - actual;
+                
+                const preview = document.getElementById('clearSlipPreview' + id);
+                const actualEl = document.getElementById('clearSlipActual' + id);
+                const changeEl = document.getElementById('clearSlipChange' + id);
+                
+                if (actual >= 0) {
+                    actualEl.textContent = '-฿' + actual.toLocaleString('en-US');
+                    changeEl.textContent = '฿' + (change > 0 ? change : 0).toLocaleString('en-US');
+                    
+                    if (change < 0) {
+                        changeEl.classList.remove('text-success');
+                        changeEl.classList.add('text-danger');
+                        changeEl.textContent = 'เกินงบ: -฿' + Math.abs(change).toLocaleString('en-US');
+                    } else {
+                        changeEl.classList.remove('text-danger');
+                        changeEl.classList.add('text-success');
+                    }
+                    
+                    preview.classList.remove('d-none');
+                } else {
+                    preview.classList.add('d-none');
+                }
+            }
+        });
+        
         document.addEventListener('DOMContentLoaded', function() {
             const amountInputs = document.querySelectorAll('.clear-amount-input');
             amountInputs.forEach(input => {
-                input.addEventListener('input', function() {
-                    const id = this.getAttribute('data-id');
-                    const borrowed = parseFloat(this.getAttribute('data-amount')) || 0;
-                    const actual = parseFloat(this.value.replace(/,/g, '')) || 0;
-                    const change = borrowed - actual;
-                    
-                    const preview = document.getElementById('clearSlipPreview' + id);
-                    const actualEl = document.getElementById('clearSlipActual' + id);
-                    const changeEl = document.getElementById('clearSlipChange' + id);
-                    
-                    if (actual >= 0) {
-                        actualEl.textContent = '-฿' + actual.toLocaleString('en-US');
-                        changeEl.textContent = '฿' + (change > 0 ? change : 0).toLocaleString('en-US');
-                        
-                        if (change < 0) {
-                            changeEl.classList.remove('text-success');
-                            changeEl.classList.add('text-danger');
-                            changeEl.textContent = 'เกินงบ: -฿' + Math.abs(change).toLocaleString('en-US');
-                        } else {
-                            changeEl.classList.remove('text-danger');
-                            changeEl.classList.add('text-success');
-                        }
-                        
-                        preview.classList.remove('d-none');
-                    } else {
-                        preview.classList.add('d-none');
-                    }
-                });
-                
-                // Trigger once on load to show initial state if needed
                 if (input.value) {
-                    input.dispatchEvent(new Event('input'));
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
                 }
             });
         });

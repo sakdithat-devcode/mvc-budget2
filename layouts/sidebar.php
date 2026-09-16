@@ -349,6 +349,14 @@ if ($conn && $role !== 'unknown') {
                     <i class="bi bi-box-arrow-right fs-5"></i>
                 </a>
             </div>
+            
+            <!-- Developer Credits -->
+            <div class="text-center pb-3" style="font-size: 0.7rem; color: rgba(255,255,255,0.3);">
+                <div style="border-top: 1px dashed rgba(255,255,255,0.1); margin-bottom: 8px; padding-top: 12px;">
+                    <i class="bi bi-code-slash me-1"></i> Developed with <i class="bi bi-heart-fill text-danger mx-1" style="font-size: 0.65rem;"></i> by <br>
+                    <a href="#" class="text-white-50 text-decoration-none fw-semibold hover-text-white" style="transition: color 0.2s;">Sakdithat Udomchai</a>
+                </div>
+            </div>
         </div>
     </div>
 </div>
