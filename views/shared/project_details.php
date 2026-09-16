@@ -10,11 +10,7 @@ if (!isset($_SESSION['user_id'])) {
     header("Location: ../../auth/login.php");
     exit();
 }
-if ($_SESSION['role'] !== 'director') {
-    $_SESSION['error'] = 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้อำนวยการเท่านั้น)';
-    header("Location: ../../views/shared/projects.php");
-    exit();
-}
+
 
 $project_id = $_GET['id'] ?? null;
 if (!$project_id) {
@@ -45,9 +41,21 @@ $system_name = 'MVC BUDGET PRO';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>รายละเอียดการทำงานโครงการ | <?php echo $system_name; ?></title>
+    <title>รายละเอียดประวัติการใช้เงินโครงการ | <?php echo $system_name; ?></title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css" rel="stylesheet">
+    <style>
+        @media (min-width: 768px) {
+            .custom-border-md-start {
+                border-left: 1px solid #dee2e6 !important;
+            }
+        }
+        @media (max-width: 767px) {
+            .custom-border-md-start {
+                border-top: 1px dashed #dee2e6 !important;
+            }
+        }
+    </style>
 </head>
 <body class="d-flex bg-light">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -85,7 +93,7 @@ $system_name = 'MVC BUDGET PRO';
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <div class="col-md-7 border-start ps-4">
+                          <div class="col-md-7 mt-4 mt-md-0 pt-4 pt-md-0 custom-border-md-start ps-md-4">
                             <div class="row text-center mb-3">
                                 <div class="col">
                                     <div class="text-muted small mb-1">งบประมาณที่จัดสรร (฿)</div>

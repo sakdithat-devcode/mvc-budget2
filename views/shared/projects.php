@@ -21,7 +21,7 @@ $projects = $budgetCtrl->getProjectHierarchy();
 $current_fy = $_SESSION['fiscal_year_id'] ?? 0;
 
 // ดึงยอดที่โอนเงินจริงแล้ว (Finance Paid) ของแต่ละโครงการ
-$sql_fp = "SELECT project_id, SUM(IFNULL(actual_amount, amount)) as total_paid FROM transactions WHERE is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY project_id";
+$sql_fp = "SELECT t.project_id, SUM(IFNULL(t.actual_amount, t.amount)) as total_paid FROM transactions t LEFT JOIN projects p ON t.project_id = p.id WHERE t.is_finance_paid = 1 AND t.status != 'rejected' AND t.is_deleted = 0 AND t.fiscal_year_id = $current_fy AND ((p.funding_source_id = 1 OR p.funding_source_id IS NULL) AND t.actual_funding_source_id = 1 OR p.funding_source_id = 2 AND t.actual_funding_source_id = 2) GROUP BY t.project_id";
 $res_fp = $conn->query($sql_fp);
 $finance_paid_data = [];
 if($res_fp) { while($r = $res_fp->fetch_assoc()) { $finance_paid_data[$r['project_id']] = $r['total_paid']; } }
@@ -69,10 +69,17 @@ if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
 
 $income_remaining = $total_income - $income_actual;
 
-// คำนวณ เบิกจ่ายบัญชี (การเงินโอนแล้ว) ย้ายไปทำใน loop ด้านบนแล้ว เพื่อให้ตรงกับตาราง
-$budget_bank_remaining = $budget_allocated - $budget_finance_paid;
+// คำนวณยอดโอนเงินจริงเฉพาะรายได้ (การเงินตัดจากบัญชีรายได้) เพื่อให้บัตรสรุปยอดรายได้ตรงกับเงินฝาก
+$sql_fs_used = "SELECT SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
+$res_fs_used = $conn->query($sql_fs_used);
+$income_finance_paid = ($res_fs_used && $row = $res_fs_used->fetch_assoc()) ? floatval($row['total_used']) : 0;
 
-$income_finance_paid = floatval($fs_used_data[2] ?? 0);
+// คำนวณ เบิกจ่ายบัญชี (การเงินโอนแล้ว) ของงบประมาณทำใน loop ด้านบนแล้ว เพื่อให้ตรงกับตาราง
+$sql_budget_paid = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE actual_funding_source_id = 1 AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
+$res_budget_paid = $conn->query($sql_budget_paid);
+$budget_finance_paid = ($res_budget_paid && $row = $res_budget_paid->fetch_assoc()) ? floatval($row['total']) : 0;
+
+$budget_bank_remaining = $budget_allocated - $budget_finance_paid;
 $income_bank_remaining = $total_income - $income_finance_paid;
 
 // คำนวณส่วนต่างเพื่อให้ตัวเลขสอดคล้องกัน (อธิบายว่าทำไม ใช้ไปแล้ว != โอนแล้ว)
@@ -294,6 +301,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         <?php if($income_borrow_unsettled > 0): ?>
                                         <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($income_borrow_unsettled, 0); ?></span></div>
                                         <?php endif; ?>
+                                          
                                     </div>
                                     <?php endif; ?>
                                 </div>
@@ -389,7 +397,11 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 </tr>
                                 <?php endif; ?>
                                 
-                                <?php foreach ($categories as $cat): ?>
+                                <?php foreach ($categories as $cat): 
+                                    if (!isset($cat_projects[$cat['id']]) || count($cat_projects[$cat['id']]) == 0) {
+                                        continue;
+                                    }
+                                ?>
                                 <!-- Category Row -->
                                 <tr class="category-row">
                                     <td colspan="6" class="ps-4 fw-bold text-dark border-bottom">
@@ -426,9 +438,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                             <?php if ($p['status'] !== 'active'): ?>
                                                 <span class="badge bg-secondary ms-1">ปิด/ระงับ</span>
                                             <?php endif; ?>
-                                            <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'director'): ?>
-                                                <a href="../../views/shared/project_details.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2 rounded-pill" style="font-size: 0.75rem;"><i class="bi bi-search me-1"></i>ดูการทำงาน</a>
-                                            <?php endif; ?>
+                                              <a href="../../views/shared/project_details.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-primary ms-2 py-0 px-2 rounded-pill text-nowrap" style="font-size: 0.75rem;" title="ประวัติใช้เงิน"><i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">ประวัติใช้เงิน</span></a>
                                         </td>
                                         
                                         <td class="text-end fw-semibold cell-amount">
@@ -489,13 +499,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                                 }
                                             }
                                         }
-                                    else: ?>
-                                    <tr>
-                                        <td colspan="6" class="indent-project text-muted fst-italic small py-2">
-                                            - ไม่มีโครงการในหมวดหมู่นี้ -
-                                        </td>
-                                    </tr>
-                                    <?php endif; ?>
+                                    ?>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>

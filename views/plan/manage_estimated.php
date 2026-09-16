@@ -33,6 +33,12 @@ foreach ($projects as $p) {
 }
 $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
 
+// Fetch Central Fund Summaries
+$central_funds = [];
+foreach ($funding_sources as $fs) {
+    $central_funds[$fs['id']] = $budgetCtrl->getCentralFundSummary($fiscal_year_id, $fs['id']);
+}
+
 $total_remaining = $total_allocated - $total_actual;
 $overall_percent = $total_allocated > 0 ? min(100, ($total_actual / $total_allocated) * 100) : 0;
 
@@ -135,21 +141,21 @@ $page_title = 'จัดการโครงการและหมวดห�
                     </h4>
                     <p class="text-muted mb-0">ระบบจัดการโครงสร้าง และกำหนดงบประมาณ (งบขอตั้งและงบจริง)</p>
                 </div>
-                <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center w-100" style="max-width: 600px; justify-content: lg-end;">
-                    <div class="input-group w-100 flex-grow-1 mb-2 mb-sm-0">
+                <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center ms-auto">
+                    <div class="input-group mb-2 mb-sm-0" style="max-width: 300px;">
                         <span class="input-group-text bg-white border-end-0 text-muted border-secondary-subtle"><i class="bi bi-search"></i></span>
                         <input type="text" id="projectSearch" class="form-control border-start-0 ps-0 border-secondary-subtle" placeholder="ค้นหาโครงการ..." onkeyup="filterProjects()">
                     </div>
-                    <div class="d-flex gap-2 w-100 flex-shrink-0" style="width: auto;">
+                    <div class="d-flex gap-2">
                         <?php if (!$current_fy_is_closed): ?>
-                        <button class="btn btn-outline-primary px-3 py-2 rounded-3 flex-grow-1 flex-sm-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                        <button class="btn btn-outline-primary px-3 py-2 rounded-3 text-nowrap" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                             <i class="bi bi-folder-plus me-1"></i> <span class="d-none d-sm-inline">เพิ่มหมวดหมู่</span><span class="d-inline d-sm-none">หมวดหมู่</span>
                         </button>
-                        <button class="btn btn-primary px-3 py-2 rounded-3 flex-grow-1 flex-sm-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+                        <button class="btn btn-primary px-3 py-2 rounded-3 text-nowrap" data-bs-toggle="modal" data-bs-target="#addProjectModal">
                             <i class="bi bi-plus-lg me-1"></i> <span class="d-none d-sm-inline">เพิ่มโครงการ</span><span class="d-inline d-sm-none">โครงการ</span>
                         </button>
                         <?php else: ?>
-                        <button class="btn btn-secondary px-3 py-2 rounded-3 w-100" disabled title="ปีงบประมาณถูกปิดแล้ว">
+                        <button class="btn btn-secondary px-3 py-2 rounded-3" disabled title="ปีงบประมาณถูกปิดแล้ว">
                             <i class="bi bi-lock-fill me-1"></i> ปิดปีงบแล้ว
                         </button>
                         <?php endif; ?>
@@ -159,6 +165,58 @@ $page_title = 'จัดการโครงการและหมวดห�
 
 
             <div id="summaryCardsContainer">
+            
+            <!-- Central Fund Summary -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold theme-text mb-0"><i class="bi bi-bank me-2"></i>เงินกองกลางคงเหลือ (Central Fund)</h6>
+                <?php if (!$current_fy_is_closed): ?>
+                <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#addCentralFundModal">
+                    <i class="bi bi-plus-circle me-1"></i> เพิ่มเงินเข้ากองกลาง
+                </button>
+                <?php endif; ?>
+            </div>
+            
+            <?php foreach ($funding_sources as $fs): 
+                $cf = $central_funds[$fs['id']];
+                // Only show if there's any money added to this fund, or if it's the primary budget (id=1)
+                if ($fs['id'] == 1 || $cf['estimated']['added'] > 0 || $cf['actual']['added'] > 0):
+            ?>
+            <div class="card shadow-sm border-0 mb-4 rounded-4 bg-white">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-wallet2 me-2 text-primary"></i>แหล่งเงิน: <?php echo htmlspecialchars($fs['name']); ?></h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <div class="text-muted small mb-1">เงินกองกลาง (ประมาณการ) คงเหลือ</div>
+                                <h4 class="mb-0 fw-bold <?php echo $cf['estimated']['remaining'] > 0 ? 'text-success' : 'text-secondary'; ?>">
+                                    ฿<?php echo number_format($cf['estimated']['remaining'], 2); ?>
+                                </h4>
+                                <div class="text-muted small mt-2" style="font-size: 0.75rem;">
+                                    รวมรับ: ฿<?php echo number_format($cf['estimated']['added'], 2); ?> | จัดสรรแล้ว: ฿<?php echo number_format($cf['estimated']['allocated'], 2); ?>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <div class="text-muted small mb-1">เงินกองกลาง (งบจัดสรร) คงเหลือ</div>
+                                <h4 class="mb-0 fw-bold <?php echo $cf['actual']['remaining'] > 0 ? 'text-primary' : 'text-secondary'; ?>">
+                                    ฿<?php echo number_format($cf['actual']['remaining'], 2); ?>
+                                </h4>
+                                <div class="text-muted small mt-2" style="font-size: 0.75rem;">
+                                    รวมรับ: ฿<?php echo number_format($cf['actual']['added'], 2); ?> | จัดสรรแล้ว: ฿<?php echo number_format($cf['actual']['allocated'], 2); ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php 
+                endif;
+            endforeach; ?>
+            <hr class="my-4 text-muted">
+
             <!-- Summary Cards: แผนงบประมาณการ (Requested) -->
             <h6 class="fw-bold mb-3 theme-text"><i class="bi bi-journal-text me-2"></i>แผนขอตั้งงบประมาณ</h6>
             <div class="row mb-4">
@@ -290,7 +348,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     
                                         <?php 
                                         if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
-                                            $renderProject = function($p, $isSub) use (&$modals_html, $categories, $matrix, $cat, $current_fy_is_closed) {
+                                            $renderProject = function($p, $isSub) use (&$modals_html, $categories, $matrix, $cat, $current_fy_is_closed, $funding_sources) {
                                                 $p_rem = $p['allocated_amount'] - $p['actual_amount'];
                                                 $pct = $p['allocated_amount'] > 0 ? min(100, ($p['actual_amount'] / $p['allocated_amount']) * 100) : 0;
                                                 
@@ -334,6 +392,17 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                         <input type="text" name="name" class="form-control" value="'.htmlspecialchars($p['name']).'" required>
                                                                     </div>
                                                                     
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label fw-bold">แหล่งเงิน (ตัดจากกองกลาง)</label>
+                                                                        <select name="funding_source_id" class="form-select" required>';
+                                                                        foreach ($funding_sources as $fs) {
+                                                                            $fs_selected = ($fs['id'] == $p['funding_source_id']) ? 'selected' : '';
+                                                                            $modals_html .= '<option value="'.$fs['id'].'" '.$fs_selected.'>'.htmlspecialchars($fs['name']).'</option>';
+                                                                        }
+                                                                        $modals_html .= '
+                                                                        </select>
+                                                                    </div>
+                                                                    
                                                                     <div class="row mb-3">
                                                                         <div class="col-md-6">
                                                                             <label class="form-label fw-bold">งบตามแผน (งบขอตั้ง)</label>
@@ -354,6 +423,45 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                 <div class="modal-footer border-0 p-4 pt-0">
                                                                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
                                                                     <button type="submit" class="btn btn-primary">บันทึกการแก้ไข</button>
+                                                                </div>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Return Budget Modal -->
+                                                <div class="modal fade" id="returnBudgetModal'.$p['id'].'" tabindex="-1">
+                                                    <div class="modal-dialog modal-dialog-centered">
+                                                        <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+                                                            <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                                                                <h5 class="modal-title fw-bold text-dark"><i class="bi bi-arrow-return-left text-success me-2"></i> คืนงบประมาณ: '.htmlspecialchars($p['name']).'</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                            </div>
+                                                            <form action="../../actions/plan/return_budget.php" method="POST">
+' . CSRF::generateTokenField() . '
+                                                                <input type="hidden" name="project_id" value="'.$p['id'].'">
+                                                                <div class="modal-body p-4">
+                                                                    <div class="alert alert-info">
+                                                                        <strong>ยอดเงินที่สามารถคืนได้:</strong><br>
+                                                                        - เงินประมาณการ: ฿'.number_format($p['estimated_amount'], 2).'<br>
+                                                                        - งบจัดสรรคงเหลือ: ฿'.number_format($p['allocated_amount'] - $p['actual_amount'], 2).'
+                                                                    </div>
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label fw-bold text-success">คืนเงินประมาณการ (฿)</label>
+                                                                        <input type="text" inputmode="decimal" name="return_estimated" class="form-control currency-input" placeholder="0" value="0">
+                                                                    </div>
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label fw-bold text-primary">คืนงบจัดสรรคงเหลือ (฿)</label>
+                                                                        <input type="text" inputmode="decimal" name="return_allocated" class="form-control border-primary-subtle currency-input" placeholder="0" value="0">
+                                                                    </div>
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label fw-bold">หมายเหตุ (ที่มา/เหตุผล)</label>
+                                                                        <input type="text" name="reason" class="form-control" value="คืนงบประมาณคงเหลือ" required>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="modal-footer border-0 p-4 pt-0">
+                                                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+                                                                    <button type="submit" class="btn btn-success">ยืนยันการคืนงบ</button>
                                                                 </div>
                                                             </form>
                                                         </div>
@@ -390,6 +498,9 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                             <?php if (!$current_fy_is_closed): ?>
                                                             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editProjectModal<?php echo $p['id']; ?>" title="แก้ไข">
                                                                 <i class="bi bi-pencil"></i> <span class="d-none d-md-inline">แก้ไข</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#returnBudgetModal<?php echo $p['id']; ?>" title="คืนงบ">
+                                                                <i class="bi bi-arrow-return-left"></i> <span class="d-none d-md-inline">คืนงบ</span>
                                                             </button>
                                                             <a href="../../actions/plan/delete_project.php?id=<?php echo $p['id']; ?>" class="btn btn-sm btn-outline-danger" title="ลบ">
                                                                 <i class="bi bi-trash"></i> <span class="d-none d-md-inline">ลบ</span>
@@ -461,6 +572,50 @@ $page_title = 'จัดการโครงการและหมวดห�
         </div>
     </div>
 
+    <!-- Modal: Add Central Fund -->
+    <div class="modal fade" id="addCentralFundModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-bank text-success me-2"></i> เพิ่มเงินเข้ากองกลาง</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="../../actions/plan/manage_central_fund.php" method="POST">
+                    <?php echo CSRF::generateTokenField(); ?>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">แหล่งเงิน</label>
+                            <select name="funding_source_id" class="form-select" required>
+                                <?php foreach ($funding_sources as $fs): ?>
+                                    <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">ประเภทเงินงบประมาณ</label>
+                            <select name="amount_type" class="form-select" required>
+                                <option value="estimated">เงินประมาณการ (ยอดขอตั้ง)</option>
+                                <option value="actual">เงินงบจัดสรร (ยอดจัดสรรจริง)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">จำนวนเงิน (฿)</label>
+                            <input type="text" inputmode="decimal" name="amount" class="form-control currency-input" required placeholder="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">ที่มาของเงิน / เหตุผลที่เพิ่ม</label>
+                            <input type="text" name="description" class="form-control" required placeholder="เช่น ได้รับจัดสรรเพิ่มเติม, โอนจากส่วนอื่น">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-success">ยืนยันการเพิ่มเงิน</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Add Project -->
     <div class="modal fade" id="addProjectModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
@@ -489,6 +644,14 @@ $page_title = 'จัดการโครงการและหมวดห�
                             <input type="text" name="name" class="form-control form-control-enterprise" required>
                         </div>
                         
+                        <div class="mb-3">
+                            <label class="form-label-enterprise">แหล่งเงิน (ตัดจากกองกลาง)</label>
+                            <select name="funding_source_id" class="form-select form-control-enterprise" required>
+                                <?php foreach ($funding_sources as $fs): ?>
+                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                         
                         <div class="row mb-3">
                             <div class="col-md-6">
