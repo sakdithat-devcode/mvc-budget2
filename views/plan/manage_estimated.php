@@ -31,7 +31,7 @@ foreach ($projects as $p) {
     $total_allocated += $p['allocated_amount'];
     $total_actual += $p['actual_amount'];
 }
-$fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+$fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
 
 // Fetch Central Fund Summaries
 $central_funds = [];
@@ -169,11 +169,6 @@ $page_title = 'จัดการโครงการและหมวดห�
             <!-- Central Fund Summary -->
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold theme-text mb-0"><i class="bi bi-bank me-2"></i>เงินกองกลางคงเหลือ (Central Fund)</h6>
-                <?php if (!$current_fy_is_closed): ?>
-                <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#addCentralFundModal">
-                    <i class="bi bi-plus-circle me-1"></i> เพิ่มเงินเข้ากองกลาง
-                </button>
-                <?php endif; ?>
             </div>
             
             <?php foreach ($funding_sources as $fs): 
@@ -189,7 +184,19 @@ $page_title = 'จัดการโครงการและหมวดห�
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="p-3 bg-light rounded-3 border">
-                                <div class="text-muted small mb-1">เงินกองกลาง (ประมาณการ) คงเหลือ</div>
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div class="text-muted small">เงินกองกลาง (ประมาณการ) คงเหลือ</div>
+                                    <div class="d-flex gap-1">
+                                        <button class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.75rem;" onclick="openHistoryModal(<?php echo $fs['id']; ?>, 'estimated', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')" title="ดูประวัติ">
+                                            <i class="bi bi-clock-history"></i> <span class="d-none d-xl-inline">ประวัติ</span>
+                                        </button>
+                                        <?php if (!$current_fy_is_closed): ?>
+                                        <button class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;" onclick="openAddFundModal(<?php echo $fs['id']; ?>, 'estimated', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')">
+                                            <i class="bi bi-plus"></i> <span class="d-none d-xl-inline">เพิ่มเงิน</span>
+                                        </button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
                                 <h4 class="mb-0 fw-bold <?php echo $cf['estimated']['remaining'] > 0 ? 'text-success' : 'text-secondary'; ?>">
                                     ฿<?php echo number_format($cf['estimated']['remaining'], 2); ?>
                                 </h4>
@@ -200,7 +207,19 @@ $page_title = 'จัดการโครงการและหมวดห�
                         </div>
                         <div class="col-md-6">
                             <div class="p-3 bg-light rounded-3 border">
-                                <div class="text-muted small mb-1">เงินกองกลาง (งบจัดสรร) คงเหลือ</div>
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div class="text-muted small">เงินกองกลาง (งบจัดสรร) คงเหลือ</div>
+                                    <div class="d-flex gap-1">
+                                        <button class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.75rem;" onclick="openHistoryModal(<?php echo $fs['id']; ?>, 'actual', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')" title="ดูประวัติ">
+                                            <i class="bi bi-clock-history"></i> <span class="d-none d-xl-inline">ประวัติ</span>
+                                        </button>
+                                        <?php if (!$current_fy_is_closed): ?>
+                                        <button class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;" onclick="openAddFundModal(<?php echo $fs['id']; ?>, 'actual', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')">
+                                            <i class="bi bi-plus"></i> <span class="d-none d-xl-inline">เพิ่มเงิน</span>
+                                        </button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
                                 <h4 class="mb-0 fw-bold <?php echo $cf['actual']['remaining'] > 0 ? 'text-primary' : 'text-secondary'; ?>">
                                     ฿<?php echo number_format($cf['actual']['remaining'], 2); ?>
                                 </h4>
@@ -583,20 +602,10 @@ $page_title = 'จัดการโครงการและหมวดห�
                 <form action="../../actions/plan/manage_central_fund.php" method="POST">
                     <?php echo CSRF::generateTokenField(); ?>
                     <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">แหล่งเงิน</label>
-                            <select name="funding_source_id" class="form-select" required>
-                                <?php foreach ($funding_sources as $fs): ?>
-                                    <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">ประเภทเงินงบประมาณ</label>
-                            <select name="amount_type" class="form-select" required>
-                                <option value="estimated">เงินประมาณการ (ยอดขอตั้ง)</option>
-                                <option value="actual">เงินงบจัดสรร (ยอดจัดสรรจริง)</option>
-                            </select>
+                        <input type="hidden" name="funding_source_id" value="">
+                        <input type="hidden" name="amount_type" value="">
+                        <div class="mb-3 p-3 bg-white rounded border border-success-subtle text-center" id="addCentralFundSubtitle">
+                            <!-- JS will populate this -->
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">จำนวนเงิน (฿)</label>
@@ -612,6 +621,42 @@ $page_title = 'จัดการโครงการและหมวดห�
                         <button type="submit" class="btn btn-success">ยืนยันการเพิ่มเงิน</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Central Fund History -->
+    <div class="modal fade" id="centralFundHistoryModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-clock-history text-info me-2"></i> ประวัติเงินกองกลาง</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3 text-center" id="centralFundHistorySubtitle">
+                        <!-- JS will populate this -->
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover border">
+                            <thead class="table-light text-nowrap">
+                                <tr>
+                                    <th>วัน/เวลา</th>
+                                    <th>รายการ</th>
+                                    <th>รายละเอียด</th>
+                                    <th class="text-end">จำนวนเงิน (฿)</th>
+                                    <th>ผู้ทำรายการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="centralFundHistoryTableBody">
+                                <tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> กำลังโหลดข้อมูล...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">ปิด</button>
+                </div>
             </div>
         </div>
     </div>
@@ -644,14 +689,6 @@ $page_title = 'จัดการโครงการและหมวดห�
                             <input type="text" name="name" class="form-control form-control-enterprise" required>
                         </div>
                         
-                        <div class="mb-3">
-                            <label class="form-label-enterprise">แหล่งเงิน (ตัดจากกองกลาง)</label>
-                            <select name="funding_source_id" class="form-select form-control-enterprise" required>
-                                <?php foreach ($funding_sources as $fs): ?>
-                                <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
                         
                         <div class="row mb-3">
                             <div class="col-md-6">
@@ -678,6 +715,62 @@ $page_title = 'จัดการโครงการและหมวดห�
     </div>
 
     <script>
+        async function openHistoryModal(fundingSourceId, amountType, sourceName) {
+            let typeName = amountType === 'estimated' ? 'เงินประมาณการ (ยอดขอตั้ง)' : 'เงินงบจัดสรร (ยอดจัดสรรจริง)';
+            document.getElementById('centralFundHistorySubtitle').innerHTML = 'แหล่งเงิน: <span class="fw-bold text-primary">' + sourceName + '</span><br>ประเภท: <span class="fw-bold text-success">' + typeName + '</span>';
+            
+            const tbody = document.getElementById('centralFundHistoryTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> กำลังโหลดข้อมูล...</td></tr>';
+            
+            var modal = new bootstrap.Modal(document.getElementById('centralFundHistoryModal'));
+            modal.show();
+            
+            try {
+                const response = await fetch(`../../actions/api/get_central_fund_history.php?funding_source_id=${fundingSourceId}&amount_type=${amountType}`);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">ไม่พบประวัติรายการ</td></tr>';
+                    } else {
+                        let html = '';
+                        result.data.forEach(item => {
+                            let descriptionText = item.description || '-';
+                            if (item.project_name) {
+                                descriptionText += ` <span class="badge bg-light text-dark border">โครงการ: ${item.project_name}</span>`;
+                            }
+                            html += `
+                                <tr>
+                                    <td class="small text-muted text-nowrap">${item.created_at_formatted}</td>
+                                    <td class="text-nowrap">${item.type_label}</td>
+                                    <td>${descriptionText}</td>
+                                    <td class="text-end fw-bold ${item.color_class} text-nowrap">${item.sign}${item.amount_formatted}</td>
+                                    <td class="small text-nowrap">${item.created_by_name || '-'}</td>
+                                </tr>
+                            `;
+                        });
+                        tbody.innerHTML = html;
+                    }
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center py-3 text-danger">เกิดข้อผิดพลาด: ${result.message}</td></tr>`;
+                }
+            } catch (error) {
+                console.error("Error fetching history:", error);
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-danger">ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้</td></tr>';
+            }
+        }
+
+        function openAddFundModal(fundingSourceId, amountType, sourceName) {
+            document.querySelector('#addCentralFundModal input[name="funding_source_id"]').value = fundingSourceId;
+            document.querySelector('#addCentralFundModal input[name="amount_type"]').value = amountType;
+            
+            let typeName = amountType === 'estimated' ? 'เงินประมาณการ (ยอดขอตั้ง)' : 'เงินงบจัดสรร (ยอดจัดสรรจริง)';
+            document.getElementById('addCentralFundSubtitle').innerHTML = 'แหล่งเงิน: <span class="fw-bold text-primary">' + sourceName + '</span><br>ประเภท: <span class="fw-bold text-success">' + typeName + '</span>';
+            
+            var modal = new bootstrap.Modal(document.getElementById('addCentralFundModal'));
+            modal.show();
+        }
+
         function filterProjects() {
             let input = document.getElementById('projectSearch');
             let filter = input.value.toLowerCase();
