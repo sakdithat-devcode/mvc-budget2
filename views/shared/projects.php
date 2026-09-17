@@ -414,7 +414,6 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                 </tr>
                                 
                                     <?php 
-                                    if (isset($cat_projects[$cat['id']]) && count($cat_projects[$cat['id']]) > 0):
                                         $renderProject = function($p, $isSub) use ($matrix, $cat, $finance_paid_data, &$renderProject) {
                                             $p_rem = $p['allocated_amount'] - $p['actual_amount'];
                                             $f_paid = $finance_paid_data[$p['id']] ?? 0;
