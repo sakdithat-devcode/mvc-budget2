@@ -515,6 +515,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                     <td class="text-center cell-action">
                                                         <div class="d-flex justify-content-center gap-1">
                                                             <?php if (!$current_fy_is_closed): ?>
+                                                            <?php if (empty($p['funding_source_id'])): ?>
+                                                            <button type="button" class="btn btn-sm btn-outline-info" onclick="openAssignFundModal(<?php echo $p['id']; ?>, '<?php echo htmlspecialchars($p['name'], ENT_QUOTES); ?>')" title="ผูกแหล่งเงิน">
+                                                                <i class="bi bi-link-45deg"></i> <span class="d-none d-md-inline">ผูกแหล่งเงิน</span>
+                                                            </button>
+                                                            <?php endif; ?>
                                                             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editProjectModal<?php echo $p['id']; ?>" title="แก้ไข">
                                                                 <i class="bi bi-pencil"></i> <span class="d-none d-md-inline">แก้ไข</span>
                                                             </button>
@@ -625,6 +630,39 @@ $page_title = 'จัดการโครงการและหมวดห�
         </div>
     </div>
 
+    <!-- Modal: Assign Fund -->
+    <div class="modal fade" id="assignFundModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-link-45deg text-info me-2"></i> ผูกแหล่งเงินให้โครงการ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="assignFundForm" onsubmit="submitAssignFund(event)">
+                    <div class="modal-body p-4">
+                        <input type="hidden" name="project_id" id="assign_project_id">
+                        <div class="alert alert-info">
+                            <strong>โครงการ:</strong> <span id="assign_project_name"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-enterprise">เลือกแหล่งเงิน <span class="text-danger">*</span></label>
+                            <select name="funding_source_id" class="form-select form-select-enterprise" required>
+                                <option value="">-- เลือกแหล่งเงิน --</option>
+                                <?php foreach ($funding_sources as $fs): ?>
+                                    <option value="<?php echo $fs['id']; ?>"><?php echo htmlspecialchars($fs['name']); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-info text-white">ผูกแหล่งเงิน</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Central Fund History -->
     <div class="modal fade" id="centralFundHistoryModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -646,10 +684,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     <th>รายละเอียด</th>
                                     <th class="text-end">จำนวนเงิน (฿)</th>
                                     <th>ผู้ทำรายการ</th>
+                                    <th class="text-center">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody id="centralFundHistoryTableBody">
-                                <tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> กำลังโหลดข้อมูล...</td></tr>
+                                <tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> กำลังโหลดข้อมูล...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -720,7 +759,7 @@ $page_title = 'จัดการโครงการและหมวดห�
             document.getElementById('centralFundHistorySubtitle').innerHTML = 'แหล่งเงิน: <span class="fw-bold text-primary">' + sourceName + '</span><br>ประเภท: <span class="fw-bold text-success">' + typeName + '</span>';
             
             const tbody = document.getElementById('centralFundHistoryTableBody');
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> กำลังโหลดข้อมูล...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span> กำลังโหลดข้อมูล...</td></tr>';
             
             var modal = new bootstrap.Modal(document.getElementById('centralFundHistoryModal'));
             modal.show();
@@ -731,7 +770,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                 
                 if (result.status === 'success') {
                     if (result.data.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">ไม่พบประวัติรายการ</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">ไม่พบประวัติรายการ</td></tr>';
                     } else {
                         let html = '';
                         result.data.forEach(item => {
@@ -746,6 +785,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     <td>${descriptionText}</td>
                                     <td class="text-end fw-bold ${item.color_class} text-nowrap">${item.sign}${item.amount_formatted}</td>
                                     <td class="small text-nowrap">${item.created_by_name || '-'}</td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteCentralFundTransaction(${item.id})" title="ลบรายการนี้">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
                                 </tr>
                             `;
                         });
@@ -760,6 +804,33 @@ $page_title = 'จัดการโครงการและหมวดห�
             }
         }
 
+        async function deleteCentralFundTransaction(transactionId) {
+            if (!confirm('ยืนยันที่จะลบรายการประวัตินี้ทิ้งไปเลยหรือไม่? การกระทำนี้ไม่สามารถยกเลิกได้ และจะทำให้ยอดเงินกองกลางเปลี่ยนไป')) {
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('transaction_id', transactionId);
+            
+            try {
+                const response = await fetch('../../actions/plan/delete_central_fund_txn.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert(result.message);
+                    location.reload();
+                } else {
+                    alert(result.message || 'เกิดข้อผิดพลาด');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+            }
+        }
+
         function openAddFundModal(fundingSourceId, amountType, sourceName) {
             document.querySelector('#addCentralFundModal input[name="funding_source_id"]').value = fundingSourceId;
             document.querySelector('#addCentralFundModal input[name="amount_type"]').value = amountType;
@@ -769,6 +840,38 @@ $page_title = 'จัดการโครงการและหมวดห�
             
             var modal = new bootstrap.Modal(document.getElementById('addCentralFundModal'));
             modal.show();
+        }
+
+        function openAssignFundModal(projectId, projectName) {
+            document.getElementById('assign_project_id').value = projectId;
+            document.getElementById('assign_project_name').textContent = projectName;
+            
+            const modal = new bootstrap.Modal(document.getElementById('assignFundModal'));
+            modal.show();
+        }
+
+        async function submitAssignFund(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch('../../actions/plan/assign_fund.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert(result.message);
+                    location.reload();
+                } else {
+                    alert(result.message || 'เกิดข้อผิดพลาด');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+            }
         }
 
         function filterProjects() {

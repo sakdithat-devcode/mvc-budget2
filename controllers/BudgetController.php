@@ -181,6 +181,20 @@ class BudgetController {
         return $stmt->execute();
     }
     
+    public function deleteCentralFundTransaction(int $transaction_id, int $deleted_by): bool {
+        // Just completely delete the row as per user request
+        $sql = "DELETE FROM central_fund_transactions WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) return false;
+        $stmt->bind_param("i", $transaction_id);
+        
+        if ($stmt->execute()) {
+            AuditLog::logAction($this->conn, null, null, $deleted_by, "ลบรายการประวัติกองกลาง ID: {$transaction_id}");
+            return true;
+        }
+        return false;
+    }
+    
     /**
      * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
      */
@@ -321,19 +335,15 @@ class BudgetController {
      * ฟังก์ชัน: ลบโครงการ (ลบได้เฉพาะโครงการที่ยังไม่มีการเบิกจ่ายจริง)
      */
     public function deleteProject(int $project_id, int $deleted_by): bool {
-        // ตรวจสอบว่ามีการใช้จ่ายไปแล้วหรือไม่
-        $check_sql = "SELECT actual_amount FROM {$this->table} WHERE id = ?";
+        $check_sql = "SELECT name, funding_source_id, estimated_amount, allocated_amount, actual_amount, fiscal_year_id FROM {$this->table} WHERE id = ?";
         $check_stmt = $this->conn->prepare($check_sql);
         $check_stmt->bind_param("i", $project_id);
         $check_stmt->execute();
         $res = $check_stmt->get_result()->fetch_assoc();
-
+        
         if (!$res || $res['actual_amount'] > 0) {
-            return false; // ห้ามลบถ้ามีการเบิกจ่ายแล้ว
+            return false; // ไม่ให้ลบถ้ามีการเบิกจ่ายแล้ว
         }
-
-        // ลบจาก project_installments ก่อน (Soft delete for installments is not needed as they are dependent, or we can just leave them)
-        // We will just do soft delete on project
         
         $sql = "UPDATE {$this->table} SET is_deleted = 1 WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
@@ -341,11 +351,68 @@ class BudgetController {
         $stmt->bind_param("i", $project_id);
         
         if ($stmt->execute()) {
-            AuditLog::logAction($this->conn, null, null, $deleted_by, "ลบโครงการ ID: {$project_id}");
+            // Auto refund
+            if (!empty($res['funding_source_id'])) {
+                if ($res['estimated_amount'] > 0) {
+                    $this->addCentralFundTransaction($res['fiscal_year_id'], $res['funding_source_id'], 'estimated', 'return', $res['estimated_amount'], 'คืนเงินจากการลบโครงการ: ' . $res['name'], $project_id, $deleted_by);
+                }
+                if ($res['allocated_amount'] > 0) {
+                    $this->addCentralFundTransaction($res['fiscal_year_id'], $res['funding_source_id'], 'actual', 'return', $res['allocated_amount'], 'คืนเงินจากการลบโครงการ: ' . $res['name'], $project_id, $deleted_by);
+                }
+            }
+            
+            AuditLog::logAction($this->conn, null, $project_id, $deleted_by, "ลบโครงการ (Soft Delete)");
             return true;
         }
         return false;
     }
+
+    /**
+     * ฟังก์ชัน: ผูกแหล่งเงินและตัดกองกลางสำหรับโครงการที่ยังไม่ได้ระบุแหล่งเงิน (สิทธิ์: Plan)
+     */
+    public function assignProjectFundingSource(int $project_id, int $funding_source_id, int $updated_by): array {
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+        
+        $sql = "SELECT name, funding_source_id, estimated_amount, allocated_amount, actual_amount, fiscal_year_id FROM {$this->table} WHERE id = ? AND is_deleted = 0";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("i", $project_id);
+        $stmt->execute();
+        $project = $stmt->get_result()->fetch_assoc();
+        
+        if (!$project) return ['success' => false, 'message' => 'ไม่พบโครงการ'];
+        if (!empty($project['funding_source_id'])) return ['success' => false, 'message' => 'โครงการนี้ถูกผูกแหล่งเงินไว้แล้ว'];
+        
+        $summary = $this->getCentralFundSummary($fiscal_year_id, $funding_source_id);
+        if ($project['estimated_amount'] > 0 && $summary['estimated']['remaining'] < $project['estimated_amount']) {
+            return ['success' => false, 'message' => 'ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ!'];
+        }
+        if ($project['allocated_amount'] > 0 && $summary['actual']['remaining'] < $project['allocated_amount']) {
+            return ['success' => false, 'message' => 'ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ!'];
+        }
+        
+        $this->conn->begin_transaction();
+        try {
+            $upd = "UPDATE {$this->table} SET funding_source_id = ? WHERE id = ?";
+            $updStmt = $this->conn->prepare($upd);
+            $updStmt->bind_param("ii", $funding_source_id, $project_id);
+            $updStmt->execute();
+            
+            if ($project['estimated_amount'] > 0) {
+                $this->addCentralFundTransaction($project['fiscal_year_id'], $funding_source_id, 'estimated', 'allocate', $project['estimated_amount'], 'จัดสรรเข้าโครงการ (ผูกทีหลัง): ' . $project['name'], $project_id, $updated_by);
+            }
+            if ($project['allocated_amount'] > 0) {
+                $this->addCentralFundTransaction($project['fiscal_year_id'], $funding_source_id, 'actual', 'allocate', $project['allocated_amount'], 'จัดสรรเข้าโครงการ (ผูกทีหลัง): ' . $project['name'], $project_id, $updated_by);
+            }
+            
+            AuditLog::logAction($this->conn, null, $project_id, $updated_by, "ผูกแหล่งเงินโครงการ: {$project['name']}");
+            $this->conn->commit();
+            return ['success' => true, 'message' => 'ผูกแหล่งเงินเรียบร้อยแล้ว'];
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            return ['success' => false, 'message' => 'เกิดข้อผิดพลาดในการบันทึกข้อมูล'];
+        }
+    }
+
 
     /**
      * ฟังก์ชัน: ตัดงบประมาณ (สิทธิ์: Plan)
