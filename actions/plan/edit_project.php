@@ -29,13 +29,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $parent_id = !empty($_POST['parent_id']) ? (int)$_POST['parent_id'] : null;
     $is_ajax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
 
+    $start_date = !empty($_POST['start_date']) ? $_POST['start_date'] : null;
+    $end_date = !empty($_POST['end_date']) ? $_POST['end_date'] : null;
+
+    $attachment_file = null;
+    if (isset($_FILES['attachment_file']) && $_FILES['attachment_file']['error'] == UPLOAD_ERR_OK) {
+        $upload_dir = __DIR__ . '/../../public/uploads/projects/';
+        if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
+        
+        $filename = time() . '_' . basename($_FILES['attachment_file']['name']);
+        if (move_uploaded_file($_FILES['attachment_file']['tmp_name'], $upload_dir . $filename)) {
+            $attachment_file = $filename;
+        }
+    }
+
     if ($project_id <= 0 || $category_id <= 0 || empty($name)) {
         $msg = 'ข้อมูลไม่ถูกต้อง';
         if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
         $_SESSION['error'] = $msg;
     } else {
         $budgetCtrl = new BudgetController($conn);
-        if ($budgetCtrl->editProject($project_id, $category_id, $name, $amount, $allocated_amount, $_SESSION['user_id'], $funding_source_id, $other_funding_source, $parent_id)) {
+        if ($budgetCtrl->editProject($project_id, $category_id, $name, $amount, $allocated_amount, $_SESSION['user_id'], $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date, $attachment_file)) {
             $msg = 'แก้ไขโครงการเรียบร้อยแล้ว';
             if ($is_ajax) { echo json_encode(['status' => 'success', 'message' => $msg]); exit(); }
             $_SESSION['success'] = $msg;

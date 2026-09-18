@@ -102,11 +102,11 @@ $page_title = 'จัดการงบตามงวด';
                                                     $rowTotal += $amt;
                                                 ?>
                                                 <td class="text-end">
-                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 2); ?></span>
+                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 0); ?></span>
                                                 </td>
                                                 <?php endforeach; ?>
                                                 <td class="total-cell row-total">
-                                                    <?php echo number_format($rowTotal, 2); ?>
+                                                    <?php echo number_format($rowTotal, 0); ?>
                                                 </td>
                                             </tr>
                                             <?php endforeach; ?>
@@ -161,11 +161,11 @@ $page_title = 'จัดการงบตามงวด';
             // Update grand totals
             Object.keys(periodTotals).forEach(periodId => {
                 const cell = document.getElementById('col-total-' + periodId);
-                if (cell) cell.innerText = periodTotals[periodId].toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                if (cell) cell.innerText = periodTotals[periodId].toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
             });
             
             const grandCell = document.getElementById('grand-total');
-            if (grandCell) grandCell.innerText = grandTotalAll.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            if (grandCell) grandCell.innerText = grandTotalAll.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
         }
 
         // Toasts

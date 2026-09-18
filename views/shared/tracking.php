@@ -230,7 +230,7 @@ $count_completed = $counts['completed'] ?? 0;
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end fw-bold text-primary">
-                                        ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
+                                        ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 0); ?>
                                     </td>
                                     <td class="text-center">
                                         <?php echo BadgeHelper::getStatusBadge($t['status']); ?>

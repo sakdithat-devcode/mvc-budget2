@@ -1,27 +1,17 @@
-// Function to format number with commas (allows decimals while typing)
 window.formatCurrency = function(value) {
-    // Remove all characters except numbers and dot
-    let numStr = String(value).replace(/[^0-9.]/g, '');
-    
-    // Ensure only one period
-    const parts = numStr.split('.');
-    if (parts.length > 2) {
-        numStr = parts[0] + '.' + parts.slice(1).join('');
-    }
-    
-    let intPart = parts[0];
-    let decPart = parts.length > 1 ? '.' + parts[1].substring(0, 2) : '';
+    // Remove all characters except numbers
+    let numStr = String(value).replace(/[^0-9]/g, '');
     
     // Remove leading zeros, unless it is just '0'
-    if (intPart.length > 1 && intPart.startsWith('0')) {
-         intPart = intPart.replace(/^0+/, '');
-         if(intPart === '') intPart = '0';
+    if (numStr.length > 1 && numStr.startsWith('0')) {
+         numStr = numStr.replace(/^0+/, '');
+         if(numStr === '') numStr = '0';
     }
 
     // Add commas
-    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    numStr = numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     
-    return intPart + decPart;
+    return numStr;
 };
 
 window.handleCurrencyInput = function(e) {
@@ -44,7 +34,7 @@ window.handleCurrencyInput = function(e) {
 window.handleCurrencyBlur = function(e) {
     let val = this.value.replace(/,/g, '');
     if (val !== '' && !isNaN(val)) {
-        this.value = parseFloat(val).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        this.value = parseFloat(val).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
     }
 };
 
@@ -52,11 +42,10 @@ window.initCurrencyFormatters = function(container) {
     const parent = container || document;
     const currencyInputs = parent.querySelectorAll('.currency-input');
     currencyInputs.forEach(input => {
-        // Format initial value if any (force 2 decimals)
         if (input.value) {
             let val = input.value.replace(/,/g, '');
             if (val !== '' && !isNaN(val)) {
-                input.value = parseFloat(val).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                input.value = parseFloat(val).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
             } else {
                 input.value = window.formatCurrency(input.value);
             }

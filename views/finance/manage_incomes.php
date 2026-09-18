@@ -78,7 +78,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="card bg-primary text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #0d6efd, #0b5ed7) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
                             <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">รายรับทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_received, 2); ?></h2>
+                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_received, 0); ?></h2>
                             <i class="bi bi-cash-stack position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -87,7 +87,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="card bg-success text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #198754, #157347) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
                             <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">ใช้จ่ายทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_used, 2); ?></h2>
+                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_used, 0); ?></h2>
                             <i class="bi bi-cart-check position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -96,7 +96,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="card bg-info text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #0dcaf0, #0bacce) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
                             <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">คงเหลือทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_balance, 2); ?></h2>
+                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_balance, 0); ?></h2>
                             <i class="bi bi-piggy-bank position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -132,7 +132,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                                         </span>
                                     </td>
                                     <td class="text-end fw-bold text-success">
-                                        ฿<?php echo number_format($inc['amount'], 2); ?>
+                                        ฿<?php echo number_format($inc['amount'], 0); ?>
                                     </td>
                                     <td class="text-center">
                                         <button class="btn btn-sm btn-outline-warning me-1" 
@@ -204,7 +204,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                             </div>
                             <div class="d-flex justify-content-between mb-2 small">
                                 <span class="text-muted">ยอดคงเหลือเดิม:</span>
-                                <span class="fw-bold text-dark" id="addSlipBalance">฿<?php echo number_format($total_all_balance, 2); ?></span>
+                                <span class="fw-bold text-dark" id="addSlipBalance">฿<?php echo number_format($total_all_balance, 0); ?></span>
                             </div>
                             <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                 <span class="text-muted">รับเข้ารอบนี้:</span>
@@ -251,7 +251,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงิน (บาท) <span class="text-danger">*</span></label>
-                            <input type="text" inputmode="numeric" name="amount" class="form-control currency-input" value="<?php echo number_format($inc['amount'], 2, '.', ''); ?>" required>
+                            <input type="text" inputmode="numeric" name="amount" class="form-control currency-input" value="<?php echo number_format($inc['amount'], 0, '.', ''); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">ประเภทเงินรายได้</label>
@@ -284,7 +284,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="modal-body p-4 text-center">
                         <p class="mb-1">คุณแน่ใจหรือไม่ว่าต้องการลบรายการรับเงินนี้?</p>
                         <h4 class="text-dark fw-bold mb-0">"<?php echo htmlspecialchars($inc['description']); ?>"</h4>
-                        <p class="text-danger mt-2 fw-semibold">จำนวน ฿<?php echo number_format($inc['amount'], 2); ?></p>
+                        <p class="text-danger mt-2 fw-semibold">จำนวน ฿<?php echo number_format($inc['amount'], 0); ?></p>
                         <small class="text-muted">การกระทำนี้ไม่สามารถกู้คืนได้</small>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 justify-content-center">

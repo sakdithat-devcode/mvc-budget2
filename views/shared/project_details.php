@@ -92,20 +92,39 @@ $system_name = 'MVC BUDGET PRO';
                                     <span class="badge bg-secondary">ปิด/ระงับ</span>
                                 <?php endif; ?>
                             </div>
+                            
+                            <?php if (!empty($project['start_date']) || !empty($project['end_date'])): ?>
+                            <div class="mt-2"><span class="text-muted"><i class="bi bi-calendar3"></i> ระยะเวลา:</span> 
+                                <?php 
+                                    $start = !empty($project['start_date']) ? date('d/m/Y', strtotime($project['start_date'])) : 'ไม่ได้ระบุ';
+                                    $end = !empty($project['end_date']) ? date('d/m/Y', strtotime($project['end_date'])) : 'ไม่ได้ระบุ';
+                                    echo "$start - $end";
+                                ?>
+                            </div>
+                            <?php endif; ?>
+                            
+                            <?php if (!empty($project['attachment_file'])): ?>
+                            <div class="mt-2">
+                                <span class="text-muted"><i class="bi bi-paperclip"></i> เอกสารแนบ:</span> 
+                                <a href="../../public/uploads/projects/<?php echo htmlspecialchars($project['attachment_file']); ?>" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill">
+                                    <i class="bi bi-download"></i> ดาวน์โหลด
+                                </a>
+                            </div>
+                            <?php endif; ?>
                         </div>
                           <div class="col-md-7 mt-4 mt-md-0 pt-4 pt-md-0 custom-border-md-start ps-md-4">
                             <div class="row text-center mb-3">
                                 <div class="col">
                                     <div class="text-muted small mb-1">งบประมาณที่จัดสรร (฿)</div>
-                                    <h4 class="fw-bold text-primary"><?php echo number_format($project['allocated_amount'], 2); ?></h4>
+                                    <h4 class="fw-bold text-primary"><?php echo number_format($project['allocated_amount'], 0); ?></h4>
                                 </div>
                                 <div class="col">
                                     <div class="text-muted small mb-1">ใช้จ่ายจริงแล้ว (฿)</div>
-                                    <h4 class="fw-bold text-danger"><?php echo number_format($project['actual_amount'], 2); ?></h4>
+                                    <h4 class="fw-bold text-danger"><?php echo number_format($project['actual_amount'], 0); ?></h4>
                                 </div>
                                 <div class="col">
                                     <div class="text-muted small mb-1">งบประมาณคงเหลือ (฿)</div>
-                                    <h4 class="fw-bold text-success"><?php echo number_format($p_rem, 2); ?></h4>
+                                    <h4 class="fw-bold text-success"><?php echo number_format($p_rem, 0); ?></h4>
                                 </div>
                             </div>
                             <div class="progress" style="height: 10px; border-radius: 5px;">
@@ -177,7 +196,7 @@ $system_name = 'MVC BUDGET PRO';
                                     <td class="fw-bold text-dark">
                                         <?php 
                                         $display_amt = $t['actual_amount'] > 0 ? $t['actual_amount'] : $t['amount'];
-                                        echo number_format($display_amt, 2); 
+                                        echo number_format($display_amt, 0); 
                                         ?>
                                     </td>
                                     <td><i class="bi bi-person me-1"></i><?php echo htmlspecialchars($t['creator_name']); ?></td>

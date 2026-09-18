@@ -124,7 +124,7 @@ if (isset($_SESSION['success'])) {
                                     <?php echo BadgeHelper::getFundingSourceBadge($fs_name, $t['actual_funding_source_id']); ?>
                                 </td>
                                 <td class="text-end text-danger fw-bold">
-                                    ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
+                                    ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 0); ?>
                                 </td>
                                 <td class="text-center">
                                     <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
@@ -203,7 +203,7 @@ if (isset($_SESSION['success'])) {
                                         $rem = $p['allocated_amount'] - $p['actual_amount'];
                                     ?>
                                     <option value="<?php echo $p['id']; ?>" data-category="<?php echo $p['category_id']; ?>" data-remaining="<?php echo $rem; ?>">
-                                        <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 2); ?>)
+                                        <?php echo htmlspecialchars($p['name']); ?> (คงเหลือ: ฿<?php echo number_format($rem, 0); ?>)
                                     </option>
                                     <?php endforeach; ?>
                                 </select>

@@ -78,7 +78,7 @@ foreach ($transactions as $t) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">ยอดขอตั้งรวม</span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($total_requested, 2); ?></h4>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($total_requested, 0); ?></h4>
                             </div>
                         </div>
                     </div>
@@ -91,7 +91,7 @@ foreach ($transactions as $t) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">ยอดจ่ายจริงรวม</span>
-                                <h4 class="fw-bold mb-0 text-success">฿<?php echo number_format($total_actual_spent, 2); ?></h4>
+                                <h4 class="fw-bold mb-0 text-success">฿<?php echo number_format($total_actual_spent, 0); ?></h4>
                             </div>
                         </div>
                     </div>
@@ -161,9 +161,9 @@ foreach ($transactions as $t) {
                                     </td>
                                     <td><?php echo htmlspecialchars($t['remark'] ?: '-'); ?></td>
                                     <td class="text-muted"><?php echo htmlspecialchars($t['creator_name'] ?? '-'); ?></td>
-                                    <td class="text-end">฿<?php echo number_format($t['amount'], 2); ?></td>
+                                    <td class="text-end">฿<?php echo number_format($t['amount'], 0); ?></td>
                                     <td class="text-end fw-bold text-success">
-                                        <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 2) : '-'; ?>
+                                        <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 0) : '-'; ?>
                                     </td>
                                     <td class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($t['updated_at'] ?? $t['created_at'])); ?></td>
                                     <td class="text-center">

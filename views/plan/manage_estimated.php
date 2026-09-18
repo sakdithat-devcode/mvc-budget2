@@ -196,10 +196,10 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     </div>
                                 </div>
                                 <h4 class="mb-0 fw-bold <?php echo $cf['estimated']['remaining'] > 0 ? 'text-success' : 'text-secondary'; ?>">
-                                    ฿<?php echo number_format($cf['estimated']['remaining'], 2); ?>
+                                    ฿<?php echo number_format($cf['estimated']['remaining'], 0); ?>
                                 </h4>
                                 <div class="text-muted small mt-2" style="font-size: 0.75rem;">
-                                    รวมรับ: ฿<?php echo number_format($cf['estimated']['added'], 2); ?> | จัดสรรแล้ว: ฿<?php echo number_format($cf['estimated']['allocated'], 2); ?>
+                                    รวมรับ: ฿<?php echo number_format($cf['estimated']['added'], 0); ?> | จัดสรรแล้ว: ฿<?php echo number_format($cf['estimated']['allocated'], 0); ?>
                                 </div>
                             </div>
                         </div>
@@ -219,10 +219,10 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     </div>
                                 </div>
                                 <h4 class="mb-0 fw-bold <?php echo $cf['actual']['remaining'] > 0 ? 'text-primary' : 'text-secondary'; ?>">
-                                    ฿<?php echo number_format($cf['actual']['remaining'], 2); ?>
+                                    ฿<?php echo number_format($cf['actual']['remaining'], 0); ?>
                                 </h4>
                                 <div class="text-muted small mt-2" style="font-size: 0.75rem;">
-                                    รวมรับ: ฿<?php echo number_format($cf['actual']['added'], 2); ?> | จัดสรรแล้ว: ฿<?php echo number_format($cf['actual']['allocated'], 2); ?>
+                                    รวมรับ: ฿<?php echo number_format($cf['actual']['added'], 0); ?> | จัดสรรแล้ว: ฿<?php echo number_format($cf['actual']['allocated'], 0); ?>
                                 </div>
                             </div>
                         </div>
@@ -240,7 +240,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">งบประมาณตั้งไว้รวม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_estimated, 0); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-wallet2 fs-4"></i>
@@ -260,7 +260,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">จัดสรรเข้าโครงการแล้ว</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_allocated, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_allocated, 0); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-diagram-3 fs-4"></i>
@@ -275,7 +275,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">เบิกจ่ายจริงสะสม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_actual, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_actual, 0); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-check2-circle fs-4"></i>
@@ -290,7 +290,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">งบคงเหลือสุทธิ (จากที่จัดสรร)</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_remaining, 2); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_remaining, 0); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-piggy-bank fs-4"></i>
@@ -389,7 +389,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                 <h5 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square text-primary me-2"></i> แก้ไขโครงการ</h5>
                                                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                             </div>
-                                                            <form action="../../actions/plan/edit_project.php" method="POST">
+                                                            <form action="../../actions/plan/edit_project.php" method="POST" enctype="multipart/form-data">
 ' . CSRF::generateTokenField() . '
 
                                                                 <input type="hidden" name="project_id" value="'.$p['id'].'">
@@ -407,20 +407,36 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                     </div>
                                                                     
                                                                         <input type="hidden" name="funding_source_id" value="'.$p['funding_source_id'].'">
+                                                                        
+                                                                    <div class="row mb-3">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label fw-bold">วันที่เริ่มต้น</label>
+                                                                            <input type="date" name="start_date" class="form-control" value="'.($p['start_date'] ?? '').'">
+                                                                        </div>
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label fw-bold">วันที่สิ้นสุด</label>
+                                                                            <input type="date" name="end_date" class="form-control" value="'.($p['end_date'] ?? '').'">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label fw-bold">แนบใบรายงานโครงการ / เอกสารอ้างอิง</label>
+                                                                        <input type="file" name="attachment_file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                                                                        '.(!empty($p['attachment_file']) ? '<div class="form-text mt-2"><i class="bi bi-paperclip"></i> ไฟล์ปัจจุบัน: <a href="../../public/uploads/projects/'.htmlspecialchars($p['attachment_file']).'" target="_blank">ดูไฟล์ที่แนบไว้</a></div>' : '<div class="form-text text-muted">รองรับไฟล์ PDF, รูปภาพ หรือเอกสาร Word</div>').'
+                                                                    </div>
                                                                     
                                                                     <div class="row mb-3">
                                                                         <div class="col-md-6">
                                                                             <label class="form-label fw-bold">งบตามแผน (งบขอตั้ง)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text">฿</span>
-                                                                                <input type="text" inputmode="decimal" name="amount" class="form-control currency-input" value="'.number_format($p['estimated_amount'], 2).'" required '.$readonly_parent.'>
+                                                                                <input type="text" inputmode="decimal" name="amount" class="form-control currency-input" value="'.number_format($p['estimated_amount'], 0).'" required '.$readonly_parent.'>
                                                                             </div>
                                                                         </div>
                                                                         <div class="col-md-6">
                                                                             <label class="form-label fw-bold text-primary">งบจัดสรรจริง (งบที่อนุมัติแล้ว)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text bg-light text-primary border-primary-subtle">฿</span>
-                                                                                <input type="text" inputmode="decimal" name="allocated_amount" class="form-control border-primary-subtle currency-input" value="'.number_format($p['allocated_amount'], 2).'" '.$readonly_parent.'>
+                                                                                <input type="text" inputmode="decimal" name="allocated_amount" class="form-control border-primary-subtle currency-input" value="'.number_format($p['allocated_amount'], 0).'" '.$readonly_parent.'>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -448,8 +464,8 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                 <div class="modal-body p-4">
                                                                     <div class="alert alert-info">
                                                                         <strong>ยอดเงินที่สามารถคืนได้:</strong><br>
-                                                                        - เงินประมาณการ: ฿'.number_format($p['estimated_amount'], 2).'<br>
-                                                                        - งบจัดสรรคงเหลือ: ฿'.number_format($p['allocated_amount'] - $p['actual_amount'], 2).'
+                                                                        - เงินประมาณการ: ฿'.number_format($p['estimated_amount'], 0).'<br>
+                                                                        - งบจัดสรรคงเหลือ: ฿'.number_format($p['allocated_amount'] - $p['actual_amount'], 0).'
                                                                     </div>
                                                                     <div class="mb-3">
                                                                         <label class="form-label fw-bold text-success">คืนเงินประมาณการ (฿)</label>
@@ -478,7 +494,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                 $bg_class = $isSub ? 'bg-light bg-opacity-50' : '';
                                                 ?>
                                                 
-                                                <tr class="project-row <?php echo $bg_class; ?>" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 2); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
+                                                <tr class="project-row <?php echo $bg_class; ?>" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 0); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
                                                     <td class="<?php echo $indent_class; ?> text-dark">
                                                         <?php echo $icon . htmlspecialchars($p['name']); ?>
                                                         <?php if ($p['status'] !== 'active'): ?>
@@ -487,15 +503,15 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                     </td>
                                                     
                                                     <td class="text-end fw-semibold text-muted cell-amount">
-                                                        <?php echo number_format($p['estimated_amount'], 2); ?>
+                                                        <?php echo number_format($p['estimated_amount'], 0); ?>
                                                     </td>
 
                                                     <td class="text-end fw-bold text-primary cell-allocated">
-                                                        <?php echo number_format($p['allocated_amount'], 2); ?>
+                                                        <?php echo number_format($p['allocated_amount'], 0); ?>
                                                     </td>
                                                     
                                                     <td class="text-end fw-semibold text-danger cell-actual">
-                                                        <?php echo number_format($p['actual_amount'], 2); ?>
+                                                        <?php echo number_format($p['actual_amount'], 0); ?>
                                                     </td>
 
                                                     <td class="text-center cell-action">
@@ -702,7 +718,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                     <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-lg text-primary me-2"></i> สร้างโครงการใหม่</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="../../actions/plan/add_project.php" method="POST">
+                <form action="../../actions/plan/add_project.php" method="POST" enctype="multipart/form-data">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
 
                     <input type="hidden" name="source" value="manage_structure">
@@ -723,7 +739,6 @@ $page_title = 'จัดการโครงการและหมวดห�
                         </div>
                         
                         <input type="hidden" name="funding_source_id" value="">
-                        
                         
                         <div class="row mb-3">
                             <div class="col-md-6">

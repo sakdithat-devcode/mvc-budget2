@@ -81,7 +81,7 @@ foreach($funding_sources as $fs) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 0); ?></h4>
                             </div>
                         </div>
                     </div>
@@ -135,7 +135,7 @@ foreach($funding_sources as $fs) {
                             <td>
                                 <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                             </td>
-                            <td><strong class="text-primary fs-6">฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?></strong></td>
+                            <td><strong class="text-primary fs-6">฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 0); ?></strong></td>
                             <td>
                                 <?php if (!empty($t['project_name'])): ?>
                                     <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></div>
@@ -190,7 +190,7 @@ foreach($funding_sources as $fs) {
                     <div class="modal-body p-4">
                         <div class="mb-3 text-center">
                             <p class="text-muted mb-1">ยอดเงินที่ต้องการโอน</p>
-                            <h2 class="fw-bold text-dark">฿<?php echo number_format($transferAmount, 2); ?></h2>
+                            <h2 class="fw-bold text-dark">฿<?php echo number_format($transferAmount, 0); ?></h2>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
@@ -215,7 +215,7 @@ foreach($funding_sources as $fs) {
                             </div>
                             <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                 <span class="text-muted">หักโอนจ่ายรอบนี้:</span>
-                                <span class="fw-bold text-danger">-฿<?php echo isset($t['amount']) ? number_format($t['amount'], 2) : '0.00'; ?></span>
+                                <span class="fw-bold text-danger">-฿<?php echo isset($t['amount']) ? number_format($t['amount'], 0) : '0.00'; ?></span>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="fw-bold text-dark">ยอดเงินคงเหลือสุทธิ:</span>

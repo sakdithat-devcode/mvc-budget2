@@ -33,7 +33,7 @@ $result = $stmt->get_result();
 $history = [];
 while ($row = $result->fetch_assoc()) {
     // Format amount for display
-    $row['amount_formatted'] = number_format($row['amount'], 2);
+    $row['amount_formatted'] = number_format($row['amount'], 0);
     
     // Format date
     $date = new DateTime($row['created_at']);

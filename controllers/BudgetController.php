@@ -210,7 +210,7 @@ class BudgetController {
     /**
      * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
      */
-    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null): int|false {
+    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null, $start_date = null, $end_date = null, $attachment_file = null): int|false {
         $status = 'active';
         $actual_amount = 0.0;
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
@@ -224,11 +224,11 @@ class BudgetController {
             throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ!");
         }
         
-        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, fiscal_year_id, parent_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, fiscal_year_id, parent_id, start_date, end_date, attachment_file) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isdddsisis", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $fiscal_year_id, $parent_id);
+        $stmt->bind_param("isdddsissssss", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $fiscal_year_id, $parent_id, $start_date, $end_date, $attachment_file);
         
         if ($stmt->execute()) {
             $project_id = $this->conn->insert_id;
@@ -289,7 +289,7 @@ class BudgetController {
     /**
      * ฟังก์ชัน: แก้ไขโครงการ (สิทธิ์: Plan)
      */
-    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null): bool {
+    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null, $start_date = null, $end_date = null, $attachment_file = null): bool {
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
         
         // Get old amounts
@@ -307,10 +307,26 @@ class BudgetController {
             throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ!");
         }
         
-        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, parent_id = ? WHERE id = ?";
+        $attachment_sql = "";
+        $types = "isddisii";
+        $params = [$category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date];
+        
+        if ($attachment_file !== null) {
+            $attachment_sql = ", attachment_file = ?";
+            $types = "isddisissis"; // category_id(i), name(s), estimated(d), allocated(d), funding(i), other(s), parent(i), start_date(s), end_date(s), project_id(i), attachment_file(s)? wait...
+            // Let's rewrite safely with bind_param dynamically or just statically if attachment is handled
+            // Since we need to optionally update attachment_file, it's easier to build query dynamically
+        }
+        
+        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, parent_id = ?, start_date = ?, end_date = ? {$attachment_sql} WHERE id = ?";
         $stmt = $this->conn->prepare($sql);
         if (!$stmt) return false;
-        $stmt->bind_param("isddisii", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $project_id);
+        
+        if ($attachment_file !== null) {
+            $stmt->bind_param("isddisisssi", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date, $attachment_file, $project_id);
+        } else {
+            $stmt->bind_param("isddisissi", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date, $project_id);
+        }
         
         if ($stmt->execute()) {
             if ($current_fs) {
