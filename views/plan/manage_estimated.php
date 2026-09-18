@@ -1115,6 +1115,12 @@ $page_title = 'จัดการโครงการและหมวดห�
                     if (newModals) {
                         document.getElementById('modalsContainer').innerHTML = newModals.innerHTML;
                     }
+                    
+                    // อัปเดต Modal สร้างโครงการ เพื่อให้ dropdown อัปเดตตามหมวดหมู่ใหม่
+                    const newAddProjectModal = doc.getElementById('addProjectModal');
+                    if (newAddProjectModal) {
+                        document.getElementById('addProjectModal').innerHTML = newAddProjectModal.innerHTML;
+                    }
 
                     // เนื่องจากตารางใหม่ถูกเพิ่มเข้ามา ต้อง bind event ใหม่ให้ฟอร์มใน modals และปุ่มลบ
                     bindAjaxEvents();
