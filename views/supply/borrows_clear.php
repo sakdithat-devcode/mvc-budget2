@@ -110,7 +110,7 @@ if (isset($_SESSION['success'])) {
                                                         <input type="hidden" name="transaction_id" value="'.$t['id'].'">
                                                         <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>
                                                         โครงการ/แหล่งเงิน: <strong>'.htmlspecialchars($displayName).'</strong><br>
-                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 0).' บาท</strong></p>
+                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 2).' บาท</strong></p>
                                                         
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">ร้านค้า/ผู้ขาย (Vendor) <span class="text-danger">*</span></label>
@@ -118,7 +118,7 @@ if (isset($_SESSION['success'])) {
                                                         </div>
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">ยอดเงินที่จ่ายจริงตามบิล (บาท) <span class="text-danger">*</span></label>
-                                                            <input type="text" inputmode="numeric" name="actual_amount" class="form-control form-control-enterprise currency-input clear-amount-input" data-id="'.$t['id'].'" data-amount="'.$t['amount'].'" value="'.number_format($t['amount'], 0, '', '').'" required>
+                                                            <input type="text" inputmode="numeric" name="actual_amount" class="form-control form-control-enterprise currency-input clear-amount-input" data-id="'.$t['id'].'" data-amount="'.$t['amount'].'" value="'.number_format($t['amount'], 2, '.', '').'" required>
                                                             <small class="text-muted mt-1 d-block">หากมีเงินทอน ให้ใส่เฉพาะยอดที่จ่ายจริงตามบิลเท่านั้น</small>
                                                         </div>
                                                         
@@ -129,7 +129,7 @@ if (isset($_SESSION['success'])) {
                                                             </div>
                                                             <div class="d-flex justify-content-between mb-2 small">
                                                                 <span class="text-muted">ยอดที่ยืมไป:</span>
-                                                                <span class="fw-bold text-dark">฿'.number_format($t['amount'], 0).'</span>
+                                                                <span class="fw-bold text-dark">฿'.number_format($t['amount'], 2).'</span>
                                                             </div>
                                                             <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                                                 <span class="text-muted">จ่ายจริงตามบิล:</span>
@@ -163,7 +163,7 @@ if (isset($_SESSION['success'])) {
                                     <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                                 </td>
                                 <td><?php echo htmlspecialchars($t['remark']); ?></td>
-                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 0); ?></td>
+                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
                                 <td>
                                     <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>

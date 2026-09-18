@@ -63,7 +63,7 @@ $change = array_filter($transactions, function($t) { return $t['transaction_type
                                 <tr>
                                     <td><?php echo htmlspecialchars($b['id']); ?></td>
                                     <td><?php echo htmlspecialchars($b['project_name']); ?></td>
-                                    <td><?php echo number_format($b['actual_amount'] ?? $b['amount'], 0); ?></td>
+                                    <td><?php echo number_format($b['actual_amount'] ?? $b['amount'], 2); ?></td>
                                     <td><?php echo date('d/m/Y H:i', strtotime($b['updated_at'])); ?></td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -98,9 +98,9 @@ $change = array_filter($transactions, function($t) { return $t['transaction_type
                                 <tr>
                                     <td><?php echo htmlspecialchars($c['id']); ?></td>
                                     <td><?php echo htmlspecialchars($c['project_name']); ?></td>
-                                    <td><?php echo number_format($borrowed, 0); ?></td>
-                                    <td><?php echo number_format($spent, 0); ?></td>
-                                    <td><strong class="text-success"><?php echo number_format($refund, 0); ?></strong></td>
+                                    <td><?php echo number_format($borrowed, 2); ?></td>
+                                    <td><?php echo number_format($spent, 2); ?></td>
+                                    <td><strong class="text-success"><?php echo number_format($refund, 2); ?></strong></td>
                                     <td><?php echo date('d/m/Y H:i', strtotime($c['updated_at'])); ?></td>
                                 </tr>
                                 <?php endforeach; ?>

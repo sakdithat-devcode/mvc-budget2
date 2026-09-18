@@ -61,9 +61,9 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
                             <tr>
                                 <td>#<?php echo $project['id']; ?></td>
                                 <td><?php echo htmlspecialchars($project['name'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo number_format($project['estimated_amount'], 0); ?></td>
-                                <td><?php echo number_format($project['actual_amount'], 0); ?></td>
-                                <td><?php echo number_format($project['estimated_amount'] - $project['actual_amount'], 0); ?></td>
+                                <td><?php echo number_format($project['estimated_amount'], 2); ?></td>
+                                <td><?php echo number_format($project['actual_amount'], 2); ?></td>
+                                <td><?php echo number_format($project['estimated_amount'] - $project['actual_amount'], 2); ?></td>
                                 <td>
                                     <?php if ($project['status'] == 'active') : ?>
                                     <span class="badge bg-success">ใช้งาน</span>

@@ -9,24 +9,24 @@ Auth::requireRole('plan');
 
 header('Content-Type: application/json; charset=utf-8');
 
-$funding_source_id = isset($_GET['funding_source_id']) ? (int)$_GET['funding_source_id'] : 0;
 $amount_type = isset($_GET['amount_type']) ? $_GET['amount_type'] : '';
 $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
 
-if (!$funding_source_id || !$amount_type || !$fiscal_year_id) {
+if (!$amount_type || !$fiscal_year_id) {
     echo json_encode(['status' => 'error', 'message' => 'Invalid parameters']);
     exit;
 }
 
-$sql = "SELECT c.*, u.username as created_by_name, p.name as project_name 
+$sql = "SELECT c.*, u.username as created_by_name, p.name as project_name, fs.name as funding_source_name
         FROM central_fund_transactions c
         LEFT JOIN user u ON c.created_by = u.id
         LEFT JOIN projects p ON c.project_id = p.id
-        WHERE c.fiscal_year_id = ? AND c.funding_source_id = ? AND c.amount_type = ?
+        LEFT JOIN funding_sources fs ON c.funding_source_id = fs.id
+        WHERE c.fiscal_year_id = ? AND c.amount_type = ?
         ORDER BY c.created_at DESC";
 
 $stmt = $conn->prepare($sql);
-$stmt->bind_param("iis", $fiscal_year_id, $funding_source_id, $amount_type);
+$stmt->bind_param("is", $fiscal_year_id, $amount_type);
 $stmt->execute();
 $result = $stmt->get_result();
 
