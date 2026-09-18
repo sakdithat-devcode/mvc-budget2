@@ -141,6 +141,39 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active
             </div>
         </div>
         
+        <!-- System Error Indicator -->
+        <?php
+        $has_errors = false;
+        $error_count = 0;
+        $logFile = 'C:\\xampp\\apache\\logs\\error.log';
+        if (in_array($user_role, ['admin', 'plan', 'director']) && file_exists($logFile) && filesize($logFile) > 0) {
+            $file = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if ($file) {
+                foreach ($file as $line) {
+                    if (stripos($line, 'error') !== false || stripos($line, 'fatal') !== false || stripos($line, 'parse') !== false) {
+                        $has_errors = true;
+                        $error_count++;
+                    }
+                }
+            }
+        }
+        ?>
+        <?php if ($has_errors): ?>
+            <a href="/mvc-budget/views/shared/error_log.php" class="btn btn-sm btn-danger d-flex align-items-center me-2 shadow-sm pulse-danger rounded-pill px-3" title="มีข้อผิดพลาดในระบบ">
+                <i class="bi bi-bug-fill me-1"></i> มีบั๊ก! (<?= $error_count ?>)
+            </a>
+            <style>
+                .pulse-danger {
+                    animation: pulse-red 2s infinite;
+                }
+                @keyframes pulse-red {
+                    0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+                    70% { box-shadow: 0 0 0 6px rgba(220, 53, 69, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+                }
+            </style>
+        <?php endif; ?>
+
         <!-- Notification Dropdown -->
         <div class="dropdown">
             <div class="nav-icon dropdown-toggle" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" role="button" title="การแจ้งเตือน">

@@ -201,7 +201,7 @@ class BudgetController {
     public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null): int|false {
         $status = 'active';
         $actual_amount = 0.0;
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
         
         // Check Central Fund balances
         if ($funding_source_id) {
@@ -371,7 +371,7 @@ class BudgetController {
      * ฟังก์ชัน: ผูกแหล่งเงินและตัดกองกลางสำหรับโครงการที่ยังไม่ได้ระบุแหล่งเงิน (สิทธิ์: Plan)
      */
     public function assignProjectFundingSource(int $project_id, int $funding_source_id, int $updated_by): array {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
+        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
         
         $sql = "SELECT name, funding_source_id, estimated_amount, allocated_amount, actual_amount, fiscal_year_id FROM {$this->table} WHERE id = ? AND is_deleted = 0";
         $stmt = $this->conn->prepare($sql);

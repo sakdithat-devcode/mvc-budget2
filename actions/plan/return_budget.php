@@ -11,10 +11,13 @@ require_once __DIR__ . '/../../helpers/FiscalYear.php';
 Auth::requireRole('plan');
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $is_ajax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
     $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
     
     if (FiscalYear::isClosed($conn, $fiscal_year_id)) {
-        $_SESSION['error'] = "ปีงบประมาณนี้ถูกปิดแล้ว ไม่สามารถคืนงบได้";
+        $msg = "ปีงบประมาณนี้ถูกปิดแล้ว ไม่สามารถคืนงบได้";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
         exit();
     }
@@ -27,7 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $reason = !empty($_POST['reason']) ? trim($_POST['reason']) : 'คืนงบประมาณคงเหลือ';
     
     if (!$project_id || ($return_est <= 0 && $return_alloc <= 0)) {
-        $_SESSION['error'] = "กรุณาระบุจำนวนเงินที่ต้องการคืนอย่างน้อย 1 รายการ";
+        $msg = "กรุณาระบุจำนวนเงินที่ต้องการคืนอย่างน้อย 1 รายการ";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
         exit();
     }
@@ -36,21 +41,27 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $project = $budgetCtrl->getProjectDetail($project_id);
     
     if (!$project) {
-        $_SESSION['error'] = "ไม่พบโครงการ";
+        $msg = "ไม่พบโครงการ";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
         exit();
     }
     
     // Check constraints
     if ($return_est > $project['estimated_amount']) {
-        $_SESSION['error'] = "ยอดคืนเงินประมาณการต้องไม่เกินงบประมาณการทั้งหมด";
+        $msg = "ยอดคืนเงินประมาณการต้องไม่เกินงบประมาณการทั้งหมด";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
         exit();
     }
     
     $max_alloc_return = $project['allocated_amount'] - $project['actual_amount'];
     if ($return_alloc > $max_alloc_return) {
-        $_SESSION['error'] = "ยอดคืนงบจัดสรรต้องไม่เกินงบจัดสรรคงเหลือ (งบจัดสรร - ใช้จ่ายจริง)";
+        $msg = "ยอดคืนงบจัดสรรต้องไม่เกินงบจัดสรรคงเหลือ (งบจัดสรร - ใช้จ่ายจริง)";
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
         exit();
     }
@@ -69,26 +80,34 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         
         $fs = $project['funding_source_id'];
         
-        if ($return_est > 0) {
-            $budgetCtrl->addCentralFundTransaction($fiscal_year_id, $fs, 'estimated', 'return', $return_est, "คืนงบจากโครงการ: {$project['name']} ({$reason})", $project_id, $_SESSION['user_id']);
-        }
-        if ($return_alloc > 0) {
-            $budgetCtrl->addCentralFundTransaction($fiscal_year_id, $fs, 'actual', 'return', $return_alloc, "คืนงบจากโครงการ: {$project['name']} ({$reason})", $project_id, $_SESSION['user_id']);
+        if ($fs) {
+            if ($return_est > 0) {
+                $budgetCtrl->addCentralFundTransaction($fiscal_year_id, $fs, 'estimated', 'return', $return_est, "คืนงบจากโครงการ: {$project['name']} ({$reason})", $project_id, $_SESSION['user_id']);
+            }
+            if ($return_alloc > 0) {
+                $budgetCtrl->addCentralFundTransaction($fiscal_year_id, $fs, 'actual', 'return', $return_alloc, "คืนงบจากโครงการ: {$project['name']} ({$reason})", $project_id, $_SESSION['user_id']);
+            }
         }
         
-        require_once __DIR__ . '/../../models/AuditLog.php';
+        require_once __DIR__ . '/../../helpers/AuditLog.php';
         AuditLog::logAction($conn, null, $project_id, $_SESSION['user_id'], "คืนงบประมาณเข้ากองกลาง: {$project['name']}");
         
         $conn->commit();
-        $_SESSION['success'] = "คืนงบประมาณเข้ากองกลางสำเร็จ";
+        $msg = "คืนงบประมาณเข้ากองกลางสำเร็จ";
+        if ($is_ajax) { echo json_encode(['status' => 'success', 'message' => $msg]); exit(); }
+        $_SESSION['success'] = $msg;
         
     } catch (Exception $e) {
         $conn->rollback();
-        $_SESSION['error'] = "เกิดข้อผิดพลาด: " . $e->getMessage();
+        $msg = "เกิดข้อผิดพลาด: " . $e->getMessage();
+        if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
+        $_SESSION['error'] = $msg;
     }
     
-    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
-    exit();
+    if (!$is_ajax) {
+        header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
+        exit();
+    }
 } else {
     header('Location: ../../views/plan/manage_estimated.php');
     exit();

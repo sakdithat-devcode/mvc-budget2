@@ -188,11 +188,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     <div class="text-muted small">เงินกองกลาง (ประมาณการ) คงเหลือ</div>
                                     <div class="d-flex gap-1">
                                         <button class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.75rem;" onclick="openHistoryModal(<?php echo $fs['id']; ?>, 'estimated', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')" title="ดูประวัติ">
-                                            <i class="bi bi-clock-history"></i> <span class="d-none d-xl-inline">ประวัติ</span>
+                                            <i class="bi bi-clock-history"></i> <span>ประวัติ</span>
                                         </button>
                                         <?php if (!$current_fy_is_closed): ?>
                                         <button class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;" onclick="openAddFundModal(<?php echo $fs['id']; ?>, 'estimated', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')">
-                                            <i class="bi bi-plus"></i> <span class="d-none d-xl-inline">เพิ่มเงิน</span>
+                                            <i class="bi bi-plus"></i> <span>เพิ่มเงิน</span>
                                         </button>
                                         <?php endif; ?>
                                     </div>
@@ -211,11 +211,11 @@ $page_title = 'จัดการโครงการและหมวดห�
                                     <div class="text-muted small">เงินกองกลาง (งบจัดสรร) คงเหลือ</div>
                                     <div class="d-flex gap-1">
                                         <button class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.75rem;" onclick="openHistoryModal(<?php echo $fs['id']; ?>, 'actual', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')" title="ดูประวัติ">
-                                            <i class="bi bi-clock-history"></i> <span class="d-none d-xl-inline">ประวัติ</span>
+                                            <i class="bi bi-clock-history"></i> <span>ประวัติ</span>
                                         </button>
                                         <?php if (!$current_fy_is_closed): ?>
                                         <button class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;" onclick="openAddFundModal(<?php echo $fs['id']; ?>, 'actual', '<?php echo htmlspecialchars($fs['name'], ENT_QUOTES); ?>')">
-                                            <i class="bi bi-plus"></i> <span class="d-none d-xl-inline">เพิ่มเงิน</span>
+                                            <i class="bi bi-plus"></i> <span>เพิ่มเงิน</span>
                                         </button>
                                         <?php endif; ?>
                                     </div>
