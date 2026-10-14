@@ -214,14 +214,15 @@ class BudgetController {
         $status = 'active';
         $actual_amount = 0.0;
         $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
+        $current_fs = !empty($funding_source_id) ? (int)$funding_source_id : null;
         
         // Check Central Fund balances
-        $summary = $this->getCentralFundSummary($fiscal_year_id, null);
+        $summary = $this->getCentralFundSummary($fiscal_year_id, $current_fs);
         if ($estimated_amount > 0 && $summary['estimated']['remaining'] < $estimated_amount) {
-            throw new Exception("ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ!");
+            throw new Exception("ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['estimated']['remaining'], 2) . ")");
         }
         if ($allocated_amount > 0 && $summary['actual']['remaining'] < $allocated_amount) {
-            throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ!");
+            throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['actual']['remaining'], 2) . ")");
         }
         
         $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, fiscal_year_id, parent_id, start_date, end_date, attachment_file) 
@@ -234,10 +235,10 @@ class BudgetController {
             $project_id = $this->conn->insert_id;
             
             if ($estimated_amount > 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, null, 'estimated', 'allocate', $estimated_amount, 'จัดสรรเข้าโครงการ: ' . $name, $project_id, $created_by);
+                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'allocate', $estimated_amount, 'จัดสรรเข้าโครงการ: ' . $name, $project_id, $created_by);
             }
             if ($allocated_amount > 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, null, 'actual', 'allocate', $allocated_amount, 'จัดสรรเข้าโครงการ: ' . $name, $project_id, $created_by);
+                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'allocate', $allocated_amount, 'จัดสรรเข้าโครงการ: ' . $name, $project_id, $created_by);
             }
             
             // Seed the initial amount to the first active period
@@ -290,32 +291,36 @@ class BudgetController {
      * ฟังก์ชัน: แก้ไขโครงการ (สิทธิ์: Plan)
      */
     public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null, $start_date = null, $end_date = null, $attachment_file = null): bool {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-        
         // Get old amounts
         $old_project = $this->getProjectDetail($project_id);
         if (!$old_project) return false;
         
-        $diff_est = $estimated_amount - $old_project['estimated_amount'];
-        $diff_act = $allocated_amount - $old_project['allocated_amount'];
+        $fiscal_year_id = $old_project['fiscal_year_id'] ?? ($_SESSION['fiscal_year_id'] ?? 0);
+        $current_fs = !empty($funding_source_id) ? (int)$funding_source_id : (!empty($old_project['funding_source_id']) ? (int)$old_project['funding_source_id'] : null);
         
-        $summary = $this->getCentralFundSummary($fiscal_year_id, null);
+        $diff_est = $estimated_amount - (float)$old_project['estimated_amount'];
+        $diff_act = $allocated_amount - (float)$old_project['allocated_amount'];
+        
+        // ตรวจสอบยอดเงินกองกลางคงเหลือ
+        $summary = $this->getCentralFundSummary($fiscal_year_id, $current_fs);
         if ($diff_est > 0 && $summary['estimated']['remaining'] < $diff_est) {
-            throw new Exception("ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ!");
+            throw new Exception("ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['estimated']['remaining'], 2) . ")");
         }
         if ($diff_act > 0 && $summary['actual']['remaining'] < $diff_act) {
-            throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ!");
+            throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['actual']['remaining'], 2) . ")");
         }
         
+        // เก็บค่าวันที่เดิมไว้หากไม่ได้ส่งมาในฟอร์ม
+        if ($start_date === null && !empty($old_project['start_date'])) {
+            $start_date = $old_project['start_date'];
+        }
+        if ($end_date === null && !empty($old_project['end_date'])) {
+            $end_date = $old_project['end_date'];
+        }
+
         $attachment_sql = "";
-        $types = "isddisii";
-        $params = [$category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date];
-        
         if ($attachment_file !== null) {
             $attachment_sql = ", attachment_file = ?";
-            $types = "isddisissis"; // category_id(i), name(s), estimated(d), allocated(d), funding(i), other(s), parent(i), start_date(s), end_date(s), project_id(i), attachment_file(s)? wait...
-            // Let's rewrite safely with bind_param dynamically or just statically if attachment is handled
-            // Since we need to optionally update attachment_file, it's easier to build query dynamically
         }
         
         $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, parent_id = ?, start_date = ?, end_date = ? {$attachment_sql} WHERE id = ?";
@@ -329,18 +334,16 @@ class BudgetController {
         }
         
         if ($stmt->execute()) {
-            if ($current_fs) {
-                if ($diff_est > 0) {
-                    $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'allocate', $diff_est, 'เพิ่มงบประมาณโครงการ: ' . $name, $project_id, $updated_by);
-                } elseif ($diff_est < 0) {
-                    $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'return', abs($diff_est), 'ลดงบประมาณโครงการ (คืนกองกลาง): ' . $name, $project_id, $updated_by);
-                }
-                
-                if ($diff_alloc > 0) {
-                    $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'allocate', $diff_alloc, 'เพิ่มงบจัดสรรโครงการ: ' . $name, $project_id, $updated_by);
-                } elseif ($diff_alloc < 0) {
-                    $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'return', abs($diff_alloc), 'ลดงบจัดสรรโครงการ (คืนกองกลาง): ' . $name, $project_id, $updated_by);
-                }
+            if ($diff_est > 0) {
+                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'allocate', $diff_est, 'เพิ่มงบประมาณโครงการ: ' . $name, $project_id, $updated_by);
+            } elseif ($diff_est < 0) {
+                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'return', abs($diff_est), 'ลดงบประมาณโครงการ (คืนกองกลาง): ' . $name, $project_id, $updated_by);
+            }
+            
+            if ($diff_act > 0) {
+                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'allocate', $diff_act, 'เพิ่มงบจัดสรรโครงการ: ' . $name, $project_id, $updated_by);
+            } elseif ($diff_act < 0) {
+                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'return', abs($diff_act), 'ลดงบจัดสรรโครงการ (คืนกองกลาง): ' . $name, $project_id, $updated_by);
             }
             
             AuditLog::logAction($this->conn, null, $project_id, $updated_by, "แก้ไขข้อมูลโครงการ: {$name}");

@@ -410,22 +410,6 @@ $page_title = 'จัดการโครงการและหมวดห�
                                                                         
                                                                     <div class="row mb-3">
                                                                         <div class="col-md-6">
-                                                                            <label class="form-label fw-bold">วันที่เริ่มต้น</label>
-                                                                            <input type="date" name="start_date" class="form-control" value="'.($p['start_date'] ?? '').'">
-                                                                        </div>
-                                                                        <div class="col-md-6">
-                                                                            <label class="form-label fw-bold">วันที่สิ้นสุด</label>
-                                                                            <input type="date" name="end_date" class="form-control" value="'.($p['end_date'] ?? '').'">
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label fw-bold">แนบใบรายงานโครงการ / เอกสารอ้างอิง</label>
-                                                                        <input type="file" name="attachment_file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
-                                                                        '.(!empty($p['attachment_file']) ? '<div class="form-text mt-2"><i class="bi bi-paperclip"></i> ไฟล์ปัจจุบัน: <a href="../../public/uploads/projects/'.htmlspecialchars($p['attachment_file']).'" target="_blank">ดูไฟล์ที่แนบไว้</a></div>' : '<div class="form-text text-muted">รองรับไฟล์ PDF, รูปภาพ หรือเอกสาร Word</div>').'
-                                                                    </div>
-                                                                    
-                                                                    <div class="row mb-3">
-                                                                        <div class="col-md-6">
                                                                             <label class="form-label fw-bold">งบตามแผน (งบขอตั้ง)</label>
                                                                             <div class="input-group">
                                                                                 <span class="input-group-text">฿</span>
@@ -985,10 +969,12 @@ $page_title = 'จัดการโครงการและหมวดห�
             event.preventDefault();
             const form = event.target;
             const submitBtn = form.querySelector('button[type="submit"]');
-            const originalBtnText = submitBtn.innerHTML;
+            const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
             
-            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> กำลังบันทึก...';
-            submitBtn.disabled = true;
+            if (submitBtn) {
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> กำลังบันทึก...';
+                submitBtn.disabled = true;
+            }
 
             try {
                 const formData = new FormData(form);
@@ -1002,9 +988,16 @@ $page_title = 'จัดการโครงการและหมวดห�
                     }
                 });
 
-                const data = await response.json();
+                let data;
+                const text = await response.text();
+                try {
+                    data = JSON.parse(text);
+                } catch (parseErr) {
+                    console.error('Server response is not valid JSON:', text);
+                    throw new Error('เกิดข้อผิดพลาดจากเซิร์ฟเวอร์ (HTTP ' + response.status + ')');
+                }
 
-                if (data.status === 'success') {
+                if (data.status === 'success' || data.success === true) {
                     // ปิด Modal (ถ้าอยู่ใน Modal)
                     const modalEl = form.closest('.modal');
                     if (modalEl) {
@@ -1014,14 +1007,16 @@ $page_title = 'จัดการโครงการและหมวดห�
                         }
                     }
                     
-                    // ล้างข้อมูลฟอร์ม
-                    form.reset();
+                    // ล้างข้อมูลฟอร์มเฉพาะฟอร์มสร้างใหม่
+                    if (!form.querySelector('input[name="project_id"]')) {
+                        form.reset();
+                    }
 
                     // แจ้งเตือนสำเร็จ
                     Swal.fire({
                         icon: 'success',
                         title: 'สำเร็จ',
-                        text: data.message,
+                        text: data.message || 'บันทึกข้อมูลเรียบร้อยแล้ว',
                         timer: 1500,
                         showConfirmButton: false
                     });
@@ -1040,11 +1035,13 @@ $page_title = 'จัดการโครงการและหมวดห�
                 Swal.fire({
                     icon: 'error',
                     title: 'ข้อผิดพลาดระบบ',
-                    text: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้'
+                    text: error.message || 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้'
                 });
             } finally {
-                submitBtn.innerHTML = originalBtnText;
-                submitBtn.disabled = false;
+                if (submitBtn) {
+                    submitBtn.innerHTML = originalBtnText;
+                    submitBtn.disabled = false;
+                }
             }
         }
 
@@ -1073,13 +1070,20 @@ $page_title = 'จัดการโครงการและหมวดห�
                         }
                     });
                     
-                    const data = await response.json();
+                    let data;
+                    const text = await response.text();
+                    try {
+                        data = JSON.parse(text);
+                    } catch (parseErr) {
+                        console.error('Server response is not valid JSON:', text);
+                        throw new Error('เกิดข้อผิดพลาดจากเซิร์ฟเวอร์ (HTTP ' + response.status + ')');
+                    }
                     
-                    if (data.status === 'success') {
+                    if (data.status === 'success' || data.success === true) {
                         Swal.fire({
                             icon: 'success',
                             title: 'ลบสำเร็จ',
-                            text: data.message,
+                            text: data.message || 'ลบข้อมูลเรียบร้อยแล้ว',
                             timer: 1500,
                             showConfirmButton: false
                         });
@@ -1096,7 +1100,7 @@ $page_title = 'จัดการโครงการและหมวดห�
                     Swal.fire({
                         icon: 'error',
                         title: 'ข้อผิดพลาดระบบ',
-                        text: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้'
+                        text: error.message || 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้'
                     });
                 }
             }
