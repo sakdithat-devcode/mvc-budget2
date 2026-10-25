@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
+    $password = ($_POST['password'] ?? '');
     
     // ตรวจสอบข้อมูลพื้นฐาน
     if (empty($username) || empty($password)) {

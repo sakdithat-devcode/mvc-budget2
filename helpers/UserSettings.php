@@ -42,9 +42,9 @@ class UserSettings {
     }
 
     public static function save($conn, $user_id, $data) {
-        $font = $data['font'] ?? self::$defaults['font'];
-        $theme = $data['theme'] ?? self::$defaults['theme'];
-        $lang = $data['language'] ?? self::$defaults['language'];
+        $font = in_array($data['font'] ?? '', ['sarabun','prompt','kanit'], true) ? $data['font'] : 'sarabun';
+        $theme = in_array($data['theme'] ?? '', ['light','dark'], true) ? $data['theme'] : 'light';
+        $lang = in_array($data['language'] ?? '', ['th','en'], true) ? $data['language'] : 'th';
         $ne = isset($data['notif_email']) ? (int)$data['notif_email'] : 0;
         $ns = isset($data['notif_system']) ? (int)$data['notif_system'] : 1;
 

@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/../../helpers/CSRF.php';
     CSRF::validateToken();
 
-    $amount = floatval($_POST['amount'] ?? 0);
+    $amount = Database::amount($_POST['amount'] ?? 0);
     $remark = trim($_POST['remark'] ?? '');
     $vendor = trim($_POST['vendor'] ?? '');
     $user_id = $_SESSION['user_id'];

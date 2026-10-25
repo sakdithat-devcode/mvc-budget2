@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $msg = "ปีงบประมาณนี้ถูกปิดแล้ว ไม่สามารถเพิ่มเงินกองกลางได้";
         if ($is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
         $_SESSION['error'] = $msg;
-        header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
+        header('Location: ' . (Request::back('../../views/plan/manage_estimated.php')));
         exit();
     }
     
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
     
-    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php'));
+    header('Location: ' . (Request::back('../../views/plan/manage_estimated.php')));
     exit();
 } else {
     header('Location: ../../views/plan/manage_estimated.php');

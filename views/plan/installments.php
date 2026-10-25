@@ -74,7 +74,7 @@ $page_title = 'จัดการงบตามงวด';
                                     <tr><td colspan="<?php echo count($periods) + 2; ?>" class="text-center py-5">
                                         <i class="bi bi-folder-x fs-1 text-muted d-block mb-3"></i>
                                         <h5 class="text-muted">ยังไม่มีข้อมูลโครงการ</h5>
-                                        <a href="add_project.php" class="btn btn-primary mt-2">
+                                        <a href="manage_estimated.php" class="btn btn-primary mt-2">
                                             <i class="bi bi-plus-circle me-1"></i> เพิ่มโครงการใหม่
                                         </a>
                                     </td></tr>
@@ -102,11 +102,11 @@ $page_title = 'จัดการงบตามงวด';
                                                     $rowTotal += $amt;
                                                 ?>
                                                 <td class="text-end">
-                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 0); ?></span>
+                                                    <span class="amount-val" data-period="<?php echo $period['id']; ?>"><?php echo number_format($amt, 2); ?></span>
                                                 </td>
                                                 <?php endforeach; ?>
                                                 <td class="total-cell row-total">
-                                                    <?php echo number_format($rowTotal, 0); ?>
+                                                    <?php echo number_format($rowTotal, 2); ?>
                                                 </td>
                                             </tr>
                                             <?php endforeach; ?>
@@ -161,11 +161,11 @@ $page_title = 'จัดการงบตามงวด';
             // Update grand totals
             Object.keys(periodTotals).forEach(periodId => {
                 const cell = document.getElementById('col-total-' + periodId);
-                if (cell) cell.innerText = periodTotals[periodId].toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                if (cell) cell.innerText = periodTotals[periodId].toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2});
             });
             
             const grandCell = document.getElementById('grand-total');
-            if (grandCell) grandCell.innerText = grandTotalAll.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+            if (grandCell) grandCell.innerText = grandTotalAll.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2});
         }
 
         // Toasts
@@ -178,12 +178,12 @@ $page_title = 'จัดการงบตามงวด';
         });
 
         <?php if (isset($_SESSION['success'])): ?>
-            Toast.fire({ icon: 'success', title: '<?php echo addslashes($_SESSION['success']); ?>' });
+            Toast.fire({ icon: 'success', title: <?php echo json_encode($_SESSION['success'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?> });
             <?php unset($_SESSION['success']); ?>
         <?php endif; ?>
 
         <?php if (isset($_SESSION['error'])): ?>
-            Toast.fire({ icon: 'error', title: '<?php echo addslashes($_SESSION['error']); ?>' });
+            Toast.fire({ icon: 'error', title: <?php echo json_encode($_SESSION['error'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?> });
             <?php unset($_SESSION['error']); ?>
         <?php endif; ?>
     </script>

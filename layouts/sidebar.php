@@ -4,7 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 $role = $_SESSION['role'] ?? 'unknown';
 $username = $_SESSION['username'] ?? 'Guest';
-$user_initial = mb_substr($username, 0, 1, 'UTF-8');
+$user_initial = htmlspecialchars(mb_substr($username, 0, 1, 'UTF-8'), ENT_QUOTES, 'UTF-8');
 
 global $conn;
 $sidebar_profile_pic = null;
@@ -31,6 +31,7 @@ require_once __DIR__ . '/../helpers/Settings.php';
 $system_name = Settings::get($conn, 'system_name', 'MVC BUDGET PRO');
 $primary_color = Settings::get($conn, 'primary_color', '#3b82f6');
 
+if (!preg_match('/^#[0-9a-fA-F]{6}$/D', $primary_color)) $primary_color = '#3b82f6';
 // Inject Theme & Font globally
 echo "<script>
     if ('$app_theme' === 'dark') {
@@ -49,46 +50,8 @@ echo "<style>
 ?>
 
 <?php
-// Calculate Pending Task Counts for Badges
-$pending_counts = [
-    'plan_cut_budget' => 0,
-    'plan_borrow_trip' => 0,
-    'plan_clear_borrow' => 0,
-    'supply_purchase' => 0,
-    'supply_borrow' => 0,
-    'finance_transfer' => 0,
-    'finance_active_loans' => 0
-];
-
-if ($conn && $role !== 'unknown') {
-    if ($role === 'plan') {
-        // ตัดงบประมาณ - เฉพาะ purchase ที่รอแผน (เอา borrow ออกแล้ว)
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_plan' AND transaction_type = 'purchase'");
-        $pending_counts['plan_cut_budget'] = $r ? (int)$r->fetch_array()[0] : 0;
-        
-        // อนุมัติยืมไปราชการ - เฉพาะยืมเงินไปราชการ ที่รอแผนอนุมัติ (pending_plan)
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE transaction_type = 'borrow_trip' AND status = 'pending_plan'");
-        $pending_counts['plan_borrow_trip'] = $r ? (int)$r->fetch_array()[0] : 0;
-        
-        // เคลียร์เงินยืม - รวมทุกเงินยืมที่อยู่ระหว่างเคลียร์ (pending_plan_clear) และยืมโครงการที่รอแผน (pending_plan)
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE 
-            (transaction_type IN ('borrow', 'borrow_project') AND status IN ('pending_plan', 'pending_plan_clear')) 
-            OR (transaction_type = 'borrow_trip' AND status = 'pending_plan_clear')");
-        $pending_counts['plan_clear_borrow'] = $r ? (int)$r->fetch_array()[0] : 0;
-    } elseif ($role === 'supply') {
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE current_assignee = 'supply' AND transaction_type = 'purchase'");
-        $pending_counts['supply_purchase'] = $r ? (int)$r->fetch_array()[0] : 0;
-        
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE current_assignee = 'supply' AND transaction_type IN ('borrow_project', 'borrow')");
-        $pending_counts['supply_borrow'] = $r ? (int)$r->fetch_array()[0] : 0;
-    } elseif ($role === 'finance') {
-        $r = $conn->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending_finance'");
-        $pending_counts['finance_transfer'] = $r ? (int)$r->fetch_array()[0] : 0;
-        
-        // หน้าประวัติเงินยืม ไม่ควรมีการแจ้งเตือน (ไม่ใช่หน้าที่ต้องจัดการอนุมัติ)
-        $pending_counts['finance_active_loans'] = 0;
-    }
-}
+require_once __DIR__.'/../helpers/PendingCounts.php';
+$pending_counts = PendingCounts::get($conn, $role);
 ?>
 
 <div class="sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">

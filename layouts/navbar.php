@@ -11,11 +11,16 @@ $user_id = $_SESSION['user_id'] ?? null;
 $user_initial = mb_substr($username, 0, 1, 'UTF-8');
 $page_title = $page_title ?? 'หน้าหลัก';
 
+require_once __DIR__.'/../helpers/UserSettings.php';
+$notifications_enabled=UserSettings::get($conn, $user_id, 'notif_system');
 // Fetch notifications for current user, role, and active fiscal year
 $active_fy_id = $_SESSION['fiscal_year_id'] ?? null;
-$unread_count = Notification::getUnreadCount($conn, $user_role, $user_id, $active_fy_id);
-$notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active_fy_id);
+$unread_count = !$notifications_enabled ? 0 : Notification::getUnreadCount($conn, $user_role, $user_id, $active_fy_id);
+$notifications = !$notifications_enabled ? [] : Notification::getRecent($conn, $user_role, $user_id, 8, $active_fy_id);
 ?>
+<?php require_once __DIR__.'/../helpers/CSRF.php'; ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(CSRF::generateToken(), ENT_QUOTES, 'UTF-8') ?>">
+<script src="../../assets/js/security.js"></script>
 <nav class="navbar navbar-expand bg-white shadow-sm border-0 px-4 py-2">
   <div class="container-fluid p-0">
     <div class="d-flex align-items-center">
@@ -54,7 +59,7 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active
         ?>
         <div class="dropdown d-none d-sm-block">
             <?php 
-                $is_viewing_old = !empty($_SESSION['fiscal_year_override']) && ($active_fy['id'] != ($_SESSION['fiscal_year_id'] ?? 0));
+                $is_viewing_old = !empty($_SESSION['fiscal_year_override']) && (($active_fy['id'] ?? null) != ($_SESSION['fiscal_year_id'] ?? 0));
                 $btn_class = $is_viewing_old ? 'btn-warning text-dark' : ($current_fy_is_closed ? 'btn-outline-danger' : 'btn-primary');
                 $btn_icon = $is_viewing_old ? 'bi-clock-history' : ($current_fy_is_closed ? 'bi-lock-fill' : 'bi-calendar-check');
             ?>
@@ -85,7 +90,8 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active
                     while($fy = $fiscal_years_res->fetch_assoc()): 
                         if ($fy['is_closed']) continue; // Don't allow setting closed year as active easily
                     ?>
-                    <form action="../../actions/plan/set_active_fiscal_year.php" method="POST" class="mb-1" onsubmit="return confirm('ยืนยันตั้งปี <?php echo $fy['year_name']; ?> เป็นปีปัจจุบัน? ทุกฝ่ายจะถูกเปลี่ยนมาใช้ปีนี้');">
+                    <form action="../../actions/plan/set_active_fiscal_year.php" method="POST" class="mb-1" onsubmit="return confirm('ยืนยันตั้งปี <?php echo $fy['year_name']; ?>
+<?php require_once __DIR__ . '/../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?> เป็นปีปัจจุบัน? ทุกฝ่ายจะถูกเปลี่ยนมาใช้ปีนี้');">
                         <input type="hidden" name="fiscal_year_id" value="<?php echo $fy['id']; ?>">
                         <button type="submit" class="dropdown-item py-2 rounded d-flex justify-content-between align-items-center <?php echo $fy['is_active'] ? 'bg-primary-subtle text-primary fw-bold' : ''; ?>">
                             <span>ปีงบประมาณ <?php echo htmlspecialchars($fy['year_name']); ?></span>
@@ -122,7 +128,8 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active
                                 </button>
                             </form>
                             <?php if (in_array($user_role, ['plan', 'admin']) && !$fy['is_closed']): ?>
-                                <form action="../../actions/plan/close_fiscal_year.php" method="POST" class="m-0 p-0 ms-1" onsubmit="return confirm('คุณแน่ใจหรือไม่ที่จะ ปิด ปีงบประมาณ <?php echo $fy['year_name']; ?>?');">
+                                <form action="../../actions/plan/close_fiscal_year.php" method="POST" class="m-0 p-0 ms-1" onsubmit="return confirm('คุณแน่ใจหรือไม่ที่จะ ปิด ปีงบประมาณ <?php echo $fy['year_name']; ?>
+<?php require_once __DIR__ . '/../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>?');">
                                     <input type="hidden" name="fiscal_year_id" value="<?php echo $fy['id']; ?>">
                                     <button type="submit" class="btn btn-sm btn-light text-danger" title="ปิดปีงบประมาณ"><i class="bi bi-lock-fill"></i></button>
                                 </form>
@@ -143,23 +150,18 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active
         
         <!-- System Error Indicator -->
         <?php
+        require_once __DIR__.'/../helpers/SystemLog.php';
         $has_errors = false;
         $error_count = 0;
-        $logFile = 'C:\\xampp\\apache\\logs\\error.log';
-        if (in_array($user_role, ['admin', 'plan', 'director']) && file_exists($logFile) && filesize($logFile) > 0) {
-            $file = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-            if ($file) {
-                foreach ($file as $line) {
-                    if (stripos($line, 'error') !== false || stripos($line, 'fatal') !== false || stripos($line, 'parse') !== false) {
-                        $has_errors = true;
-                        $error_count++;
-                    }
-                }
+        if ($user_role === 'admin') {
+            foreach (SystemLog::recent(100) as $line) {
+                if (preg_match('/error|fatal|exception|parse/i', $line)) ++$error_count;
             }
+            $has_errors = $error_count > 0;
         }
         ?>
         <?php if ($has_errors): ?>
-            <a href="/mvc-budget/views/shared/error_log.php" class="btn btn-sm btn-danger d-flex align-items-center me-2 shadow-sm pulse-danger rounded-pill px-3" title="มีข้อผิดพลาดในระบบ">
+            <a href="../../views/shared/error_log.php" class="btn btn-sm btn-danger d-flex align-items-center me-2 shadow-sm pulse-danger rounded-pill px-3" title="มีข้อผิดพลาดในระบบ">
                 <i class="bi bi-bug-fill me-1"></i> มีบั๊ก! (<?= $error_count ?>)
             </a>
             <style>
@@ -223,7 +225,7 @@ $notifications = Notification::getRecent($conn, $user_role, $user_id, 8, $active
                                         $time_ago = date('d/m/y H:i', $created_time);
                                     }
                                 ?>
-                                <a href="<?= $link ?>" class="list-group-item list-group-item-action py-2 px-3 border-bottom notif-item <?= $n['is_read'] ? '' : 'notif-unread' ?>" data-id="<?= $n['id'] ?>" onclick="handleNotifClick(<?= $n['id'] ?>, '<?= $link ?>', event)">
+                                <a href="<?= $link ?>" class="list-group-item list-group-item-action py-2 px-3 border-bottom notif-item <?= $n['is_read'] ? '' : 'notif-unread' ?>" data-id="<?= $n['id'] ?>" onclick="handleNotifClick(<?= (int)$n['id'] ?>, this.getAttribute('href'), event)">
                                     <div class="d-flex align-items-start gap-2">
                                         <div class="notif-icon-circle mt-1 flex-shrink-0 <?= $n['is_read'] ? 'bg-light text-muted' : 'bg-primary-subtle text-primary' ?>">
                                             <i class="bi bi-bell-fill" style="font-size: 0.8rem;"></i>
@@ -326,6 +328,7 @@ function markAllNotificationsRead(event) {
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow" style="border-radius: 12px;">
       <form action="../../actions/plan/add_fiscal_year.php" method="POST">
+<?php require_once __DIR__ . '/../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
         <div class="modal-header border-bottom-0 pb-0">
           <h5 class="modal-title fw-bold" id="addFiscalYearModalLabel">เพิ่มปีงบประมาณใหม่</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

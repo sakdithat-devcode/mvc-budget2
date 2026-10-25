@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     CSRF::validateToken();
 
     $project_id = intval($_POST['project_id'] ?? 0);
-    $amount = floatval($_POST['amount'] ?? 0);
+    $amount = Database::amount($_POST['amount'] ?? 0);
     $remark = trim($_POST['remark'] ?? '');
     $transaction_type = $_POST['transaction_type'] ?? 'borrow_trip';
     $funding_source_id = intval($_POST['funding_source_id'] ?? 0);
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $transactionCtrl = new TransactionController($conn);
-    $txId = $transactionCtrl->financeCreateDirectBorrow($user_id, $transaction_type, $amount, $remark, $funding_source_id);
+    $txId = $transactionCtrl->financeCreateDirectBorrow($user_id, $transaction_type, $amount, $remark, $funding_source_id, $project_id ?: null);
     if ($txId) {
         $_SESSION['success'] = 'โอนเงินยืมสำเร็จ! ระบบได้ตัดยอดเงินจากแหล่งเงินที่เลือกเรียบร้อยแล้ว และส่งเรื่องต่อไปยังงานพัสดุเพื่อเตรียมเคลียร์บิล';
     } else {

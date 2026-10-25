@@ -16,6 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $confirm_password = $_POST['confirm_password'] ?? '';
     $username = $_SESSION['username'];
 
+    if (mb_strlen($new_password) < 12) { $_SESSION['settings_error']='รหัสผ่านต้องยาวอย่างน้อย 12 ตัวอักษร'; header('Location: ../../views/settings/index_setting.php'); exit; }
     if ($new_password !== $confirm_password) {
         $_SESSION['settings_error'] = "รหัสผ่านใหม่ไม่ตรงกัน";
         header("Location: ../../views/settings/index_setting.php");

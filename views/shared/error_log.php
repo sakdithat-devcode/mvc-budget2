@@ -3,26 +3,12 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../helpers/Auth.php';
 
 // อนุญาตให้ admin หรือ plan หรือผู้ที่เกี่ยวข้องเข้าดูได้
-Auth::requireRole(['admin', 'plan', 'director']);
+require_once __DIR__.'/../../config/db.php';
+Auth::requireRole('admin');
 
-$logFile = 'C:\\xampp\\apache\\logs\\error.log';
-
-if (isset($_GET['clear']) && $_GET['clear'] === '1') {
-    // Attempt to clear the log file
-    file_put_contents($logFile, '');
-    header('Location: error_log.php');
-    exit;
-}
-
-$lines = [];
-if (file_exists($logFile)) {
-    $file = file($logFile);
-    if ($file) {
-        $lines = array_slice($file, -500); // ดึงมาแค่ 500 บรรทัดล่าสุด
-        $lines = array_reverse($lines); // เอาล่าสุดขึ้นก่อน
-    }
-}
-
+require_once __DIR__.'/../../helpers/SystemLog.php';
+$logFile = SystemLog::path();
+$lines = SystemLog::recent(500);
 $page_title = 'ดูข้อผิดพลาดของระบบ (Error Log)';
 ?>
 <!DOCTYPE html>
@@ -64,7 +50,7 @@ $page_title = 'ดูข้อผิดพลาดของระบบ (Error 
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h3 class="mb-0 text-danger"><i class="bi bi-bug-fill me-2"></i>บันทึกข้อผิดพลาด (System Error Log)</h3>
             <div>
-                <a href="error_log.php?clear=1" class="btn btn-outline-danger shadow-sm me-2" onclick="return confirm('คุณต้องการล้างข้อมูล Error Log ทั้งหมดใช่หรือไม่?');"><i class="bi bi-trash-fill me-1"></i> ล้างข้อมูล (Clear Log)</a>
+                
                 <a href="error_log.php" class="btn btn-primary shadow-sm"><i class="bi bi-arrow-clockwise me-1"></i> รีเฟรชข้อมูล</a>
             </div>
         </div>

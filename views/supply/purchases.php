@@ -106,9 +106,9 @@ if (isset($_SESSION['success'])) {
                                 ?>
                                 <tr>
                                     <td><i class="bi bi-folder2 me-2 text-primary"></i><span class="fw-semibold text-dark"><?php echo htmlspecialchars($p['name']); ?></span></td>
-                                    <td class="text-end fw-semibold">฿<?php echo number_format($alloc, 0); ?></td>
-                                    <td class="text-end text-danger">฿<?php echo number_format($act, 0); ?></td>
-                                    <td class="text-end text-<?php echo $color; ?> fw-bold">฿<?php echo number_format($rem, 0); ?></td>
+                                    <td class="text-end fw-semibold">฿<?php echo number_format($alloc, 2); ?></td>
+                                    <td class="text-end text-danger">฿<?php echo number_format($act, 2); ?></td>
+                                    <td class="text-end text-<?php echo $color; ?> fw-bold">฿<?php echo number_format($rem, 2); ?></td>
                                     <td style="width: 160px;">
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="progress flex-grow-1" style="height: 6px;">
@@ -117,9 +117,9 @@ if (isset($_SESSION['success'])) {
                                                     if ($color == 'danger') $hex = '#dc3545';
                                                     if ($color == 'warning') $hex = '#ffc107';
                                                 ?>
-                                                <div class="progress-bar bg-<?php echo $color; ?>" role="progressbar" style="height: 100%; width: <?php echo number_format(min(100, $percent), 2, '.', ''); ?>%; background-color: <?php echo $hex; ?> !important;" aria-valuenow="<?php echo number_format($percent, 0); ?>" aria-valuemin="0" aria-valuemax="100"></div>
+                                                <div class="progress-bar bg-<?php echo $color; ?>" role="progressbar" style="height: 100%; width: <?php echo number_format(min(100, $percent), 2, '.', ''); ?>%; background-color: <?php echo $hex; ?> !important;" aria-valuenow="<?php echo number_format($percent, 2); ?>" aria-valuemin="0" aria-valuemax="100"></div>
                                             </div>
-                                            <span class="small text-muted" style="font-size: 0.75rem;"><?php echo number_format($percent, 0); ?>%</span>
+                                            <span class="small text-muted" style="font-size: 0.75rem;"><?php echo number_format($percent, 2); ?>%</span>
                                         </div>
                                     </td>
                                 </tr>
@@ -170,9 +170,9 @@ if (isset($_SESSION['success'])) {
                                     </td>
                                     <td><?php echo htmlspecialchars($t['remark'] ?: '-'); ?></td>
                                     <td class="text-muted"><?php echo htmlspecialchars($t['creator_name'] ?? '-'); ?></td>
-                                    <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 0); ?></td>
+                                    <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
                                     <td class="text-end fw-bold text-success">
-                                        <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 0) : '-'; ?>
+                                        <?php echo isset($t['actual_amount']) && $t['actual_amount'] > 0 ? '฿'.number_format($t['actual_amount'], 2) : '-'; ?>
                                     </td>
                                     <td class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($t['updated_at'] ?? $t['created_at'])); ?></td>
                                     <td class="text-center">

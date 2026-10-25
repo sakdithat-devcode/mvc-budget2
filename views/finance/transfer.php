@@ -27,12 +27,12 @@ $res_inc = $conn->query($sql_incomes);
 $incomes_data = [];
 if($res_inc) { while($r = $res_inc->fetch_assoc()) { $incomes_data[$r['funding_source_id']] = $r['total_received']; } }
 
-$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
+$sql_used = "SELECT actual_funding_source_id, SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
 $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
 
-$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND is_deleted = 0";
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND funding_source_id = 1 AND is_deleted = 0";
 $res_proj = $conn->query($sql_proj);
 $total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
 
@@ -81,7 +81,7 @@ foreach($funding_sources as $fs) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 0); ?></h4>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
                             </div>
                         </div>
                     </div>
@@ -135,7 +135,7 @@ foreach($funding_sources as $fs) {
                             <td>
                                 <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                             </td>
-                            <td><strong class="text-primary fs-6">฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 0); ?></strong></td>
+                            <td><strong class="text-primary fs-6">฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?></strong></td>
                             <td>
                                 <?php if (!empty($t['project_name'])): ?>
                                     <div class="fw-bold text-dark"><?php echo htmlspecialchars($t['project_name']); ?></div>
@@ -190,7 +190,7 @@ foreach($funding_sources as $fs) {
                     <div class="modal-body p-4">
                         <div class="mb-3 text-center">
                             <p class="text-muted mb-1">ยอดเงินที่ต้องการโอน</p>
-                            <h2 class="fw-bold text-dark">฿<?php echo number_format($transferAmount, 0); ?></h2>
+                            <h2 class="fw-bold text-dark">฿<?php echo number_format($transferAmount, 2); ?></h2>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>
@@ -215,7 +215,7 @@ foreach($funding_sources as $fs) {
                             </div>
                             <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                 <span class="text-muted">หักโอนจ่ายรอบนี้:</span>
-                                <span class="fw-bold text-danger">-฿<?php echo isset($t['amount']) ? number_format($t['amount'], 0) : '0.00'; ?></span>
+                                <span class="fw-bold text-danger">-฿<?php echo isset($t['amount']) ? number_format($t['amount'], 2) : '0.00'; ?></span>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="fw-bold text-dark">ยอดเงินคงเหลือสุทธิ:</span>

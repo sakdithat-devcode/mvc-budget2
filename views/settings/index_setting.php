@@ -3,11 +3,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 
-// Allow any logged in user except admin (who has their own settings maybe)
-if (!isset($_SESSION['role']) || $_SESSION['role'] === 'admin') {
-    header("Location: ../../index.php");
-    exit();
-}
+Auth::requireRole(['admin','director','plan','supply','finance']);
 
 require_once __DIR__ . '/../../helpers/UserSettings.php';
 require_once __DIR__ . '/../../helpers/CSRF.php';
@@ -181,10 +177,10 @@ $page_title = __('settings_title');
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <input type="password" name="new_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_new'); ?>" required minlength="6">
+                                    <input type="password" name="new_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_new'); ?>" required minlength="12">
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <input type="password" name="confirm_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_confirm'); ?>" required minlength="6">
+                                    <input type="password" name="confirm_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_confirm'); ?>" required minlength="12">
                                 </div>
                             </div>
                             <div class="mt-3">
@@ -199,11 +195,11 @@ $page_title = __('settings_title');
                         
                         <div class="ms-4 mt-4">
                             <div class="form-check mb-4">
-                                <input class="form-check-input" type="checkbox" id="notifCheck1" <?php echo $notif_email ? 'checked' : ''; ?>>
+                                <input class="form-check-input" type="checkbox" id="notifCheck1" disabled>
                                 <label class="form-check-label fw-bold" for="notifCheck1">
                                     <?php echo __('notif_email'); ?>
                                 </label>
-                                <p class="text-muted small mt-1"><?php echo __('notif_email_desc'); ?></p>
+                                <p class="text-muted small mt-1">ยังไม่ได้เปิดบริการส่งอีเมล ใช้การแจ้งเตือนในระบบได้</p>
                             </div>
                             <div class="form-check mb-2">
                                 <input class="form-check-input" type="checkbox" id="notifCheck2" <?php echo $notif_system ? 'checked' : ''; ?>>
@@ -230,8 +226,8 @@ $page_title = __('settings_title');
                             <p class="text-muted mb-4">ระบบบริหารงบประมาณวิทยาลัย เวอร์ชั่น 1.0.0</p>
                             
                             <div class="d-inline-flex gap-2">
-                                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3">ตรวจสอบอัปเดต</button>
-                                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3">คู่มือการใช้งาน</button>
+                                
+                                <a href="../../docs/user-guide.html" class="btn btn-outline-secondary btn-sm rounded-pill px-3">คู่มือการใช้งาน</a>
                             </div>
                         </div>
                     </div>
@@ -242,7 +238,7 @@ $page_title = __('settings_title');
         </div>
     </div>
     
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         // SweetAlert2 Global settings Toast
@@ -261,7 +257,7 @@ $page_title = __('settings_title');
         <?php if ($settings_msg): ?>
         Toast.fire({
             icon: '<?php echo $settings_msg_type; ?>',
-            title: '<?php echo addslashes($settings_msg); ?>'
+            title: <?php echo json_encode($settings_msg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
         });
         // Switch to profile tab if there is a profile error/success
         document.addEventListener('DOMContentLoaded', function() {

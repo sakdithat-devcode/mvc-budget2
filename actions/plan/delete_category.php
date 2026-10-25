@@ -6,10 +6,10 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
 
-if (isset($_GET['id']) && is_numeric($_GET['id'])) {
-    $category_id = (int)$_GET['id'];
+if (isset($_POST['id']) && is_numeric($_POST['id'])) {
+    $category_id = (int)$_POST['id'];
     $budgetCtrl = new BudgetController($conn);
-    $is_ajax = !empty($_GET['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
+    $is_ajax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
     
     if ($budgetCtrl->deleteCategory($category_id)) {
         $msg = "ลบหมวดหมู่เรียบร้อยแล้ว";
@@ -21,7 +21,7 @@ if (isset($_GET['id']) && is_numeric($_GET['id'])) {
         $_SESSION['error'] = $msg;
     }
 } else {
-    $is_ajax = !empty($_GET['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
+    $is_ajax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
     $msg = "รหัสหมวดหมู่ไม่ถูกต้อง";
     if (isset($is_ajax) && $is_ajax) { echo json_encode(['status' => 'error', 'message' => $msg]); exit(); }
     $_SESSION['error'] = $msg;
@@ -31,6 +31,6 @@ if (isset($is_ajax) && $is_ajax) {
     exit();
 }
 
-header("Location: ../../views/plan/categories.php");
+header("Location: ../../views/plan/manage_estimated.php");
 exit();
 ?>

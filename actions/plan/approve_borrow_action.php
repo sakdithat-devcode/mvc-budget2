@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $transaction_id = intval($_POST['transaction_id'] ?? 0);
     $project_id = !empty($_POST['project_id']) ? intval($_POST['project_id']) : null;
-    $amount = floatval($_POST['amount'] ?? 0);
+    $amount = Database::amount($_POST['amount'] ?? 0);
     $user_id = $_SESSION['user_id'];
 
     if ($transaction_id <= 0 || $amount <= 0 || !$project_id) {

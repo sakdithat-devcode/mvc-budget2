@@ -18,6 +18,10 @@ class AuthController {
      * ฟังก์ชัน: ตรวจสอบการ Login
      */
     public function login(string $username, string $password): array {
+        $attempts = $_SESSION['login_attempts'] ?? ['count'=>0,'since'=>time()];
+        if (time() - $attempts['since'] >= 300) $attempts = ['count'=>0,'since'=>time()];
+        if ($attempts['count'] >= 10) return ['success'=>false,'message'=>'ลองเข้าสู่ระบบหลายครั้ง กรุณารอ 5 นาที'];
+        ++$attempts['count']; $_SESSION['login_attempts']=$attempts;
         // ค้นหาผู้ใช้งานในตาราง user
         $sql = "SELECT * FROM user WHERE username = ? AND status = 'active' AND is_deleted = 0";
         $stmt = $this->conn->prepare($sql);
@@ -33,6 +37,10 @@ class AuthController {
             
             // ตรวจสอบรหัสผ่านด้วย password_verify (ความปลอดภัยสูง)
             if (password_verify($password, $user['password'])) {
+                session_regenerate_id(true);
+                unset($_SESSION['login_attempts']);
+                unset($_SESSION['csrf_token'], $_SESSION['fiscal_year_override']);
+                FiscalYear::syncSession($this->conn);
                 // ล็อกอินสำเร็จ: เก็บข้อมูลลง session
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['role'] = $user['role'];

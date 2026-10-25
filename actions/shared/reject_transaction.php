@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
+Auth::requireRole(['plan','finance']);
 // Only allow 'plan' or 'finance' roles to reject
 if (!isset($_SESSION['role']) || !in_array($_SESSION['role'], ['plan', 'finance'])) {
     $_SESSION['error'] = 'คุณไม่มีสิทธิ์ตีกลับเอกสาร';

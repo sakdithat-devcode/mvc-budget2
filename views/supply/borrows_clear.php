@@ -13,7 +13,7 @@ $sql = "SELECT t.*, p.name as project_name, fs.name as funding_source_name
         LEFT JOIN projects p ON t.project_id = p.id
         LEFT JOIN funding_sources fs ON t.actual_funding_source_id = fs.id
         WHERE t.current_assignee = 'supply' AND t.transaction_type IN ('borrow', 'borrow_project', 'borrow_trip')
-        ORDER BY t.id DESC";
+        AND t.is_deleted=0 AND t.fiscal_year_id=" . (int)$_SESSION['fiscal_year_id'] . " ORDER BY t.id DESC";
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
@@ -110,7 +110,7 @@ if (isset($_SESSION['success'])) {
                                                         <input type="hidden" name="transaction_id" value="'.$t['id'].'">
                                                         <p class="text-muted mb-3">รหัสคำขอ: <strong>#'.$t['id'].'</strong><br>
                                                         โครงการ/แหล่งเงิน: <strong>'.htmlspecialchars($displayName).'</strong><br>
-                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 0).' บาท</strong></p>
+                                                        ยอดที่ขอไว้: <strong class="text-primary">'.number_format($t['amount'], 2).' บาท</strong></p>
                                                         
                                                         <div class="mb-3">
                                                             <label class="form-label-enterprise">ร้านค้า/ผู้ขาย (Vendor) <span class="text-danger">*</span></label>
@@ -129,7 +129,7 @@ if (isset($_SESSION['success'])) {
                                                             </div>
                                                             <div class="d-flex justify-content-between mb-2 small">
                                                                 <span class="text-muted">ยอดที่ยืมไป:</span>
-                                                                <span class="fw-bold text-dark">฿'.number_format($t['amount'], 0).'</span>
+                                                                <span class="fw-bold text-dark">฿'.number_format($t['amount'], 2).'</span>
                                                             </div>
                                                             <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                                                 <span class="text-muted">จ่ายจริงตามบิล:</span>
@@ -163,7 +163,7 @@ if (isset($_SESSION['success'])) {
                                     <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                                 </td>
                                 <td><?php echo htmlspecialchars($t['remark']); ?></td>
-                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 0); ?></td>
+                                <td class="text-end fw-semibold">฿<?php echo number_format($t['amount'], 2); ?></td>
                                 <td>
                                     <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>

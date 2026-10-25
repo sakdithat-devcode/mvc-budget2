@@ -14,13 +14,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     CSRF::validateToken();
 
     $transaction_id = !empty($_POST['transaction_id']) ? (int)$_POST['transaction_id'] : null;
-    $actual_amount = !empty($_POST['actual_amount']) ? (float)$_POST['actual_amount'] : null;
+    $actual_amount = isset($_POST['actual_amount']) ? Database::amount($_POST['actual_amount']) : null;
     $user_id = $_SESSION['user_id'] ?? null;
     
     // ตรวจสอบข้อมูล
-    if (!$transaction_id || !$actual_amount || $actual_amount < 0 || !$user_id) {
+    if (!$transaction_id || $actual_amount === null || $actual_amount < 0 || !$user_id) {
         $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และจำนวนเงินต้องไม่ติดลบ';
-        header('Location: ../../views/supply/record_expense.php');
+        header('Location: ../../views/supply/purchases.php');
         exit();
     }
     
@@ -41,6 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $_SESSION['error'] = 'Request ไม่ถูกต้อง';
 }
 
-header('Location: ../../views/supply/record_expense.php');
+header('Location: ../../views/supply/purchases.php');
 exit();
 ?>

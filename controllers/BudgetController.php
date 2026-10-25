@@ -1,751 +1,280 @@
 <?php
-// ไฟล์: controllers/BudgetController.php
-// จัดการการสร้างหมวดหมู่งบ และเพิ่มโครงการ
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../helpers/Database.php';
 require_once __DIR__ . '/../helpers/AuditLog.php';
 
 class BudgetController {
-    private $conn;
-    private $table = 'projects';
-    
-    public function __construct($conn) {
-        $this->conn = $conn;
+    public function __construct(private mysqli $conn) {}
+    public function getAllProjects(?string $status = null): array {
+        $sql = 'SELECT p.*, bc.name category_name, fs.name funding_source_name FROM projects p LEFT JOIN budget_categories bc ON bc.id=p.category_id LEFT JOIN funding_sources fs ON fs.id=p.funding_source_id WHERE p.is_deleted=0 AND p.fiscal_year_id=?';
+        $params = [Database::yearId()];
+        if ($status !== null) { $sql .= ' AND p.status=?'; $params[]=$status; }
+        return Database::rows($this->conn, $sql . ' ORDER BY p.parent_id,p.name,p.id', $params);
     }
-    
-    /**
-     * ฟังก์ชัน: ดูรายการโครงการทั้งหมด
-     */
-    public function getAllProjects($status = null) {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name
-                FROM {$this->table} p 
-                LEFT JOIN budget_categories bc ON p.category_id = bc.id 
-                LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
-                WHERE p.is_deleted = 0 ";
-        
-        if ($fiscal_year_id) {
-            $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
+    public function getProjectHierarchy(?string $status = null): array {
+        $parents=[]; $children=[];
+        foreach ($this->getAllProjects($status) as $p) {
+            if ($p['parent_id']) $children[$p['parent_id']][]=$p;
+            else { $p['sub_projects']=[]; $parents[$p['id']]=$p; }
         }
-        if ($status) {
-            $sql .= " AND p.status = '" . $this->conn->real_escape_string($status) . "' ";
-        }
-        
-        $sql .= " ORDER BY p.parent_id ASC, p.name ASC";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
-    }
-    
-    public function getProjectHierarchy($status = null) {
-        $projects = $this->getAllProjects($status);
-        $parents = [];
-        $children = [];
-        
-        foreach ($projects as $p) {
-            if ($p['parent_id']) {
-                $children[$p['parent_id']][] = $p;
-            } else {
-                $parents[$p['id']] = $p;
-                $parents[$p['id']]['sub_projects'] = [];
+        foreach ($children as $id=>$subs) {
+            if (!isset($parents[$id])) continue;
+            $parents[$id]['sub_projects']=$subs;
+            foreach (['estimated_amount','allocated_amount','actual_amount'] as $field) {
+                $parents[$id][$field]=array_sum(array_column($subs,$field));
             }
         }
-
-        foreach ($children as $parent_id => $subs) {
-            if (isset($parents[$parent_id])) {
-                $parents[$parent_id]['sub_projects'] = $subs;
-                // Sum from children
-                $parents[$parent_id]['estimated_amount'] = 0;
-                $parents[$parent_id]['allocated_amount'] = 0;
-                $parents[$parent_id]['actual_amount'] = 0;
-                foreach ($subs as $sub) {
-                    $parents[$parent_id]['estimated_amount'] += $sub['estimated_amount'];
-                    $parents[$parent_id]['allocated_amount'] += $sub['allocated_amount'];
-                    $parents[$parent_id]['actual_amount'] += $sub['actual_amount'];
-                }
-            }
-        }
-        
         return $parents;
     }
-    
-    /**
-     * ฟังก์ชัน: ดูรายการหมวดหมู่ทั้งหมด
-     */
-    public function getAllCategories() {
-        $sql = "SELECT * FROM budget_categories WHERE is_deleted = 0 ORDER BY sort_order ASC, id ASC";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+    public function getAllCategories(): array {
+        return Database::rows($this->conn,'SELECT * FROM budget_categories WHERE is_deleted=0 ORDER BY sort_order,id');
     }
-
-    public function getFundingSources() {
-        $sql = "SELECT * FROM funding_sources ORDER BY id";
-        $result = $this->conn->query($sql);
-        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    public function getFundingSources(): array {
+        return Database::rows($this->conn,'SELECT * FROM funding_sources ORDER BY id');
     }
-
-    /**
-     * ฟังก์ชัน: เพิ่มหมวดหมู่งบตายตัว (เป็นแค่หัวข้อ ไม่เก็บงบ)
-     */
-    public function addCategory(string $name, string $icon = 'bi-folder'): bool {
-        // Find max sort_order
-        $max_res = $this->conn->query("SELECT MAX(sort_order) as max_order FROM budget_categories");
-        $max_row = $max_res->fetch_assoc();
-        $next_order = ($max_row['max_order'] ?? 0) + 1;
-        
-        $sql = "INSERT INTO budget_categories (name, icon, sort_order) VALUES (?, ?, ?)";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("ssi", $name, $icon, $next_order);
-        return $stmt->execute();
+    public function addCategory(string $name,string $icon='bi-folder'): bool {
+        if (trim($name)==='' || mb_strlen($name)>255 || !preg_match('/^bi-[a-z0-9-]+$/D',$icon)) throw new InvalidArgumentException('ชื่อหรือไอคอนหมวดหมู่ไม่ถูกต้อง');
+        return Database::atomic($this->conn,function() use($name,$icon) {
+            Database::statement($this->conn,'INSERT INTO budget_categories(name,icon,sort_order) SELECT ?,?,COALESCE(MAX(sort_order),0)+1 FROM budget_categories',[$name,$icon]); return true;
+        });
     }
-    
-    /**
-     * ฟังก์ชัน: ลบหมวดหมู่งบตายตัว
-     */
-    public function deleteCategory(int $category_id): bool {
-        // ตรวจสอบว่ามีโครงการใช้งานหมวดหมู่นี้อยู่หรือไม่
-        $check_sql = "SELECT id FROM {$this->table} WHERE category_id = ?";
-        $check_stmt = $this->conn->prepare($check_sql);
-        $check_stmt->bind_param("i", $category_id);
-        $check_stmt->execute();
-        $result = $check_stmt->get_result();
-        
-        if ($result->num_rows > 0) {
-            return false; // ไม่สามารถลบได้เพราะมีโครงการใช้งานอยู่
+    public function deleteCategory(int $id): bool {
+        return Database::atomic($this->conn,function() use($id) {
+            if (Database::row($this->conn,'SELECT id FROM projects WHERE category_id=? AND is_deleted=0 LIMIT 1',[$id])) return false;
+            return Database::statement($this->conn,'UPDATE budget_categories SET is_deleted=1 WHERE id=? AND is_deleted=0',[$id])->affected_rows===1;
+        });
+    }
+    public function getProjectsByCategory(int $id): array {
+        return array_values(array_filter($this->getAllProjects('active'),fn($p)=>(int)$p['category_id']===$id));
+    }
+    public function getCentralFundSummary(int $year,?int $source=null): array {
+        $sql='SELECT amount_type,transaction_type,SUM(amount) total FROM central_fund_transactions WHERE fiscal_year_id=?'; $params=[$year];
+        if ($source!==null) { $sql.=' AND funding_source_id=?'; $params[]=$source; }
+        $summary=['estimated'=>['added'=>0,'allocated'=>0,'remaining'=>0],'actual'=>['added'=>0,'allocated'=>0,'remaining'=>0]];
+        foreach(Database::rows($this->conn,$sql.' GROUP BY amount_type,transaction_type',$params) as $r) {
+            $key=$r['transaction_type']==='allocate'?'allocated':'added';
+            $summary[$r['amount_type']][$key]+=(float)$r['total'];
         }
-        
-        $sql = "UPDATE budget_categories SET is_deleted = 1 WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("i", $category_id);
-        return $stmt->execute();
-    }
-    
-    /**
-     * ฟังก์ชัน: ดูโครงการตามหมวดหมู่
-     */
-    public function getProjectsByCategory($category_id) {
-        $sql = "SELECT * FROM {$this->table} WHERE category_id = ? AND status = 'active' AND is_deleted = 0";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("i", $category_id);
-        $stmt->execute();
-        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    }
-    
-    // --- Central Fund Methods ---
-    
-    public function getCentralFundSummary(int $fiscal_year_id, ?int $funding_source_id = null) {
-        $sql = "SELECT 
-                    amount_type, 
-                    transaction_type, 
-                    SUM(amount) as total_amount 
-                FROM central_fund_transactions 
-                WHERE fiscal_year_id = ? ";
-                
-        if ($funding_source_id !== null) {
-            $sql .= " AND funding_source_id = ? ";
-        }
-        
-        $sql .= " GROUP BY amount_type, transaction_type";
-        
-        $stmt = $this->conn->prepare($sql);
-        
-        if ($funding_source_id !== null) {
-            $stmt->bind_param("ii", $fiscal_year_id, $funding_source_id);
-        } else {
-            $stmt->bind_param("i", $fiscal_year_id);
-        }
-        
-        $stmt->execute();
-        $res = $stmt->get_result();
-        
-        $summary = [
-            'estimated' => ['added' => 0, 'allocated' => 0, 'remaining' => 0],
-            'actual' => ['added' => 0, 'allocated' => 0, 'remaining' => 0]
-        ];
-        
-        while ($row = $res->fetch_assoc()) {
-            $type = $row['amount_type'];
-            $ttype = $row['transaction_type'];
-            $amt = (float)$row['total_amount'];
-            
-            if ($ttype === 'add' || $ttype === 'initial' || $ttype === 'return') {
-                $summary[$type]['added'] += $amt;
-            } elseif ($ttype === 'allocate') {
-                $summary[$type]['allocated'] += $amt;
-            }
-        }
-        
-        $summary['estimated']['remaining'] = $summary['estimated']['added'] - $summary['estimated']['allocated'];
-        $summary['actual']['remaining'] = $summary['actual']['added'] - $summary['actual']['allocated'];
-        
+        foreach($summary as &$s) $s['remaining']=round($s['added']-$s['allocated'],2);
         return $summary;
     }
-
-    public function addCentralFundTransaction(int $fiscal_year_id, ?int $funding_source_id, string $amount_type, string $transaction_type, float $amount, string $description, ?int $project_id, int $user_id): bool {
-        $sql = "INSERT INTO central_fund_transactions (fiscal_year_id, funding_source_id, amount_type, transaction_type, amount, description, project_id, created_by) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("iissssii", $fiscal_year_id, $funding_source_id, $amount_type, $transaction_type, $amount, $description, $project_id, $user_id);
-        return $stmt->execute();
+    private function ledger(int $source,string $kind,string $type,float $amount,string $description,?int $project,int $user): void {
+        if ($amount<=0) return;
+        Database::statement($this->conn,'INSERT INTO central_fund_transactions(fiscal_year_id,funding_source_id,amount_type,transaction_type,amount,description,project_id,created_by) VALUES(?,?,?,?,?,?,?,?)',[Database::yearId(),$source,$kind,$type,$amount,mb_substr($description,0,255),$project,$user]);
     }
-    
-    public function deleteCentralFundTransaction(int $transaction_id, int $deleted_by): bool {
-        // Just completely delete the row as per user request
-        $sql = "DELETE FROM central_fund_transactions WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("i", $transaction_id);
-        
-        if ($stmt->execute()) {
-            AuditLog::logAction($this->conn, null, null, $deleted_by, "ลบรายการประวัติกองกลาง ID: {$transaction_id}");
-            return true;
-        }
-        return false;
+    public function addCentralFundTransaction(int $year,?int $source,string $kind,string $type,float $amount,string $description,?int $project,int $user): bool {
+        if ($year!==Database::yearId() || !$source || !in_array($kind,['estimated','actual'],true) || $type!=='add' || $project!==null || trim($description)==='') throw new InvalidArgumentException('ข้อมูลกองกลางไม่ถูกต้อง');
+        $amount=Database::amount($amount,false);
+        return Database::atomic($this->conn,function() use($source,$kind,$type,$amount,$description,$user) {
+            $this->ledger($source,$kind,$type,$amount,$description,null,$user);
+            AuditLog::logAction($this->conn,null,null,$user,'เพิ่มเงินกองกลาง: '.$description); return true;
+        });
     }
-    
-    /**
-     * ฟังก์ชัน: เพิ่มโครงการใหม่ (สิทธิ์: Plan)
-     */
-    public function addProject(int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $created_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null, $start_date = null, $end_date = null, $attachment_file = null): int|false {
-        $status = 'active';
-        $actual_amount = 0.0;
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
-        $current_fs = !empty($funding_source_id) ? (int)$funding_source_id : null;
-        
-        // Check Central Fund balances
-        $summary = $this->getCentralFundSummary($fiscal_year_id, $current_fs);
-        if ($estimated_amount > 0 && $summary['estimated']['remaining'] < $estimated_amount) {
-            throw new Exception("ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['estimated']['remaining'], 2) . ")");
-        }
-        if ($allocated_amount > 0 && $summary['actual']['remaining'] < $allocated_amount) {
-            throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['actual']['remaining'], 2) . ")");
-        }
-        
-        $sql = "INSERT INTO {$this->table} (category_id, name, estimated_amount, allocated_amount, actual_amount, status, funding_source_id, other_funding_source, fiscal_year_id, parent_id, start_date, end_date, attachment_file) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("isdddsissssss", $category_id, $name, $estimated_amount, $allocated_amount, $actual_amount, $status, $funding_source_id, $other_funding_source, $fiscal_year_id, $parent_id, $start_date, $end_date, $attachment_file);
-        
-        if ($stmt->execute()) {
-            $project_id = $this->conn->insert_id;
-            
-            if ($estimated_amount > 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'allocate', $estimated_amount, 'จัดสรรเข้าโครงการ: ' . $name, $project_id, $created_by);
-            }
-            if ($allocated_amount > 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'allocate', $allocated_amount, 'จัดสรรเข้าโครงการ: ' . $name, $project_id, $created_by);
-            }
-            
-            // Seed the initial amount to the first active period
-            $pRes = $this->conn->query("SELECT id FROM budget_periods WHERE status = 'active' ORDER BY order_num ASC LIMIT 1");
-            if ($pRes && $pRow = $pRes->fetch_assoc()) {
-                $periodId = $pRow['id'];
-                $seedSql = "INSERT INTO project_installments (project_id, period_id, amount) VALUES (?, ?, ?)";
-                $seedStmt = $this->conn->prepare($seedSql);
-                $seedStmt->bind_param("iid", $project_id, $periodId, $estimated_amount);
-                $seedStmt->execute();
-            }
-
-            // บันทึก Audit Log
-            AuditLog::logAction(
-                $this->conn,
-                null,
-                $project_id,
-                $created_by,
-                "เพิ่มโครงการใหม่: {$name} (หมวดหมู่ ID: {$category_id})"
-            );
-            
-            return $project_id;
-        }
-        return false;
+    public function deleteCentralFundTransaction(int $id,int $user): bool {
+        return Database::atomic($this->conn,function() use($id,$user) {
+            $r=Database::row($this->conn,'SELECT * FROM central_fund_transactions WHERE id=? AND fiscal_year_id=? FOR UPDATE',[$id,Database::yearId()]);
+            // รายการจัดสรรและคืนเป็นบัญชีคู่ของโครงการ ต้องแก้ผ่านโครงการ
+            if (!$r || $r['transaction_type']!=='add' || $r['project_id']) return false;
+            $s=$this->getCentralFundSummary(Database::yearId(),(int)$r['funding_source_id']);
+            if ($s[$r['amount_type']]['remaining']<(float)$r['amount']) throw new RuntimeException('เงินรายการนี้ถูกจัดสรรแล้ว ไม่สามารถลบได้');
+            Database::statement($this->conn,'DELETE FROM central_fund_transactions WHERE id=?',[$id]);
+            AuditLog::logAction($this->conn,null,null,$user,'ลบเงินกองกลาง #'.$id.' จำนวน '.$r['amount'].' : '.$r['description']); return true;
+        });
     }
-    
-    /**
-     * ฟังก์ชัน: ปรับปรุงยอดงบประมาณจริง (สิทธิ์: Supply)
-     */
-    public function updateActualAmount(int $project_id, float $actual_amount, int $updated_by): bool {
-        $sql = "UPDATE {$this->table} SET actual_amount = ? WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("di", $actual_amount, $project_id);
-        
-        if ($stmt->execute()) {
-            AuditLog::logAction(
-                $this->conn,
-                null,
-                $project_id,
-                $updated_by,
-                "ปรับปรุงยอดงบประมาณจริงของโครงการ ID: {$project_id}"
-            );
-            return true;
+    private function validateProject(int $category,string $name,float $estimated,float $allocated,?int $parent,?int $id,?string $start,?string $end,?int $source): void {
+        Database::amount($estimated); Database::amount($allocated);
+        if (trim($name)==='' || mb_strlen($name)>255 || !Database::row($this->conn,'SELECT id FROM budget_categories WHERE id=? AND is_deleted=0',[$category])) throw new InvalidArgumentException('ชื่อโครงการหรือหมวดหมู่ไม่ถูกต้อง');
+        Database::date($start); Database::date($end);
+        if ($start && $end && $end<$start) throw new InvalidArgumentException('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น');
+        if ($parent) {
+            $p=Database::project($this->conn,$parent);
+            if ((int)$p['category_id']!==$category || (int)$p['funding_source_id']!==(int)$source) throw new InvalidArgumentException('โครงการย่อยต้องอยู่หมวดหมู่และแหล่งเงินเดียวกับโครงการแม่');
+            if ($parent===$id || $p['parent_id'] || $p['status']!=='active') throw new InvalidArgumentException('โครงการแม่ไม่ถูกต้อง รองรับโครงการย่อย 1 ระดับ');
+            if ((float)$p['estimated_amount']>0 || (float)$p['allocated_amount']>0 || (float)$p['actual_amount']>0) throw new InvalidArgumentException('โครงการแม่ต้องไม่มีงบของตนเอง กรุณาคืนงบของโครงการแม่ก่อนเพิ่มโครงการย่อย');
         }
-        return false;
+        if ($id && Database::row($this->conn,'SELECT id FROM projects WHERE parent_id=? AND is_deleted=0 AND (category_id<>? OR NOT(funding_source_id <=> ?)) LIMIT 1',[$id,$category,$source])) throw new InvalidArgumentException('หมวดหมู่และแหล่งเงินของโครงการแม่ต้องตรงกับโครงการย่อย');
+        if ($id && Database::row($this->conn,'SELECT id FROM projects WHERE parent_id=? AND is_deleted=0 LIMIT 1',[$id]) && ($parent || $estimated>0 || $allocated>0)) throw new InvalidArgumentException('โครงการแม่รวมยอดจากโครงการย่อย ไม่สามารถตั้งงบซ้ำได้');
     }
-
-    /**
-     * ฟังก์ชัน: แก้ไขโครงการ (สิทธิ์: Plan)
-     */
-    public function editProject(int $project_id, int $category_id, string $name, float $estimated_amount, float $allocated_amount, int $updated_by, $funding_source_id = null, $other_funding_source = null, $parent_id = null, $start_date = null, $end_date = null, $attachment_file = null): bool {
-        // Get old amounts
-        $old_project = $this->getProjectDetail($project_id);
-        if (!$old_project) return false;
-        
-        $fiscal_year_id = $old_project['fiscal_year_id'] ?? ($_SESSION['fiscal_year_id'] ?? 0);
-        $current_fs = !empty($funding_source_id) ? (int)$funding_source_id : (!empty($old_project['funding_source_id']) ? (int)$old_project['funding_source_id'] : null);
-        
-        $diff_est = $estimated_amount - (float)$old_project['estimated_amount'];
-        $diff_act = $allocated_amount - (float)$old_project['allocated_amount'];
-        
-        // ตรวจสอบยอดเงินกองกลางคงเหลือ
-        $summary = $this->getCentralFundSummary($fiscal_year_id, $current_fs);
-        if ($diff_est > 0 && $summary['estimated']['remaining'] < $diff_est) {
-            throw new Exception("ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['estimated']['remaining'], 2) . ")");
-        }
-        if ($diff_act > 0 && $summary['actual']['remaining'] < $diff_act) {
-            throw new Exception("ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ! (คงเหลือ: ฿" . number_format($summary['actual']['remaining'], 2) . ")");
-        }
-        
-        // เก็บค่าวันที่เดิมไว้หากไม่ได้ส่งมาในฟอร์ม
-        if ($start_date === null && !empty($old_project['start_date'])) {
-            $start_date = $old_project['start_date'];
-        }
-        if ($end_date === null && !empty($old_project['end_date'])) {
-            $end_date = $old_project['end_date'];
-        }
-
-        $attachment_sql = "";
-        if ($attachment_file !== null) {
-            $attachment_sql = ", attachment_file = ?";
-        }
-        
-        $sql = "UPDATE {$this->table} SET category_id = ?, name = ?, estimated_amount = ?, allocated_amount = ?, funding_source_id = ?, other_funding_source = ?, parent_id = ?, start_date = ?, end_date = ? {$attachment_sql} WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        
-        if ($attachment_file !== null) {
-            $stmt->bind_param("isddisisssi", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date, $attachment_file, $project_id);
-        } else {
-            $stmt->bind_param("isddisissi", $category_id, $name, $estimated_amount, $allocated_amount, $funding_source_id, $other_funding_source, $parent_id, $start_date, $end_date, $project_id);
-        }
-        
-        if ($stmt->execute()) {
-            if ($diff_est > 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'allocate', $diff_est, 'เพิ่มงบประมาณโครงการ: ' . $name, $project_id, $updated_by);
-            } elseif ($diff_est < 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'estimated', 'return', abs($diff_est), 'ลดงบประมาณโครงการ (คืนกองกลาง): ' . $name, $project_id, $updated_by);
+    private function adjustLedger(array $old,int $source,float $estimated,float $allocated,int $user): void {
+        $oldSource=(int)($old['funding_source_id']??0);
+        foreach(['estimated'=>$estimated,'actual'=>$allocated] as $kind=>$new) {
+            $field=$kind==='estimated'?'estimated_amount':'allocated_amount'; $previous=(float)($old[$field]??0);
+            $difference=round($new-($oldSource===$source?$previous:0),2);
+            if ($source && $difference>0) {
+                $s=$this->getCentralFundSummary(Database::yearId(),$source);
+                if ($s[$kind]['remaining']+0.001<$difference) throw new RuntimeException('ยอดเงินกองกลางคงเหลือไม่เพียงพอ');
             }
-            
-            if ($diff_act > 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'allocate', $diff_act, 'เพิ่มงบจัดสรรโครงการ: ' . $name, $project_id, $updated_by);
-            } elseif ($diff_act < 0) {
-                $this->addCentralFundTransaction($fiscal_year_id, $current_fs, 'actual', 'return', abs($diff_act), 'ลดงบจัดสรรโครงการ (คืนกองกลาง): ' . $name, $project_id, $updated_by);
-            }
-            
-            AuditLog::logAction($this->conn, null, $project_id, $updated_by, "แก้ไขข้อมูลโครงการ: {$name}");
-            return true;
+            if ($oldSource && $oldSource!==$source) $this->ledger($oldSource,$kind,'return',$previous,'ย้ายแหล่งเงิน: '.$old['name'],(int)$old['id'],$user);
+            if ($source && $difference!=0) $this->ledger($source,$kind,$difference>0?'allocate':'return',abs($difference),'ปรับงบโครงการ: '.$old['name'],(int)$old['id'],$user);
         }
-        return false;
     }
-
-    /**
-     * ฟังก์ชัน: ลบโครงการ (ลบได้เฉพาะโครงการที่ยังไม่มีการเบิกจ่ายจริง)
-     */
-    public function deleteProject(int $project_id, int $deleted_by): bool {
-        $check_sql = "SELECT name, funding_source_id, estimated_amount, allocated_amount, actual_amount, fiscal_year_id FROM {$this->table} WHERE id = ?";
-        $check_stmt = $this->conn->prepare($check_sql);
-        $check_stmt->bind_param("i", $project_id);
-        $check_stmt->execute();
-        $res = $check_stmt->get_result()->fetch_assoc();
-        
-        if (!$res || $res['actual_amount'] > 0) {
-            return false; // ไม่ให้ลบถ้ามีการเบิกจ่ายแล้ว
-        }
-        
-        $sql = "UPDATE {$this->table} SET is_deleted = 1 WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("i", $project_id);
-        
-        if ($stmt->execute()) {
-            // Auto refund
-            if (!empty($res['funding_source_id'])) {
-                if ($res['estimated_amount'] > 0) {
-                    $this->addCentralFundTransaction($res['fiscal_year_id'], $res['funding_source_id'], 'estimated', 'return', $res['estimated_amount'], 'คืนเงินจากการลบโครงการ: ' . $res['name'], $project_id, $deleted_by);
-                }
-                if ($res['allocated_amount'] > 0) {
-                    $this->addCentralFundTransaction($res['fiscal_year_id'], $res['funding_source_id'], 'actual', 'return', $res['allocated_amount'], 'คืนเงินจากการลบโครงการ: ' . $res['name'], $project_id, $deleted_by);
-                }
-            }
-            
-            AuditLog::logAction($this->conn, null, $project_id, $deleted_by, "ลบโครงการ (Soft Delete)");
-            return true;
-        }
-        return false;
+    public function addProject(int $category_id,string $name,float $estimated_amount,float $allocated_amount,int $created_by,?int $funding_source_id=null,?string $other_funding_source=null,?int $parent_id=null,?string $start_date=null,?string $end_date=null,?string $attachment_file=null): int|false {
+        return Database::atomic($this->conn,function() use($category_id,$name,$estimated_amount,$allocated_amount,$created_by,$funding_source_id,$other_funding_source,$parent_id,$start_date,$end_date,$attachment_file) {
+            $this->validateProject($category_id,$name,$estimated_amount,$allocated_amount,$parent_id,null,$start_date,$end_date,$funding_source_id);
+            Database::statement($this->conn,'INSERT INTO projects(category_id,name,estimated_amount,allocated_amount,funding_source_id,other_funding_source,fiscal_year_id,parent_id,start_date,end_date,attachment_file) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[$category_id,$name,$estimated_amount,$allocated_amount,$funding_source_id,$other_funding_source,Database::yearId(),$parent_id,$start_date,$end_date,$attachment_file]);
+            $id=$this->conn->insert_id;
+            $this->adjustLedger(['id'=>$id,'name'=>$name],(int)$funding_source_id,$estimated_amount,$allocated_amount,$created_by);
+            $period=Database::row($this->conn,"SELECT id FROM budget_periods WHERE status='active' ORDER BY order_num,id LIMIT 1");
+            if ($period) Database::statement($this->conn,'INSERT INTO project_installments(project_id,period_id,amount) VALUES(?,?,?)',[$id,(int)$period['id'],$estimated_amount]);
+            AuditLog::logAction($this->conn,null,$id,$created_by,'เพิ่มโครงการ: '.$name); return $id;
+        });
     }
-
-    /**
-     * ฟังก์ชัน: ผูกแหล่งเงินและตัดกองกลางสำหรับโครงการที่ยังไม่ได้ระบุแหล่งเงิน (สิทธิ์: Plan)
-     */
-    public function assignProjectFundingSource(int $project_id, int $funding_source_id, int $updated_by): array {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
-        
-        $sql = "SELECT name, funding_source_id, estimated_amount, allocated_amount, actual_amount, fiscal_year_id FROM {$this->table} WHERE id = ? AND is_deleted = 0";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("i", $project_id);
-        $stmt->execute();
-        $project = $stmt->get_result()->fetch_assoc();
-        
-        if (!$project) return ['success' => false, 'message' => 'ไม่พบโครงการ'];
-        if (!empty($project['funding_source_id'])) return ['success' => false, 'message' => 'โครงการนี้ถูกผูกแหล่งเงินไว้แล้ว'];
-        
-        $summary = $this->getCentralFundSummary($fiscal_year_id, null);
-        if ($project['estimated_amount'] > 0 && $summary['estimated']['remaining'] < $project['estimated_amount']) {
-            return ['success' => false, 'message' => 'ยอดเงินกองกลาง (เงินประมาณการ) คงเหลือไม่เพียงพอ!'];
+    public function editProject(int $project_id,int $category_id,string $name,float $estimated_amount,float $allocated_amount,int $updated_by,?int $funding_source_id=null,?string $other_funding_source=null,?int $parent_id=null,?string $start_date=null,?string $end_date=null,?string $attachment_file=null): bool {
+        return Database::atomic($this->conn,function() use($project_id,$category_id,$name,$estimated_amount,$allocated_amount,$updated_by,$funding_source_id,$other_funding_source,$parent_id,$start_date,$end_date,$attachment_file) {
+            $p=Database::project($this->conn,$project_id);
+            $this->validateProject($category_id,$name,$estimated_amount,$allocated_amount,$parent_id,$project_id,$start_date,$end_date,$funding_source_id);
+            if ($allocated_amount<(float)$p['actual_amount']) throw new RuntimeException('งบจัดสรรต้องไม่น้อยกว่ายอดที่ตัดงบแล้ว');
+            if ($funding_source_id!=$p['funding_source_id'] && Database::row($this->conn,'SELECT id FROM transactions WHERE project_id=? AND is_deleted=0 LIMIT 1',[$project_id])) throw new RuntimeException('โครงการมีรายการแล้ว ไม่สามารถเปลี่ยนแหล่งเงินได้');
+            $this->adjustLedger($p,(int)$funding_source_id,$estimated_amount,$allocated_amount,$updated_by);
+            Database::statement($this->conn,'UPDATE projects SET category_id=?,name=?,estimated_amount=?,allocated_amount=?,funding_source_id=?,other_funding_source=?,parent_id=?,start_date=?,end_date=?,attachment_file=? WHERE id=?',[$category_id,$name,$estimated_amount,$allocated_amount,$funding_source_id,$other_funding_source,$parent_id,$start_date,$end_date,$attachment_file??$p['attachment_file'],$project_id]);
+            $this->ensureCashSolvent();
+            $this->syncInstallmentTotal($project_id,$estimated_amount);
+            AuditLog::logAction($this->conn,null,$project_id,$updated_by,'แก้ไขโครงการ: '.$name); return true;
+        });
+    }
+    private function ensureCashSolvent(): void {
+        if (Database::cashBalance($this->conn,1)<0) throw new RuntimeException('ยอดคืนหรือการเปลี่ยนงบกระทบเงินที่โอนจ่ายแล้ว กรุณาเคลียร์เงินยืมก่อน');
+    }
+    private function syncInstallmentTotal(int $project,float $estimated): void {
+        $rows=Database::rows($this->conn,'SELECT id,amount FROM project_installments WHERE project_id=? ORDER BY id',[$project]);
+        $sum=array_sum(array_column($rows,'amount')); $diff=round($estimated-$sum,2);
+        if (abs($diff)<0.001) return;
+        if (!$rows) {
+            $period=$this->getActivePeriods()[0]??null;
+            if ($period) Database::statement($this->conn,'INSERT INTO project_installments(project_id,period_id,amount) VALUES(?,?,?)',[$project,(int)$period['id'],$estimated]);
+            return;
         }
-        if ($project['allocated_amount'] > 0 && $summary['actual']['remaining'] < $project['allocated_amount']) {
-            return ['success' => false, 'message' => 'ยอดเงินกองกลาง (งบจัดสรร) คงเหลือไม่เพียงพอ!'];
+        if ($diff>0) Database::statement($this->conn,'UPDATE project_installments SET amount=amount+? WHERE id=?',[$diff,(int)$rows[0]['id']]);
+        else {
+            $remaining=-$diff;
+            foreach(array_reverse($rows) as $row) {
+                $cut=min($remaining,(float)$row['amount']);
+                Database::statement($this->conn,'UPDATE project_installments SET amount=amount-? WHERE id=?',[$cut,(int)$row['id']]);
+                $remaining=round($remaining-$cut,2); if ($remaining<=0) break;
+            }
         }
-        
-        $this->conn->begin_transaction();
+    }
+    public function deleteProject(int $id,int $user): bool {
+        return Database::atomic($this->conn,function() use($id,$user) {
+            $p=Database::project($this->conn,$id);
+            if ((float)$p['actual_amount']>0 || Database::row($this->conn,'SELECT id FROM transactions WHERE project_id=? AND is_deleted=0 LIMIT 1',[$id]) || Database::row($this->conn,'SELECT id FROM projects WHERE parent_id=? AND is_deleted=0 LIMIT 1',[$id])) return false;
+            $this->adjustLedger($p,(int)$p['funding_source_id'],0,0,$user);
+            Database::statement($this->conn,'UPDATE projects SET is_deleted=1 WHERE id=?',[$id]);
+            $this->ensureCashSolvent();
+            AuditLog::logAction($this->conn,null,$id,$user,'ลบโครงการ: '.$p['name']); return true;
+        });
+    }
+    public function assignProjectFundingSource(int $id,int $source,int $user): array {
         try {
-            $upd = "UPDATE {$this->table} SET funding_source_id = ? WHERE id = ?";
-            $updStmt = $this->conn->prepare($upd);
-            $updStmt->bind_param("ii", $funding_source_id, $project_id);
-            $updStmt->execute();
-            
-            if ($project['estimated_amount'] > 0) {
-                $this->addCentralFundTransaction($project['fiscal_year_id'], $funding_source_id, 'estimated', 'allocate', $project['estimated_amount'], 'จัดสรรเข้าโครงการ (ผูกทีหลัง): ' . $project['name'], $project_id, $updated_by);
-            }
-            if ($project['allocated_amount'] > 0) {
-                $this->addCentralFundTransaction($project['fiscal_year_id'], $funding_source_id, 'actual', 'allocate', $project['allocated_amount'], 'จัดสรรเข้าโครงการ (ผูกทีหลัง): ' . $project['name'], $project_id, $updated_by);
-            }
-            
-            AuditLog::logAction($this->conn, null, $project_id, $updated_by, "ผูกแหล่งเงินโครงการ: {$project['name']}");
-            $this->conn->commit();
-            return ['success' => true, 'message' => 'ผูกแหล่งเงินเรียบร้อยแล้ว'];
-        } catch (Exception $e) {
-            $this->conn->rollback();
-            return ['success' => false, 'message' => 'เกิดข้อผิดพลาดในการบันทึกข้อมูล'];
-        }
+            Database::atomic($this->conn,function() use($id,$source,$user) {
+                $p=Database::project($this->conn,$id);
+                if ($p['funding_source_id']) throw new RuntimeException('โครงการมีแหล่งเงินแล้ว');
+                $this->adjustLedger($p,$source,(float)$p['estimated_amount'],(float)$p['allocated_amount'],$user);
+                Database::statement($this->conn,'UPDATE projects SET funding_source_id=? WHERE id=?',[$source,$id]);
+                AuditLog::logAction($this->conn,null,$id,$user,'ผูกแหล่งเงินโครงการ');
+            });
+            return ['success'=>true,'message'=>'ผูกแหล่งเงินเรียบร้อยแล้ว'];
+        } catch (RuntimeException $e) { return ['success'=>false,'message'=>$e->getMessage()]; }
     }
-
-
-    /**
-     * ฟังก์ชัน: ตัดงบประมาณ (สิทธิ์: Plan)
-     */
-    public function cutBudget(int $project_id, int $user_id): bool {
-        $sql = "UPDATE {$this->table} SET status = 'inactive' WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("i", $project_id);
-        if ($stmt->execute()) {
-            AuditLog::logAction($this->conn, null, $project_id, $user_id, "ตัดงบประมาณและปิดโครงการ ID: {$project_id}");
-            return true;
-        }
-        return false;
+    public function returnBudget(int $id,float $estimated,float $allocated,string $reason,int $user): bool {
+        Database::amount($estimated); Database::amount($allocated);
+        if ($estimated<=0 && $allocated<=0) throw new InvalidArgumentException('กรุณาระบุยอดคืนงบ');
+        return Database::atomic($this->conn,function() use($id,$estimated,$allocated,$reason,$user) {
+            $p=Database::project($this->conn,$id);
+            $newEst=round($p['estimated_amount']-$estimated,2); $newAlloc=round($p['allocated_amount']-$allocated,2);
+            if ($newEst<0 || $newAlloc<(float)$p['actual_amount']) throw new RuntimeException('ยอดคืนเกินงบคงเหลือ');
+            $this->adjustLedger($p,(int)$p['funding_source_id'],$newEst,$newAlloc,$user);
+            Database::statement($this->conn,'UPDATE projects SET estimated_amount=?,allocated_amount=? WHERE id=?',[$newEst,$newAlloc,$id]);
+            $this->ensureCashSolvent();
+            $this->syncInstallmentTotal($id,$newEst);
+            AuditLog::logAction($this->conn,null,$id,$user,'คืนงบประมาณ: '.$reason); return true;
+        });
     }
-
-    /**
-     * ฟังก์ชัน: ปรับปรุงงบประมาณ (เพิ่ม/ลดงบประมาณ)
-     */
-    public function adjustBudget(int $project_id, float $amount, string $type, int $user_id): bool {
-        $project = $this->getProjectDetail($project_id);
-        if (!$project) return false;
-
-        $new_amount = $project['estimated_amount'];
-        if ($type === 'increase') {
-            $new_amount += $amount;
-        } elseif ($type === 'decrease') {
-            $new_amount -= $amount;
-        }
-
-        $sql = "UPDATE {$this->table} SET estimated_amount = ? WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        if (!$stmt) return false;
-        $stmt->bind_param("di", $new_amount, $project_id);
-        if ($stmt->execute()) {
-            $action_text = $type === 'increase' ? "เพิ่มงบประมาณ" : "ลดงบประมาณ";
-            AuditLog::logAction($this->conn, null, $project_id, $user_id, "{$action_text} จำนวน {$amount} ของโครงการ ID: {$project_id}");
-            return true;
-        }
-        return false;
+    public function getProjectDetail(int $id): ?array {
+        return Database::row($this->conn,'SELECT p.*,bc.name category_name,fs.name funding_source_name FROM projects p LEFT JOIN budget_categories bc ON bc.id=p.category_id LEFT JOIN funding_sources fs ON fs.id=p.funding_source_id WHERE p.id=? AND p.fiscal_year_id=? AND p.is_deleted=0',[$id,Database::yearId()]);
     }
-    
-    /**
-     * ฟังก์ชัน: ดู Dashboard ภาพรวม (สิทธิ์: Director)
-     */
-    public function getDashboardSummary() {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-        
-        // Category Summary
-        $sql = "SELECT c.id, c.name, 
-                       SUM(p.estimated_amount) as total_estimated,
-                       SUM(p.actual_amount) as total_actual
-                FROM budget_categories c
-                LEFT JOIN {$this->table} p ON c.id = p.category_id ";
-                
-        if ($fiscal_year_id) {
-            $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
-        }
-        
-        $sql .= " GROUP BY c.id, c.name";
-        $result = $this->conn->query($sql);
-        $summary = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-        
-        // Funding Source Summary
-        $sql_fs = "SELECT fs.name, 
-                          SUM(p.estimated_amount) as total_estimated,
-                          SUM(p.actual_amount) as total_actual
-                   FROM funding_sources fs
-                   LEFT JOIN {$this->table} p ON fs.id = p.funding_source_id ";
-                   
-        if ($fiscal_year_id) {
-            $sql_fs .= " AND p.fiscal_year_id = $fiscal_year_id ";
-        }
-        
-        $sql_fs .= " GROUP BY fs.id, fs.name";
-        $result_fs = $this->conn->query($sql_fs);
-        $funding_summary = $result_fs ? $result_fs->fetch_all(MYSQLI_ASSOC) : [];
-        
-        // Top 5 Projects
-        $sql_top = "SELECT p.name, p.actual_amount, p.estimated_amount, bc.name as category_name
-                    FROM {$this->table} p
-                    LEFT JOIN budget_categories bc ON p.category_id = bc.id
-                    WHERE 1=1 ";
-        if ($fiscal_year_id) {
-            $sql_top .= " AND p.fiscal_year_id = $fiscal_year_id ";
-        }
-        $sql_top .= " ORDER BY p.actual_amount DESC LIMIT 5";
-        $result_top = $this->conn->query($sql_top);
-        $top_projects = $result_top ? $result_top->fetch_all(MYSQLI_ASSOC) : [];
-        
-        return [
-            'categories' => $summary,
-            'funding_sources' => $funding_summary,
-            'top_projects' => $top_projects
-        ];
-    }
-    
-    /**
-     * ฟังก์ชัน: ดูสถานะเงินค้างเบิกจ่ายและรอตัดงบ (สิทธิ์: Director)
-     */
-    public function getPendingFundsSummary() {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-        
-        $sql = "SELECT t.status, SUM(IFNULL(t.actual_amount, t.amount)) as total_amount 
-                FROM transactions t
-                LEFT JOIN projects p ON t.project_id = p.id
-                WHERE t.status NOT IN ('completed', 'rejected') AND t.is_deleted = 0 ";
-                
-        if ($fiscal_year_id) {
-            $sql .= " AND (p.fiscal_year_id = " . intval($fiscal_year_id) . " OR t.project_id IS NULL) ";
-        }
-        
-        $sql .= " GROUP BY t.status";
-        
-        $result = $this->conn->query($sql);
-        $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-        
-        $summary = [
-            'total_pending' => 0,
-            'pending_supply' => 0,
-            'pending_plan' => 0,
-            'pending_plan_clear' => 0,
-            'pending_finance' => 0,
-        ];
-        
-        foreach ($rows as $row) {
-            $amt = (float)$row['total_amount'];
-            $summary['total_pending'] += $amt;
-            
-            if ($row['status'] === 'pending_supply') {
-                $summary['pending_supply'] += $amt;
-            } elseif ($row['status'] === 'pending_plan') {
-                $summary['pending_plan'] += $amt;
-            } elseif ($row['status'] === 'pending_plan_clear') {
-                $summary['pending_plan_clear'] += $amt;
-            } elseif ($row['status'] === 'pending_finance') {
-                $summary['pending_finance'] += $amt;
-            } else {
-                // อื่นๆ ถ้ามีก็บวกเข้า total_pending ไว้
-            }
-        }
-        
-        return $summary;
-    }
-    
-    /**
-     * ฟังก์ชัน: ดูรายละเอียดโครงการ (Drill-down)
-     */
-    public function getProjectDetail($project_id) {
-        $sql = "SELECT p.*, bc.name as category_name, fs.name as funding_source_name
-                FROM {$this->table} p 
-                LEFT JOIN budget_categories bc ON p.category_id = bc.id 
-                LEFT JOIN funding_sources fs ON p.funding_source_id = fs.id
-                WHERE p.id = ?";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("i", $project_id);
-        $stmt->execute();
-        return $stmt->get_result()->fetch_assoc();
-    }
-    /**
-     * ฟังก์ชัน: จัดการงวด (Periods)
-     */
-    public function getActivePeriods() {
-        $sql = "SELECT * FROM budget_periods WHERE status = 'active' ORDER BY order_num, id";
-        $result = $this->conn->query($sql);
-        return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-    }
-
+    public function getActivePeriods(): array { return Database::rows($this->conn,"SELECT * FROM budget_periods WHERE status='active' ORDER BY order_num,id"); }
     public function addPeriod(string $name): bool {
-        // หา order_num สูงสุด
-        $res = $this->conn->query("SELECT MAX(order_num) as max_order FROM budget_periods");
-        $row = $res->fetch_assoc();
-        $order = ($row['max_order'] ?? 0) + 1;
-        
-        $sql = "INSERT INTO budget_periods (name, order_num) VALUES (?, ?)";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("si", $name, $order);
-        return $stmt->execute();
+        if (trim($name)==='' || mb_strlen($name)>255) throw new InvalidArgumentException('ชื่องวดไม่ถูกต้อง');
+        return Database::atomic($this->conn,function() use($name) { Database::statement($this->conn,'INSERT INTO budget_periods(name,order_num) SELECT ?,COALESCE(MAX(order_num),0)+1 FROM budget_periods',[$name]); return true; });
     }
-
     public function deletePeriod(int $id): bool {
-        // Soft delete งวดเวลา (เปลี่ยนสถานะเป็น inactive) เพื่อป้องกันข้อมูล project_installments สูญหาย
-        $sql = "UPDATE budget_periods SET status = 'inactive' WHERE id = ?";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("i", $id);
-        $result = $stmt->execute();
-        
-        // เราไม่ต้องคำนวณยอดใหม่ทันที หรือถ้าต้องการคำนวณใหม่ก็คำนวณโดยอาจจะตัด period ที่ inactive ออก
-        // แต่เพื่อคงยอดประวัติการเงินไว้ เราจะไม่ลบ project_installments 
-        return $result;
+        return Database::atomic($this->conn,function() use($id) {
+            if (Database::row($this->conn,'SELECT id FROM project_installments WHERE period_id=? AND (amount>0 OR actual_amount>0) LIMIT 1',[$id])) throw new RuntimeException('งวดนี้มีงบประมาณอยู่ กรุณาย้ายยอดก่อนปิดงวด');
+            return Database::statement($this->conn,"UPDATE budget_periods SET status='inactive' WHERE id=? AND status='active'",[$id])->affected_rows===1;
+        });
     }
-
-    /**
-     * ฟังก์ชัน: ดึงข้อมูลตาราง Matrix แจกแจงงวด
-     */
-    public function getInstallmentMatrix() {
-        $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? null;
-        
-        $sql = "SELECT p.id as project_id, p.name as project_name, p.category_id, bc.name as category_name, 
-                       pi.period_id, pi.amount, pi.actual_amount
-                FROM projects p
-                LEFT JOIN budget_categories bc ON p.category_id = bc.id
-                LEFT JOIN project_installments pi ON p.id = pi.project_id
-                WHERE p.status = 'active' ";
-        
-        if ($fiscal_year_id) {
-            $sql .= " AND p.fiscal_year_id = $fiscal_year_id ";
-        }
-        $sql .= " ORDER BY bc.sort_order ASC, bc.id ASC, p.id";
-        
-        $result = $this->conn->query($sql);
-        $raw = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-        
-        $matrix = [];
-        foreach ($raw as $row) {
-            $catId = $row['category_id'];
-            $projId = $row['project_id'];
-            
-            if (!isset($matrix[$catId])) {
-                $matrix[$catId] = [
-                    'category_name' => $row['category_name'],
-                    'projects' => []
-                ];
-            }
-            if (!isset($matrix[$catId]['projects'][$projId])) {
-                $matrix[$catId]['projects'][$projId] = [
-                    'project_name' => $row['project_name'],
-                    'installments' => []
-                ];
-            }
-            
-            if ($row['period_id']) {
-                $matrix[$catId]['projects'][$projId]['installments'][$row['period_id']] = [
-                    'amount' => $row['amount'],
-                    'actual_amount' => $row['actual_amount']
-                ];
-            }
+    public function getInstallmentMatrix(): array {
+        $rows=Database::rows($this->conn,"SELECT p.id project_id,p.name project_name,p.category_id,bc.name category_name,pi.period_id,pi.amount,pi.actual_amount FROM projects p JOIN budget_categories bc ON bc.id=p.category_id LEFT JOIN project_installments pi ON pi.project_id=p.id WHERE p.fiscal_year_id=? AND p.is_deleted=0 AND p.status='active' ORDER BY bc.sort_order,bc.id,p.id",[Database::yearId()]);
+        $matrix=[];
+        foreach($rows as $r) {
+            $c=$r['category_id'];$p=$r['project_id'];
+            $matrix[$c]['category_name']=$r['category_name'];
+            $matrix[$c]['projects'][$p]['project_name']=$r['project_name'];
+            $matrix[$c]['projects'][$p]['installments']??=[];
+            if ($r['period_id']) $matrix[$c]['projects'][$p]['installments'][$r['period_id']]=['amount'=>$r['amount'],'actual_amount'=>$r['actual_amount']];
         }
         return $matrix;
     }
-
-    /**
-     * ฟังก์ชัน: บันทึกตาราง Matrix แจกแจงงวด และอัปเดตยอดรวมใน projects
-     */
-    public function saveInstallmentMatrix(array $data, int $user_id): bool {
-        $this->conn->begin_transaction();
-        try {
-            $stmt = $this->conn->prepare("INSERT INTO project_installments (project_id, period_id, amount) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE amount = ?");
-            
-            foreach ($data as $projId => $periods) {
-                $total_estimated = 0;
-                foreach ($periods as $periodId => $amount) {
-                    $amt = (float)str_replace(',', '', $amount);
-                    if ($amt < 0) $amt = 0;
-                    
-                    $stmt->bind_param("iidd", $projId, $periodId, $amt, $amt);
-                    $stmt->execute();
-                    
-                    $total_estimated += $amt;
+    public function saveInstallmentMatrix(array $data,int $user): bool {
+        return Database::atomic($this->conn,function() use($data,$user) {
+            foreach($data as $project=>$periods) {
+                $p=Database::project($this->conn,(int)$project);
+                if (!is_array($periods)) throw new InvalidArgumentException('ข้อมูลงวดไม่ถูกต้อง');
+                foreach($periods as $period=>$amount) {
+                    if (!Database::row($this->conn,"SELECT id FROM budget_periods WHERE id=? AND status='active'",[(int)$period])) throw new RuntimeException('ไม่พบงวดที่ใช้งาน');
+                    $amount=Database::amount($amount===''?0:$amount);
+                    if ($amount>0 && Database::row($this->conn,'SELECT id FROM projects WHERE parent_id=? AND is_deleted=0 LIMIT 1',[(int)$project])) throw new RuntimeException('กำหนดงบที่โครงการย่อยเท่านั้น');
+                    Database::statement($this->conn,'INSERT INTO project_installments(project_id,period_id,amount) VALUES(?,?,?) ON DUPLICATE KEY UPDATE amount=VALUES(amount)',[(int)$project,(int)$period,$amount]);
                 }
-                
-                // อัปเดตยอด estimated_amount ใน projects ด้วยผลรวมของทุกงวด
-                $upd = $this->conn->prepare("UPDATE projects SET estimated_amount = ? WHERE id = ?");
-                $upd->bind_param("di", $total_estimated, $projId);
-                $upd->execute();
+                // รวมทุกงวด รวมงวดที่ไม่ได้ส่งมาในการ autosave
+                $total=(float)Database::row($this->conn,'SELECT COALESCE(SUM(amount),0) total FROM project_installments WHERE project_id=?',[(int)$project])['total'];
+                $this->adjustLedger($p,(int)$p['funding_source_id'],$total,(float)$p['allocated_amount'],$user);
+                Database::statement($this->conn,'UPDATE projects SET estimated_amount=? WHERE id=?',[$total,(int)$project]);
             }
-            
-            AuditLog::logAction($this->conn, null, null, $user_id, "อัปเดตข้อมูลตารางงบประมาณแบบงวด (Matrix)");
-            $this->conn->commit();
-            return true;
-        } catch (Exception $e) {
-            $this->conn->rollback();
-            return false;
-        }
+            AuditLog::logAction($this->conn,null,null,$user,'บันทึกงบประมาณรายงวด'); return true;
+        });
     }
-    
-    /**
-     * ฟังก์ชัน: บันทึกข้อมูลเฉพาะงวด (จากหน้า Manage Structure)
-     */
-    public function savePeriodInstallments(int $period_id, array $data, int $user_id): bool {
-        $this->conn->begin_transaction();
-        try {
-            $stmt = $this->conn->prepare("INSERT INTO project_installments (project_id, period_id, amount) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE amount = ?");
-            
-            foreach ($data as $projId => $amount) {
-                $amt = (float)str_replace(',', '', $amount);
-                if ($amt < 0) $amt = 0;
-                
-                $stmt->bind_param("iidd", $projId, $period_id, $amt, $amt);
-                $stmt->execute();
-                
-                // อัปเดตยอด estimated_amount ใน projects ด้วยผลรวมของทุกงวด
-                $upd = $this->conn->prepare("
-                    UPDATE projects p 
-                    SET estimated_amount = (
-                        SELECT COALESCE(SUM(amount), 0) 
-                        FROM project_installments 
-                        WHERE project_id = ?
-                    ) 
-                    WHERE id = ?
-                ");
-                $upd->bind_param("ii", $projId, $projId);
-                $upd->execute();
-            }
-            
-            AuditLog::logAction($this->conn, null, null, $user_id, "อัปเดตข้อมูลการจัดสรรงบประมาณ (งวดที่ {$period_id})");
-            $this->conn->commit();
-            return true;
-        } catch (Exception $e) {
-            $this->conn->rollback();
-            return false;
+    public function savePeriodInstallments(int $period_id,array $data,int $user): bool {
+        $matrix=[];foreach($data as $project=>$amount) $matrix[$project]=[$period_id=>$amount];
+        return $this->saveInstallmentMatrix($matrix,$user);
+    }
+    public function getDashboardSummary(): array {
+        $projects=$this->getAllProjects(); $parents=array_column(array_filter($projects,fn($p)=>$p['parent_id']), 'parent_id');
+        $leaves=array_filter($projects,fn($p)=>!in_array($p['id'],$parents));
+        $categories=[];$funding=[];
+        foreach($this->getAllCategories() as $c) $categories[$c['id']]=['id'=>$c['id'],'name'=>$c['name'],'total_estimated'=>0,'total_actual'=>0];
+        foreach($this->getFundingSources() as $f) $funding[$f['id']]=['name'=>$f['name'],'total_estimated'=>0,'total_actual'=>0];
+        foreach($leaves as $p) {
+            if(isset($categories[$p['category_id']])) { $categories[$p['category_id']]['total_estimated']+=(float)$p['estimated_amount']; $categories[$p['category_id']]['total_actual']+=(float)$p['actual_amount']; }
+            if(isset($funding[$p['funding_source_id']])) { $funding[$p['funding_source_id']]['total_estimated']+=(float)$p['estimated_amount']; $funding[$p['funding_source_id']]['total_actual']+=(float)$p['actual_amount']; }
         }
+        usort($leaves,fn($a,$b)=>(float)$b['actual_amount']<=>(float)$a['actual_amount']);
+        return ['categories'=>array_values($categories),'funding_sources'=>array_values($funding),'top_projects'=>array_slice($leaves,0,5)];
+    }
+    public function getPendingFundsSummary(): array {
+        $summary=['total_pending'=>0,'pending_supply'=>0,'pending_plan'=>0,'pending_plan_clear'=>0,'pending_finance'=>0];
+        foreach(Database::rows($this->conn,"SELECT status,SUM(COALESCE(actual_amount,amount)) total FROM transactions WHERE fiscal_year_id=? AND is_deleted=0 AND status NOT IN('completed','rejected') GROUP BY status",[Database::yearId()]) as $r) {
+            $summary[$r['status']]=(float)$r['total'];$summary['total_pending']+=(float)$r['total'];
+        }
+        return $summary;
+    }
+    public function cutBudget(int $id,int $user): bool {
+        return Database::atomic($this->conn,function() use($id,$user) {
+            Database::project($this->conn,$id);
+            if (Database::row($this->conn,"SELECT id FROM transactions WHERE project_id=? AND is_deleted=0 AND status NOT IN('completed','rejected') LIMIT 1",[$id])) throw new RuntimeException('โครงการยังมีรายการค้าง');
+            Database::statement($this->conn,"UPDATE projects SET status='inactive' WHERE id=?",[$id]);
+            AuditLog::logAction($this->conn,null,$id,$user,'ปิดโครงการ'); return true;
+        });
+    }
+    public function adjustBudget(int $id,float $amount,string $type,int $user): bool {
+        Database::amount($amount,false);
+        if(!in_array($type,['increase','decrease'],true)) throw new InvalidArgumentException('ประเภทการปรับงบไม่ถูกต้อง');
+        $p=Database::project($this->conn,$id,false);
+        return $this->editProject($id,(int)$p['category_id'],$p['name'],round($p['estimated_amount']+($type==='increase'?$amount:-$amount),2),(float)$p['allocated_amount'],$user,$p['funding_source_id'],$p['other_funding_source'],$p['parent_id'],$p['start_date'],$p['end_date']);
+    }
+    public function updateActualAmount(int $id,float $amount,int $user): bool {
+        throw new RuntimeException('กรุณาบันทึกค่าใช้จ่ายผ่านรายการเบิกจ่าย เพื่อให้ประวัติและยอดเงินตรงกัน');
     }
 }
-?>

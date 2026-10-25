@@ -6,8 +6,8 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
 
-if (isset($_GET['id'])) {
-    $id = intval($_GET['id']);
+if (isset($_POST['id'])) {
+    $id = intval($_POST['id']);
     $budgetCtrl = new BudgetController($conn);
     
     if ($budgetCtrl->deletePeriod($id)) {
@@ -17,7 +17,7 @@ if (isset($_GET['id'])) {
     }
 }
 
-$source = $_GET['source'] ?? '';
+$source = $_POST['source'] ?? '';
 if ($source === 'manage_structure') {
     header("Location: ../../views/plan/manage_estimated.php");
 } else {

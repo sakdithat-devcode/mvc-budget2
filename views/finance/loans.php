@@ -31,12 +31,12 @@ $res_inc = $conn->query($sql_incomes);
 $incomes_data = [];
 if($res_inc) { while($r = $res_inc->fetch_assoc()) { $incomes_data[$r['funding_source_id']] = $r['total_received']; } }
 
-$sql_used = "SELECT actual_funding_source_id, SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
+$sql_used = "SELECT actual_funding_source_id, SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total_used FROM transactions WHERE actual_funding_source_id IS NOT NULL AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy GROUP BY actual_funding_source_id";
 $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
 
-$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND is_deleted = 0";
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND funding_source_id = 1 AND is_deleted = 0";
 $res_proj = $conn->query($sql_proj);
 $total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
 
@@ -109,7 +109,7 @@ if (isset($_SESSION['success'])) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 0); ?></h4>
+                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
                             </div>
                         </div>
                     </div>
@@ -157,7 +157,7 @@ if (isset($_SESSION['success'])) {
                                     <div class="fw-medium text-dark"><?php echo htmlspecialchars($l['remark']); ?></div>
                                 </td>
                                 <td><span class="text-muted small"><?php echo htmlspecialchars($l['creator_name']); ?></span></td>
-                                <td class="text-end fw-bold text-primary">฿<?php echo number_format($l['amount'], 0); ?></td>
+                                <td class="text-end fw-bold text-primary">฿<?php echo number_format($l['amount'], 2); ?></td>
                                 <td><span class="text-muted small"><?php echo date('d/m/Y H:i', strtotime($l['created_at'])); ?></span></td>
                                 <td class="text-center pe-4">
                                     <?php echo BadgeHelper::getStatusBadge($l['status']); ?>
@@ -211,7 +211,7 @@ if (isset($_SESSION['success'])) {
                                     $bal = $fs_balances[$fs['id']] ?? 0;
                                 ?>
                                 <option value="<?php echo $fs['id']; ?>" data-balance="<?php echo $bal; ?>">
-                                    <?php echo htmlspecialchars($fs['name']); ?> (คงเหลือ: ฿<?php echo number_format($bal, 0); ?>)
+                                    <?php echo htmlspecialchars($fs['name']); ?> (คงเหลือ: ฿<?php echo number_format($bal, 2); ?>)
                                 </option>
                                 <?php endforeach; ?>
                             </select>

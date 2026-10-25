@@ -1,38 +1,26 @@
 <?php
-// ไฟล์: helpers/Auth.php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-class Auth {
-    // ฟังก์ชันบังคับสิทธิ์การเข้าถึง (รองรับ role เดียวหรือหลาย role)
-    public static function requireRole($role): void {
+if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/Request.php';
+require_once __DIR__ . '/CSRF.php';
+final class Auth {
+    public static function requireRole(string|array $role): void {
         if (!isset($_SESSION['user_id'])) {
-            header("Location: ../../auth/login.php");
-            exit();
+            if (Request::isJson()) Request::fail(401,'กรุณาเข้าสู่ระบบ');
+            header('Location: '.Request::basePath().'/auth/login.php'); exit;
         }
-        
-        $allowed = is_array($role) ? $role : [$role];
-        if (!in_array($_SESSION['role'], $allowed)) {
-            http_response_code(403);
-            die('ข้อผิดพลาด: คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
+        if (!self::hasRole($role)) Request::fail(403,'คุณไม่มีสิทธิ์เข้าถึงรายการนี้');
+        // ทุก action ที่เปลี่ยนข้อมูลต้องเป็น POST และมี CSRF
+        $script=$_SERVER['SCRIPT_NAME']??'';
+        if (str_contains($script,'/actions/') && !str_contains($script,'/actions/api/')) {
+            if (($_SERVER['REQUEST_METHOD']??'GET')!=='POST') { header('Allow: POST'); Request::fail(405,'ต้องส่งคำขอด้วย POST'); }
+            CSRF::validateToken();
+            if ((str_contains($script,'/actions/plan/') || str_contains($script,'/actions/finance/') || str_contains($script,'/actions/supply/')) && !in_array(basename($script),['add_fiscal_year.php','set_active_fiscal_year.php','close_fiscal_year.php'],true)) {
+                global $conn;
+                require_once __DIR__.'/FiscalYear.php';
+                if (FiscalYear::isClosed($conn,(int)($_SESSION['fiscal_year_id']??0))) Request::fail(409,'ปีงบประมาณนี้ปิดแล้ว ไม่สามารถแก้ไขได้');
+            }
         }
     }
-
-    // ฟังก์ชันดึงข้อมูลผู้ใช้ที่กำลังล็อกอิน
-    public static function user(): array {
-        return [
-            'id' => $_SESSION['user_id'] ?? null,
-            'username' => $_SESSION['username'] ?? 'Unknown',
-            'role' => $_SESSION['role'] ?? null
-        ];
-    }
-    
-    // ตรวจสอบสิทธิ์ (ส่งคืน boolean แทนการ redirect)
-    public static function hasRole($role): bool {
-        if (!isset($_SESSION['user_id'])) return false;
-        $allowed = is_array($role) ? $role : [$role];
-        return in_array($_SESSION['role'], $allowed);
-    }
+    public static function hasRole(string|array $role): bool { return isset($_SESSION['user_id']) && in_array($_SESSION['role']??'',(array)$role,true); }
+    public static function user(): array { return ['id'=>$_SESSION['user_id']??null,'username'=>$_SESSION['username']??'Unknown','role'=>$_SESSION['role']??null]; }
 }
-?>

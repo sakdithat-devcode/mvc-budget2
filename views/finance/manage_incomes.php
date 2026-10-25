@@ -35,10 +35,10 @@ $total_all_received = $res_inc ? floatval($res_inc->fetch_row()[0]) : 0;
 
 // สรุปยอดจ่ายรวม งบรายได้ (id=2)
 $sql_fund_summary = "SELECT 
-                            SUM(CASE WHEN is_finance_paid = 1 THEN IFNULL(actual_amount, amount) ELSE 0 END) as total_used,
+                            SUM(CASE WHEN is_finance_paid = 1 THEN CASE WHEN transaction_type <> 'purchase' AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END ELSE 0 END) as total_used,
                             SUM(CASE WHEN is_finance_paid = 0 THEN IFNULL(actual_amount, amount) ELSE 0 END) as pending_transfer
                      FROM transactions 
-                     WHERE actual_funding_source_id = 2 AND is_deleted = 0 AND fiscal_year_id = $current_fy";
+                     WHERE actual_funding_source_id = 2 AND is_deleted = 0 AND status <> 'rejected' AND fiscal_year_id = $current_fy";
 $res_summary = $conn->query($sql_fund_summary);
 $row_sum = $res_summary ? $res_summary->fetch_assoc() : null;
 $total_all_used = $row_sum ? floatval($row_sum['total_used']) : 0;
@@ -78,7 +78,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="card bg-primary text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #0d6efd, #0b5ed7) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
                             <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">รายรับทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_received, 0); ?></h2>
+                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_received, 2); ?></h2>
                             <i class="bi bi-cash-stack position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -87,7 +87,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="card bg-success text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #198754, #157347) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
                             <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">ใช้จ่ายทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_used, 0); ?></h2>
+                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_used, 2); ?></h2>
                             <i class="bi bi-cart-check position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -96,7 +96,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="card bg-info text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #0dcaf0, #0bacce) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
                             <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">คงเหลือทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_balance, 0); ?></h2>
+                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_balance, 2); ?></h2>
                             <i class="bi bi-piggy-bank position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -132,7 +132,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                                         </span>
                                     </td>
                                     <td class="text-end fw-bold text-success">
-                                        ฿<?php echo number_format($inc['amount'], 0); ?>
+                                        ฿<?php echo number_format($inc['amount'], 2); ?>
                                     </td>
                                     <td class="text-center">
                                         <button class="btn btn-sm btn-outline-warning me-1" 
@@ -204,7 +204,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                             </div>
                             <div class="d-flex justify-content-between mb-2 small">
                                 <span class="text-muted">ยอดคงเหลือเดิม:</span>
-                                <span class="fw-bold text-dark" id="addSlipBalance">฿<?php echo number_format($total_all_balance, 0); ?></span>
+                                <span class="fw-bold text-dark" id="addSlipBalance">฿<?php echo number_format($total_all_balance, 2); ?></span>
                             </div>
                             <div class="d-flex justify-content-between mb-2 small pb-2 border-bottom">
                                 <span class="text-muted">รับเข้ารอบนี้:</span>
@@ -284,7 +284,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <div class="modal-body p-4 text-center">
                         <p class="mb-1">คุณแน่ใจหรือไม่ว่าต้องการลบรายการรับเงินนี้?</p>
                         <h4 class="text-dark fw-bold mb-0">"<?php echo htmlspecialchars($inc['description']); ?>"</h4>
-                        <p class="text-danger mt-2 fw-semibold">จำนวน ฿<?php echo number_format($inc['amount'], 0); ?></p>
+                        <p class="text-danger mt-2 fw-semibold">จำนวน ฿<?php echo number_format($inc['amount'], 2); ?></p>
                         <small class="text-muted">การกระทำนี้ไม่สามารถกู้คืนได้</small>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0 justify-content-center">
@@ -332,7 +332,7 @@ $total_all_balance = $total_all_received - $total_all_used;
             });
             Toast.fire({
                 icon: '<?php echo isset($_SESSION['error']) ? 'error' : 'success'; ?>',
-                title: '<?php echo addslashes($message); ?>'
+                title: <?php echo json_encode($message, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
             });
             <?php endif; ?>
         });

@@ -1,25 +1,32 @@
 <?php
-class FiscalYear {
-    /**
-     * Check if a fiscal year is closed.
-     *
-     * @param mysqli $conn Database connection
-     * @param int $year_id Fiscal year ID
-     * @return bool True if closed, false otherwise
-     */
-    public static function isClosed($conn, $year_id) {
-        if (!$year_id) return false;
-        
-        $stmt = $conn->prepare("SELECT is_closed FROM fiscal_years WHERE id = ?");
-        if ($stmt) {
-            $stmt->bind_param("i", $year_id);
+final class FiscalYear {
+    public static function isClosed(mysqli $conn, int $year_id): bool {
+        if ($year_id <= 0) return true;
+        $stmt = $conn->prepare('SELECT is_closed FROM fiscal_years WHERE id = ?');
+        $stmt->bind_param('i', $year_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return !$row || (bool)$row['is_closed'];
+    }
+    public static function syncSession(mysqli $conn): void {
+        if (!empty($_SESSION['fiscal_year_override'])) {
+            $id = (int)($_SESSION['fiscal_year_id'] ?? 0);
+            $stmt = $conn->prepare('SELECT id, year_name FROM fiscal_years WHERE id = ?');
+            $stmt->bind_param('i', $id);
             $stmt->execute();
-            $result = $stmt->get_result();
-            if ($row = $result->fetch_assoc()) {
-                return (bool)$row['is_closed'];
+            $row = $stmt->get_result()->fetch_assoc();
+            if ($row) {
+                $_SESSION['fiscal_year_name'] = $row['year_name'];
+                return;
             }
-            $stmt->close();
+            unset($_SESSION['fiscal_year_override']);
         }
-        return false;
+        $row = $conn->query('SELECT id, year_name FROM fiscal_years WHERE is_active = 1 ORDER BY id DESC LIMIT 1')->fetch_assoc();
+        if ($row) {
+            $_SESSION['fiscal_year_id'] = (int)$row['id'];
+            $_SESSION['fiscal_year_name'] = $row['year_name'];
+        } else {
+            unset($_SESSION['fiscal_year_id'], $_SESSION['fiscal_year_name']);
+        }
     }
 }

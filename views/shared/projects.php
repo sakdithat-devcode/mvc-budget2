@@ -21,7 +21,7 @@ $projects = $budgetCtrl->getProjectHierarchy();
 $current_fy = $_SESSION['fiscal_year_id'] ?? 0;
 
 // ดึงยอดที่โอนเงินจริงแล้ว (Finance Paid) ของแต่ละโครงการ
-$sql_fp = "SELECT t.project_id, SUM(IFNULL(t.actual_amount, t.amount)) as total_paid FROM transactions t LEFT JOIN projects p ON t.project_id = p.id WHERE t.is_finance_paid = 1 AND t.status != 'rejected' AND t.is_deleted = 0 AND t.fiscal_year_id = $current_fy AND ((p.funding_source_id = 1 OR p.funding_source_id IS NULL) AND t.actual_funding_source_id = 1 OR p.funding_source_id = 2 AND t.actual_funding_source_id = 2) GROUP BY t.project_id";
+$sql_fp = "SELECT t.project_id, SUM(CASE WHEN t.transaction_type <> 'purchase' AND t.is_finance_paid=1 AND t.status <> 'completed' THEN t.amount ELSE IFNULL(t.actual_amount, t.amount) END) as total_paid FROM transactions t LEFT JOIN projects p ON t.project_id = p.id WHERE t.is_finance_paid = 1 AND t.status != 'rejected' AND t.is_deleted = 0 AND t.fiscal_year_id = $current_fy AND ((p.funding_source_id = 1 OR p.funding_source_id IS NULL) AND t.actual_funding_source_id = 1 OR p.funding_source_id = 2 AND t.actual_funding_source_id = 2) GROUP BY t.project_id";
 $res_fp = $conn->query($sql_fp);
 $finance_paid_data = [];
 if($res_fp) { while($r = $res_fp->fetch_assoc()) { $finance_paid_data[$r['project_id']] = $r['total_paid']; } }
@@ -60,7 +60,7 @@ if ($res_inc && $row = $res_inc->fetch_assoc()) {
 }
 
 // ดึงยอด "ใช้ไปแล้ว" ของงบรายได้สถานศึกษา (อนุมัติแล้ว)
-$sql_income_used = "SELECT SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND status NOT IN ('pending_supply', 'pending_plan', 'rejected') AND is_deleted = 0 AND fiscal_year_id = $current_fy";
+$sql_income_used = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND status NOT IN ('pending_supply', 'pending_plan', 'rejected') AND is_deleted = 0 AND fiscal_year_id = $current_fy";
 $res_income_used = $conn->query($sql_income_used);
 $income_actual = 0;
 if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
@@ -70,12 +70,12 @@ if ($res_income_used && $row = $res_income_used->fetch_assoc()) {
 $income_remaining = $total_income - $income_actual;
 
 // คำนวณยอดโอนเงินจริงเฉพาะรายได้ (การเงินตัดจากบัญชีรายได้) เพื่อให้บัตรสรุปยอดรายได้ตรงกับเงินฝาก
-$sql_fs_used = "SELECT SUM(IFNULL(actual_amount, amount)) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
+$sql_fs_used = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total_used FROM transactions WHERE actual_funding_source_id = 2 AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
 $res_fs_used = $conn->query($sql_fs_used);
 $income_finance_paid = ($res_fs_used && $row = $res_fs_used->fetch_assoc()) ? floatval($row['total_used']) : 0;
 
 // คำนวณ เบิกจ่ายบัญชี (การเงินโอนแล้ว) ของงบประมาณทำใน loop ด้านบนแล้ว เพื่อให้ตรงกับตาราง
-$sql_budget_paid = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions WHERE actual_funding_source_id = 1 AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
+$sql_budget_paid = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total FROM transactions WHERE actual_funding_source_id = 1 AND is_finance_paid = 1 AND status != 'rejected' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
 $res_budget_paid = $conn->query($sql_budget_paid);
 $budget_finance_paid = ($res_budget_paid && $row = $res_budget_paid->fetch_assoc()) ? floatval($row['total']) : 0;
 
@@ -85,21 +85,21 @@ $income_bank_remaining = $total_income - $income_finance_paid;
 // คำนวณส่วนต่างเพื่อให้ตัวเลขสอดคล้องกัน (อธิบายว่าทำไม ใช้ไปแล้ว != โอนแล้ว)
 
 // 1. เงินงบประมาณ: แผนตัดงบแล้ว แต่การเงินยังไม่โอน (รอโอน)
-$sql_budget_wait_transfer = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+$sql_budget_wait_transfer = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total FROM transactions 
     WHERE status = 'pending_finance' AND is_deleted = 0 AND fiscal_year_id = $current_fy 
     AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
 $res_bw = $conn->query($sql_budget_wait_transfer);
 $budget_wait_transfer = ($res_bw && $row = $res_bw->fetch_assoc()) ? floatval($row['total']) : 0;
 
 // 2. เงินงบประมาณ: การเงินโอนแล้ว แต่ยังไม่เคลียร์เข้าโครงการ (เงินยืมรอเคลียร์ / รอแผนตัดงบ)
-$sql_budget_borrow_unsettled = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+$sql_budget_borrow_unsettled = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total FROM transactions 
     WHERE is_finance_paid = 1 AND status IN ('pending_plan', 'pending_supply', 'borrow_finance_paid', 'pending_plan_clear') 
     AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 1";
 $res_bbu = $conn->query($sql_budget_borrow_unsettled);
 $budget_borrow_unsettled = ($res_bbu && $row = $res_bbu->fetch_assoc()) ? floatval($row['total']) : 0;
 
 // 3. เงินงบประมาณ: โครงการเป็นเงินงบ แต่เบิกจ่ายจริงจากเงินรายได้
-$sql_budget_cross = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+$sql_budget_cross = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total FROM transactions 
     WHERE status = 'completed' AND is_finance_paid = 1 AND is_deleted = 0 AND fiscal_year_id = $current_fy 
     AND actual_funding_source_id = 2 
     AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 1 OR funding_source_id IS NULL)";
@@ -108,14 +108,14 @@ $budget_cross_amt = ($res_bc && $row = $res_bc->fetch_assoc()) ? floatval($row['
 
 // รายได้สถานศึกษา
 // 1. รายได้: แผนตัดงบแล้ว แต่การเงินยังไม่โอน
-$sql_income_wait_transfer = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+$sql_income_wait_transfer = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total FROM transactions 
     WHERE status = 'pending_finance' AND is_deleted = 0 AND fiscal_year_id = $current_fy 
     AND project_id IN (SELECT id FROM projects WHERE funding_source_id = 2)";
 $res_iw = $conn->query($sql_income_wait_transfer);
 $income_wait_transfer = ($res_iw && $row = $res_iw->fetch_assoc()) ? floatval($row['total']) : 0;
 
 // 2. รายได้: การเงินโอนแล้ว แต่ยังไม่เคลียร์เข้าโครงการ
-$sql_income_borrow_unsettled = "SELECT SUM(IFNULL(actual_amount, amount)) as total FROM transactions 
+$sql_income_borrow_unsettled = "SELECT SUM(CASE WHEN transaction_type <> 'purchase' AND is_finance_paid=1 AND status <> 'completed' THEN amount ELSE IFNULL(actual_amount, amount) END) as total FROM transactions 
     WHERE is_finance_paid = 1 AND status IN ('pending_plan', 'pending_supply', 'borrow_finance_paid', 'pending_plan_clear') 
     AND is_deleted = 0 AND fiscal_year_id = $current_fy AND actual_funding_source_id = 2";
 $res_ibu = $conn->query($sql_income_borrow_unsettled);
@@ -179,7 +179,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">จัดสรรเข้าโครงการแล้ว</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_allocated, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_allocated, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-diagram-3 fs-4"></i>
@@ -194,18 +194,18 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
-                                    <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($budget_actual, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($budget_actual, 2); ?></h3>
                                     <?php if($budget_wait_transfer > 0 || $budget_cross_amt > 0 || $budget_borrow_unsettled > 0): ?>
                                     <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.3;">
                                         <div class="opacity-75 mb-1" style="font-size: 0.75rem; font-weight: 500;">รายละเอียดส่วนต่างบัญชี:</div>
                                         <?php if($budget_wait_transfer > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> โครงการใช้แล้ว รอการเงินโอน: <span class="fw-bold">฿<?php echo number_format($budget_wait_transfer, 0); ?></span></div>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> โครงการใช้แล้ว รอการเงินโอน: <span class="fw-bold">฿<?php echo number_format($budget_wait_transfer, 2); ?></span></div>
                                         <?php endif; ?>
                                         <?php if($budget_borrow_unsettled > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($budget_borrow_unsettled, 0); ?></span></div>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($budget_borrow_unsettled, 2); ?></span></div>
                                         <?php endif; ?>
                                         <?php if($budget_cross_amt > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-arrow-left-right me-1"></i> โครงการงบฯ แต่จ่ายจากรายได้: <span class="fw-bold">฿<?php echo number_format($budget_cross_amt, 0); ?></span></div>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-arrow-left-right me-1"></i> โครงการงบฯ แต่จ่ายจากรายได้: <span class="fw-bold">฿<?php echo number_format($budget_cross_amt, 2); ?></span></div>
                                         <?php endif; ?>
                                     </div>
                                     <?php endif; ?>
@@ -223,7 +223,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">คงเหลือ</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_remaining, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_remaining, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-wallet fs-4"></i>
@@ -241,7 +241,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 text-info fw-bold"><i class="bi bi-send-check me-1"></i> เบิกจ่ายบัญชี (การเงินโอนแล้ว)</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_finance_paid, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_finance_paid, 2); ?></h3>
                                 </div>
                                 <div class="bg-info bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-info" style="width: 50px; height: 50px;">
                                     <i class="bi bi-cash-stack fs-4"></i>
@@ -256,7 +256,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 text-primary fw-bold"><i class="bi bi-bank me-1"></i> คงเหลือบัญชี</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_bank_remaining, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($budget_bank_remaining, 2); ?></h3>
                                 </div>
                                 <div class="bg-primary bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-primary" style="width: 50px; height: 50px;">
                                     <i class="bi bi-safe fs-4"></i>
@@ -276,7 +276,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">รายได้สะสม</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($total_income, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-cash fs-4"></i>
@@ -291,15 +291,15 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">ใช้ไปแล้ว (เบิกจ่ายจริง)</p>
-                                    <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($income_actual, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold" style="cursor: help;" title="ยอดที่หักจากโควตาโครงการ">฿<?php echo number_format($income_actual, 2); ?></h3>
                                     <?php if($income_wait_transfer > 0 || $income_borrow_unsettled > 0): ?>
                                     <div class="small mt-2 p-2 bg-black bg-opacity-25 rounded border border-white border-opacity-25" style="line-height: 1.3;">
                                         <div class="opacity-75 mb-1" style="font-size: 0.75rem; font-weight: 500;">รายละเอียดส่วนต่างบัญชี:</div>
                                         <?php if($income_wait_transfer > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> โครงการใช้แล้ว รอการเงินโอน: <span class="fw-bold">฿<?php echo number_format($income_wait_transfer, 0); ?></span></div>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-hourglass-split me-1"></i> โครงการใช้แล้ว รอการเงินโอน: <span class="fw-bold">฿<?php echo number_format($income_wait_transfer, 2); ?></span></div>
                                         <?php endif; ?>
                                         <?php if($income_borrow_unsettled > 0): ?>
-                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($income_borrow_unsettled, 0); ?></span></div>
+                                        <div style="font-size: 0.75rem;"><i class="bi bi-person-bounding-box me-1"></i> การเงินโอนแล้ว (เงินยืมรอเคลียร์): <span class="fw-bold">฿<?php echo number_format($income_borrow_unsettled, 2); ?></span></div>
                                         <?php endif; ?>
                                           
                                     </div>
@@ -318,7 +318,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 opacity-75">คงเหลือ</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_remaining, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_remaining, 2); ?></h3>
                                 </div>
                                 <div class="bg-white bg-opacity-25 p-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
                                     <i class="bi bi-piggy-bank fs-4"></i>
@@ -336,7 +336,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 text-info fw-bold"><i class="bi bi-send-check me-1"></i> เบิกจ่ายบัญชี (การเงินโอนแล้ว)</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_finance_paid, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_finance_paid, 2); ?></h3>
                                 </div>
                                 <div class="bg-info bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-info" style="width: 50px; height: 50px;">
                                     <i class="bi bi-cash-stack fs-4"></i>
@@ -351,7 +351,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <p class="mb-1 text-success fw-bold"><i class="bi bi-bank me-1"></i> คงเหลือบัญชี</p>
-                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_bank_remaining, 0); ?></h3>
+                                    <h3 class="mb-0 fw-bold">฿<?php echo number_format($income_bank_remaining, 2); ?></h3>
                                 </div>
                                 <div class="bg-success bg-opacity-10 p-3 rounded-circle d-flex align-items-center justify-content-center text-success" style="width: 50px; height: 50px;">
                                     <i class="bi bi-safe fs-4"></i>
@@ -430,7 +430,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                             $bg_class = $isSub ? 'bg-light' : '';
                                     ?>
                                     <!-- Project Row -->
-                                    <tr class="project-row <?php echo $bg_class; ?>" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 0); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
+                                    <tr class="project-row <?php echo $bg_class; ?>" data-project-id="<?php echo $p['id']; ?>" data-estimated="<?php echo number_format($p['estimated_amount'], 2); ?>" data-periods='<?php echo json_encode($period_data); ?>'>
                                         <td class="<?php echo $indent_class; ?> text-dark align-middle">
                                             <?php if ($isSub): ?><i class="bi bi-arrow-return-right text-muted me-2"></i><?php endif; ?>
                                             <?php echo htmlspecialchars($p['name']); ?>
@@ -459,7 +459,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         
                                         <td class="text-end fw-semibold cell-amount">
                                             <div class="view-all-content text-primary fw-bold">
-                                                <?php echo number_format($p['allocated_amount'], 0); ?>
+                                                <?php echo number_format($p['allocated_amount'], 2); ?>
                                             </div>
                                             <div class="view-period-content d-none period-amount-display">
                                                 0.00
@@ -468,7 +468,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         
                                         <td class="text-end fw-semibold text-danger cell-actual">
                                             <div class="view-all-content">
-                                                <?php echo number_format($p['actual_amount'], 0); ?>
+                                                <?php echo number_format($p['actual_amount'], 2); ?>
                                             </div>
                                             <div class="view-period-content d-none period-actual-display">
                                                 0.00
@@ -477,7 +477,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         
                                         <td class="text-end fw-bold text-success cell-remain">
                                             <div class="view-all-content">
-                                                <div class="mb-1"><?php echo number_format($p_rem, 0); ?></div>
+                                                <div class="mb-1"><?php echo number_format($p_rem, 2); ?></div>
                                                 <div class="progress progress-slim">
                                                     <?php 
                                                         $hex_pb = '#198754';
@@ -493,13 +493,13 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                                         </td>
                                         <td class="text-end fw-semibold text-info cell-finance-paid">
                                             <div class="view-all-content">
-                                                <?php echo number_format($f_paid, 0); ?>
+                                                <?php echo number_format($f_paid, 2); ?>
                                             </div>
                                             <div class="view-period-content d-none period-finance-display">0</div>
                                         </td>
                                         <td class="text-end fw-bold text-primary cell-bank-remain">
                                             <div class="view-all-content">
-                                                <?php echo number_format($f_rem, 0); ?>
+                                                <?php echo number_format($f_rem, 2); ?>
                                             </div>
                                             <div class="view-period-content d-none period-bank-display">0</div>
                                         </td>
@@ -583,7 +583,7 @@ $page_title = 'ภาพรวมโครงการและงบประ�
                     
                     if (periodsData[periodId]) {
                         const amt = parseFloat(periodsData[periodId].amount) || 0;
-                        amtDisplay.innerText = amt.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                        amtDisplay.innerText = amt.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2});
                         if (amt > 0) {
                             amtDisplay.classList.add('text-primary', 'fw-bold');
                             amtDisplay.classList.remove('text-muted');

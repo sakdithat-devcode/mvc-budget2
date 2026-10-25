@@ -1,28 +1,18 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-require_once __DIR__ . '/../../config/db.php';
-require_once __DIR__ . '/../../helpers/Auth.php';
-require_once __DIR__ . '/../../helpers/CSRF.php';
-require_once __DIR__ . '/../../models/Notification.php';
-
+session_start();
+require_once __DIR__.'/../../config/db.php';
+require_once __DIR__.'/../../helpers/Auth.php';
+require_once __DIR__.'/../../helpers/Database.php';
+require_once __DIR__.'/../../helpers/AuditLog.php';
+require_once __DIR__.'/../../helpers/Notification.php';
 Auth::requireRole('supply');
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    CSRF::validateToken();
-    $transaction_id = intval($_POST['transaction_id'] ?? 0);
-    
-    if ($transaction_id > 0) {
-        $sql = "UPDATE transactions SET status = 'pending_plan', current_assignee = 'plan', updated_at = NOW() WHERE id = ? AND status = 'pending_supply'";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("i", $transaction_id);
-        if ($stmt->execute() && $stmt->affected_rows > 0) {
-            $_SESSION['success'] = 'ส่งเรื่องให้แผนดำเนินการต่อสำเร็จ';
-            Notification::send($conn, 'plan', 'มีรายการขอจัดซื้อ/ยืมเงินจากพัสดุ', "มีรายการส่งจากพัสดุ รอแผนพิจารณาอนุมัติ/ตัดงบ", '../../views/plan/cut_budget.php');
-        } else {
-            $_SESSION['error'] = 'ไม่สามารถทำรายการได้ หรือรายการถูกส่งไปแล้ว';
-        }
-    }
-}
-
-header('Location: ../../views/supply/purchases.php');
-exit;
+Database::atomic($conn,function() use($conn) {
+ $id=(int)($_POST['transaction_id']??0);
+ $t=Database::row($conn,"SELECT * FROM transactions WHERE id=? AND fiscal_year_id=? AND is_deleted=0 AND status='pending_supply' AND transaction_type='purchase' FOR UPDATE",[$id,Database::yearId()]);
+ if(!$t || $t['is_finance_paid']) throw new RuntimeException('รายการถูกดำเนินการแล้ว');
+ Database::statement($conn,"UPDATE transactions SET status='pending_plan',current_assignee='plan' WHERE id=?",[$id]);
+ AuditLog::logAction($conn,$id,null,(int)$_SESSION['user_id'],'ส่งรายการให้แผน');
+ Notification::send($conn,'plan','มีรายการจัดซื้อรอตัดงบ','รายการ #'.$id,'../../views/plan/cut_budget.php');
+});
+$_SESSION['success']='ส่งเรื่องให้แผนเรียบร้อยแล้ว';
+header('Location: ../../views/supply/purchases.php');exit;

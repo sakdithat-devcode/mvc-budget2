@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$proj) {
         $_SESSION['error'] = 'ไม่พบข้อมูลโครงการ';
-        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
+        $redirect = Request::back('../../views/plan/manage_estimated.php');
         header("Location: " . $redirect);
         exit;
     }
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
         $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบจัดสรรจริงที่เหลืออยู่ (' . number_format($remaining, 0) . ' บาท)';
-        $redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
+        $redirect = Request::back('../../views/plan/manage_estimated.php');
         header("Location: " . $redirect);
         exit;
     }
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
+$redirect = Request::back('../../views/plan/manage_estimated.php');
 header("Location: " . $redirect);
 exit;
 ?>

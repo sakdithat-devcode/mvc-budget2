@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/categories.php';
+$redirect = Request::back('../../views/plan/manage_estimated.php');
 header("Location: " . $redirect);
 exit();
 ?>

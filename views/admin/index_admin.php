@@ -14,18 +14,21 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 $page_title = 'ผู้ดูแลระบบ';
 
 $message = '';
+$messageType = 'info';
 if (isset($_SESSION['success'])) {
     $message = $_SESSION['success'];
+    $messageType='success';
     unset($_SESSION['success']);
 } elseif (isset($_SESSION['error'])) {
     $message = $_SESSION['error'];
+    $messageType='error';
     unset($_SESSION['error']);
 }
 
 // ดึงข้อมูลผู้ใช้ทั้งหมดจากฐานข้อมูล
 $users = [];
 try {
-    $sql = "SELECT id, username, role, status, created_at FROM user ORDER BY created_at DESC";
+    $sql = "SELECT id, username, role, status, created_at FROM user WHERE is_deleted=0 ORDER BY created_at DESC";
     $result = $conn->query($sql);
     $users = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 } catch (Exception $e) {
@@ -111,9 +114,9 @@ try {
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h5 class="fw-semibold mb-0" style="color: var(--text-dark);">รายชื่อผู้ใช้งานระบบ</h5>
-                        <button class="btn btn-primary px-4" style="border-radius: 8px;">
+                        <a href="users.php" class="btn btn-primary px-4" style="border-radius: 8px;">
                             <i class="bi bi-person-plus me-2"></i> เพิ่มผู้ใช้ใหม่
-                        </button>
+                        </a>
                     </div>
                     
                     <div class="table-responsive">
@@ -134,7 +137,7 @@ try {
                                     <td><span class="text-muted">#<?php echo htmlspecialchars($user['id']); ?></span></td>
                                     <td class="fw-medium text-dark d-flex align-items-center gap-2">
                                         <div class="avatar-circle" style="width: 32px; height: 32px; font-size: 0.85rem;">
-                                            <?php echo mb_substr($user['username'], 0, 1, 'UTF-8'); ?>
+                                            <?php echo htmlspecialchars(mb_substr($user['username'], 0, 1, 'UTF-8')); ?>
                                         </div>
                                         <?php echo htmlspecialchars($user['username']); ?>
                                     </td>
@@ -198,14 +201,7 @@ try {
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
     <script>
-        function editUser(id) {
-            Swal.fire({
-                title: 'เร็วๆ นี้!',
-                text: 'ระบบแก้ไขผู้ใช้อยู่ระหว่างการพัฒนา (ID: ' + id + ')',
-                icon: 'info',
-                confirmButtonColor: 'var(--brand-primary)'
-            });
-        }
+        function editUser(id) { window.location.href = 'users.php?edit=' + encodeURIComponent(id); }
 
         // SweetAlert2 Toast for Messages
         

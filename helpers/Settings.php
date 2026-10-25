@@ -24,7 +24,7 @@ class Settings {
     }
     
     public static function set($conn, $key, $value) {
-        $stmt = $conn->prepare("UPDATE system_settings SET setting_value = ? WHERE setting_key = ?");
+        $stmt = $conn->prepare("INSERT INTO system_settings(setting_value, setting_key) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)");
         if ($stmt) {
             $stmt->bind_param("ss", $value, $key);
             if ($stmt->execute()) {

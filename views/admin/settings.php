@@ -70,7 +70,7 @@ $allow_borrow = Settings::get($conn, 'allow_borrow', '1');
                         
                         <div class="mb-4">
                             <label for="current_fiscal_year" class="form-label fw-bold">ปีงบประมาณเริ่มต้น</label>
-                            <input type="text" class="form-control" id="current_fiscal_year" name="current_fiscal_year" value="<?php echo htmlspecialchars($current_fiscal_year); ?>" required>
+                            <input type="text" class="form-control" id="current_fiscal_year" readonly title="เปลี่ยนปีงบประมาณจากเมนูด้านบน" value="<?php echo htmlspecialchars($current_fiscal_year); ?>" required>
                         </div>
                         
                         <div class="mb-4">

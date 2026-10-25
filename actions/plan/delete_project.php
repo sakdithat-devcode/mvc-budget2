@@ -6,9 +6,9 @@ require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
 
-if (isset($_GET['id'])) {
-    $project_id = intval($_GET['id']);
-    $is_ajax = !empty($_GET['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
+if (isset($_POST['id'])) {
+    $project_id = intval($_POST['id']);
+    $is_ajax = !empty($_POST['ajax']) || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest');
     
     if ($project_id > 0) {
         $budgetCtrl = new BudgetController($conn);
@@ -31,7 +31,7 @@ if (isset($is_ajax) && $is_ajax) {
     exit();
 }
 
-$redirect = $_SERVER['HTTP_REFERER'] ?? '../../views/plan/manage_estimated.php';
+$redirect = Request::back('../../views/plan/manage_estimated.php');
 header("Location: " . $redirect);
 exit;
 ?>

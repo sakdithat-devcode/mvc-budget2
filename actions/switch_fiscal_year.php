@@ -1,6 +1,8 @@
 <?php
 session_start();
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../helpers/Auth.php';
+Auth::requireRole(['admin','director','plan','supply','finance']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/../helpers/CSRF.php';
@@ -27,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Redirect back to the referring page or fallback to index
-$redirect = $_SERVER['HTTP_REFERER'] ?? '../../index.php';
+$redirect = Request::back('../../index.php');
 header("Location: $redirect");
 exit;
 ?>

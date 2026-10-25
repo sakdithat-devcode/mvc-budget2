@@ -9,7 +9,7 @@ Auth::requireRole('director');
 $sql = "SELECT a.*, u.username, u.role, t.transaction_type, 
         COALESCE(p_trans.name, p_direct.name) as project_name 
         FROM audit_logs a
-        LEFT JOIN users u ON a.user_id = u.id
+        LEFT JOIN user u ON a.user_id = u.id
         LEFT JOIN transactions t ON a.transaction_id = t.id
         LEFT JOIN projects p_trans ON t.project_id = p_trans.id
         LEFT JOIN projects p_direct ON a.project_id = p_direct.id

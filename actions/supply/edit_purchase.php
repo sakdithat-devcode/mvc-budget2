@@ -11,13 +11,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     CSRF::validateToken();
 
     $transaction_id = intval($_POST['transaction_id'] ?? 0);
-    $amount = floatval($_POST['amount'] ?? 0);
+    $amount = Database::amount($_POST['amount'] ?? 0);
     $remark = trim($_POST['remark'] ?? '');
     $user_id = $_SESSION['user_id'];
 
     if ($transaction_id <= 0 || $amount <= 0 || empty($remark)) {
         $_SESSION['error'] = 'กรุณากรอกข้อมูลให้ครบถ้วน และยอดตั้งไว้ต้องมากกว่า 0';
-        header("Location: ../../views/supply/record_expense.php");
+        header("Location: ../../views/supply/purchases.php");
         exit;
     }
 
@@ -30,5 +30,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-header("Location: ../../views/supply/record_expense.php");
+header("Location: ../../views/supply/purchases.php");
 exit;
