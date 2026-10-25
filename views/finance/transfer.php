@@ -32,7 +32,7 @@ $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
 
-$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND funding_source_id = 1 AND is_deleted = 0";
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE budget_scope = 'actual' AND fiscal_year_id = $current_fy AND funding_source_id = 1 AND is_deleted = 0";
 $res_proj = $conn->query($sql_proj);
 $total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
 
@@ -45,7 +45,7 @@ foreach($funding_sources as $fs) {
         $received = floatval($incomes_data[$id] ?? 0);
     }
     $used = floatval($used_data[$id] ?? 0);
-    $fs_balances[$id] = $received - $used;
+    $fs_balances[$id] = Database::cashBalance($conn,(int)$id);
 }
 ?>
 <!DOCTYPE html>
@@ -55,14 +55,14 @@ foreach($funding_sources as $fs) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>โอนเงินเบิกจ่าย | งานการเงิน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body class="d-flex" data-page="finance_transfer">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2 class="mb-4">โอนเงินเบิกจ่าย</h2>
+        <div class="content-wrapper p-4">
+            <h1 class="mb-4 page-title">โอนเงินเบิกจ่าย</h1><p><a class="btn btn-primary" href="../shared/operations.php?owner=payable">จ่ายตรงและงานจัดซื้อใหม่ที่พร้อมจ่าย</a></p><p class="text-muted">ตารางด้านล่างเป็นเงินยืมและรายการเดิม</p>
             
             <!-- กล่องแสดงสถานะกระเป๋าเงิน -->
             <div class="row g-3 mb-4">
@@ -81,7 +81,7 @@ foreach($funding_sources as $fs) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
+                                <p class="fw-bold mb-0 text-dark h4 financial-number">฿<?php echo number_format($bal, 2); ?></p>
                             </div>
                         </div>
                     </div>
@@ -92,15 +92,15 @@ foreach($funding_sources as $fs) {
                 <div class="col-md-3">
                     <div class="card bg-warning text-white">
                         <div class="card-body">
-                            <h6>รอโอนเงิน</h6>
-                            <h3><?php echo count($transactions); ?></h3>
+                            <h2 class="h6">รอโอนเงิน</h2>
+                            <p class="h3 financial-number"><?php echo count($transactions); ?></p>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="card bg-success text-white">
                         <div class="card-body">
-                            <h6>โอนแล้ว</h6>
+                            <h2 class="h6">โอนแล้ว</h2>
                             <h3>
                                 <?php
                                 $sql_completed = "SELECT COUNT(*) as count FROM transactions WHERE status = 'completed' AND is_deleted = 0 AND fiscal_year_id = $current_fy";
@@ -178,10 +178,10 @@ foreach($funding_sources as $fs) {
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
                     <div>
-                        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-send-check text-success me-2"></i> โอนเงินเบิกจ่าย (ID: #<?php echo $t['id']; ?>)</h5>
+                        <p class="modal-title fw-bold text-dark h5" role="heading" aria-level="2"><i class="bi bi-send-check text-success me-2"></i> โอนเงินเบิกจ่าย (ID: #<?php echo $t['id']; ?>)</p>
                         <div class="mt-1"><?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?></div>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/finance/transfer_money.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
@@ -190,7 +190,7 @@ foreach($funding_sources as $fs) {
                     <div class="modal-body p-4">
                         <div class="mb-3 text-center">
                             <p class="text-muted mb-1">ยอดเงินที่ต้องการโอน</p>
-                            <h2 class="fw-bold text-dark">฿<?php echo number_format($transferAmount, 2); ?></h2>
+                            <p class="fw-bold text-dark h2 financial-number">฿<?php echo number_format($transferAmount, 2); ?></p>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">เลือกแหล่งเงินที่ต้องการตัดจ่าย <span class="text-danger">*</span></label>

@@ -1,4 +1,6 @@
 <?php
+if (PHP_SAPI !== 'cli' && getenv('DB_NAME')!=='mvc_budget_test' && is_file(__DIR__.'/../storage/maintenance.flag')) { http_response_code(503); header('Retry-After: 60'); exit('Budget workspace update in progress. Please try again shortly.'); }
+
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 date_default_timezone_set('Asia/Bangkok');
 require_once __DIR__ . '/../helpers/Settings.php';

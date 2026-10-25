@@ -34,7 +34,7 @@ $allow_borrow = Settings::get($conn, 'allow_borrow', '1');
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($page_title); ?> | ระบบบริหารจัดการงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
@@ -48,14 +48,14 @@ $allow_borrow = Settings::get($conn, 'allow_borrow', '1');
                     <div class="d-flex align-items-center">
                         <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill' ?> fs-4 me-3"></i>
                         <div>
-                            <h6 class="fw-bold mb-1"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h6>
+                            <h1 class="fw-bold mb-1 page-title"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h1>
                             <span><?= htmlspecialchars($message) ?></span>
                         </div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             <?php endif; ?>
-            <h4 class="mb-4 fw-bold" style="color: var(--brand-dark);">การตั้งค่าระบบ (System Settings)</h4>
+            <h2 class="mb-4 fw-bold h4" style="color: var(--brand-dark);">การตั้งค่าระบบ (System Settings)</h2>
             
             <div class="card card-modern border-0">
                 <div class="card-body p-4">

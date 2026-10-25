@@ -42,43 +42,43 @@ $page_title = __('settings_title');
             
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold theme-text">
+                    <h1 class="mb-1 fw-bold theme-text page-title">
                         <i class="bi bi-gear icon-gradient-primary me-2"></i> <?php echo __('settings_title'); ?>
-                    </h4>
+                    </h1>
                     <p class="text-muted mb-0">ปรับแต่งการแสดงผลและข้อมูลส่วนตัวของคุณ</p>
                 </div>
             </div>
 
             <!-- Settings UI (LINE Style) -->
-            <div class="settings-container shadow-sm border" style="display: flex; min-height: 600px; border-radius: 12px; overflow: hidden;">
+            <div class="settings-container">
                 <!-- Sidebar -->
-                <div class="settings-sidebar" style="width: 250px; padding: 1.5rem 0; border-right: 1px solid var(--border-color);">
-                    <ul class="nav flex-column">
+                <div class="settings-sidebar">
+                    <ul class="nav flex-column" role="tablist" aria-label="การตั้งค่า">
                         <li class="nav-item">
-                            <a class="nav-link active fw-bold text-primary" href="#" onclick="switchTab('basic', this)" style="border-left: 4px solid var(--brand-primary);">
+                            <button type="button" class="nav-link active fw-bold text-primary" role="tab" id="settings-tab-basic" aria-controls="tab-basic" aria-selected="true" onclick="switchTab('basic', this)">
                                 <i class="bi bi-sliders me-2"></i> <?php echo __('settings_basic'); ?>
-                            </a>
+                            </button>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-secondary" href="#" onclick="switchTab('profile', this)" style="border-left: 4px solid transparent;">
+                            <button type="button" class="nav-link text-secondary" role="tab" id="settings-tab-profile" aria-controls="tab-profile" aria-selected="false" onclick="switchTab('profile', this)">
                                 <i class="bi bi-person me-2"></i> <?php echo __('settings_profile'); ?>
-                            </a>
+                            </button>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-secondary" href="#" onclick="switchTab('notifications', this)" style="border-left: 4px solid transparent;">
+                            <button type="button" class="nav-link text-secondary" role="tab" id="settings-tab-notifications" aria-controls="tab-notifications" aria-selected="false" onclick="switchTab('notifications', this)">
                                 <i class="bi bi-bell me-2"></i> <?php echo __('settings_notifications'); ?>
-                            </a>
+                            </button>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-secondary" href="#" onclick="switchTab('about', this)" style="border-left: 4px solid transparent;">
+                            <button type="button" class="nav-link text-secondary" role="tab" id="settings-tab-about" aria-controls="tab-about" aria-selected="false" onclick="switchTab('about', this)">
                                 <i class="bi bi-info-circle me-2"></i> เกี่ยวกับระบบ
-                            </a>
+                            </button>
                         </li>
                     </ul>
                 </div>
                 
                 <!-- Content Area -->
-                <div class="settings-content flex-grow-1 p-5">
+                <div class="settings-content flex-grow-1">
                     <!-- Tab: Basic -->
                     <div id="tab-basic" class="settings-tab-content">
                         <h2 class="settings-section-title"><?php echo __('settings_basic'); ?></h2>
@@ -86,7 +86,7 @@ $page_title = __('settings_title');
                         <div class="row mb-4">
                             <div class="col-md-6">
                                 <div class="setting-item">
-                                    <label class="setting-label"><?php echo __('settings_language'); ?></label>
+                                    <label class="setting-label" for="setting-lang"><?php echo __('settings_language'); ?></label>
                                     <select id="setting-lang" class="form-select form-select-sm form-control-enterprise w-75">
                                         <option value="th" <?php echo $app_lang == 'th' ? 'selected' : ''; ?>>ภาษาไทย (Thai)</option>
                                         <option value="en" <?php echo $app_lang == 'en' ? 'selected' : ''; ?>>English (US)</option>
@@ -95,7 +95,7 @@ $page_title = __('settings_title');
                             </div>
                             <div class="col-md-6">
                                 <div class="setting-item">
-                                    <label class="setting-label"><?php echo __('settings_font'); ?></label>
+                                    <label class="setting-label" for="setting-font"><?php echo __('settings_font'); ?></label>
                                     <select id="setting-font" class="form-select form-select-sm form-control-enterprise w-75">
                                         <option value="sarabun" <?php echo $app_font == 'sarabun' ? 'selected' : ''; ?>>Sarabun (ค่าเริ่มต้น)</option>
                                         <option value="prompt" <?php echo $app_font == 'prompt' ? 'selected' : ''; ?>>Prompt (ทันสมัย)</option>
@@ -110,12 +110,12 @@ $page_title = __('settings_title');
                             
                             <div class="theme-selector d-flex gap-4 mt-3">
                                 <label class="theme-option text-center cursor-pointer">
-                                    <input type="radio" name="theme" value="light" class="d-none" <?php echo $app_theme == 'light' ? 'checked' : ''; ?>>
+                                    <input type="radio" name="theme" value="light" class="theme-radio" <?php echo $app_theme == 'light' ? 'checked' : ''; ?>>
                                     <div class="theme-preview light rounded border" style="width:100px; height:70px; background:#f8fafc; cursor:pointer;"></div>
                                     <span class="small fw-semibold text-muted mt-2 d-block"><?php echo __('settings_theme_light'); ?></span>
                                 </label>
                                 <label class="theme-option text-center cursor-pointer">
-                                    <input type="radio" name="theme" value="dark" class="d-none" <?php echo $app_theme == 'dark' ? 'checked' : ''; ?>>
+                                    <input type="radio" name="theme" value="dark" class="theme-radio" <?php echo $app_theme == 'dark' ? 'checked' : ''; ?>>
                                     <div class="theme-preview dark rounded border" style="width:100px; height:70px; background:#1e293b; cursor:pointer;"></div>
                                     <span class="small fw-semibold text-muted mt-2 d-block"><?php echo __('settings_theme_dark'); ?></span>
                                 </label>
@@ -124,7 +124,7 @@ $page_title = __('settings_title');
                         
                         <div class="mt-5">
                             <button class="btn btn-primary px-4 rounded-3" onclick="saveBasicSettings()"><i class="bi bi-save me-2"></i> <?php echo __('settings_save'); ?></button>
-                            <span id="saveSuccessMsg" class="text-success ms-3 fw-bold d-none"><i class="bi bi-check-circle"></i> บันทึกเรียบร้อย</span>
+                            <span role="status" aria-live="polite" id="saveSuccessMsg" class="text-success ms-3 fw-bold d-none"><i class="bi bi-check-circle"></i> บันทึกเรียบร้อย</span>
                         </div>
                     </div>
                     
@@ -148,7 +148,7 @@ $page_title = __('settings_title');
                         <form action="../../actions/settings/update_profile.php" method="POST" enctype="multipart/form-data">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
 
-                            <div class="d-flex align-items-center gap-4 mb-4">
+                            <div class="profile-upload mb-4">
                                 <?php if ($profile_pic): ?>
                                     <div class="avatar-circle shadow d-flex align-items-center justify-content-center overflow-hidden" style="width: 80px; height: 80px; border-radius: 50%;">
                                         <img src="../../assets/images/profiles/<?= htmlspecialchars($profile_pic) ?>" alt="Profile" style="width:100%; height:100%; object-fit:cover;">
@@ -159,28 +159,31 @@ $page_title = __('settings_title');
                                     </div>
                                 <?php endif; ?>
                                 <div>
-                                    <input type="file" name="profile_image" class="form-control form-control-sm mb-2" accept="image/jpeg,image/png,image/gif" required>
+                                    <label class="form-label" for="profile_image">รูปโปรไฟล์</label><input id="profile_image" type="file" name="profile_image" class="form-control form-control-sm mb-2" accept="image/jpeg,image/png,image/gif" required>
                                     <button type="submit" class="btn btn-sm btn-outline-primary"><?php echo __('profile_save_pic'); ?></button>
                                 </div>
                             </div>
                         </form>
                         
                         <hr class="my-4">
-                        <h5 class="fw-bold mb-3"><?php echo __('profile_change_pwd'); ?></h5>
+                        <h2 class="fw-bold mb-3 h5"><?php echo __('profile_change_pwd'); ?></h2>
                         <form action="../../actions/settings/change_password.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
 
                             <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <input type="password" name="current_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_current'); ?>" required>
+                                    <label class="form-label" for="current_password"><?php echo __('pwd_current'); ?></label>
+                                    <input type="password" id="current_password" autocomplete="current-password" name="current_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_current'); ?>" required>
                                 </div>
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <input type="password" name="new_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_new'); ?>" required minlength="12">
+                                    <label class="form-label" for="new_password"><?php echo __('pwd_new'); ?></label>
+                                    <input type="password" id="new_password" autocomplete="new-password" name="new_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_new'); ?>" required minlength="12">
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <input type="password" name="confirm_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_confirm'); ?>" required minlength="12">
+                                    <label class="form-label" for="confirm_password"><?php echo __('pwd_confirm'); ?></label>
+                                    <input type="password" id="confirm_password" autocomplete="new-password" name="confirm_password" class="form-control form-control-enterprise" placeholder="<?php echo __('pwd_confirm'); ?>" required minlength="12">
                                 </div>
                             </div>
                             <div class="mt-3">
@@ -222,7 +225,7 @@ $page_title = __('settings_title');
                             <div class="brand-icon mx-auto shadow-sm mb-3" style="width: 60px; height: 60px; border-radius: 16px;">
                                 <i class="bi bi-wallet2 text-white fs-3"></i>
                             </div>
-                            <h4 class="fw-bold">MVC BUDGET PRO</h4>
+                            <h2 class="fw-bold h4">MVC BUDGET PRO</h2>
                             <p class="text-muted mb-4">ระบบบริหารงบประมาณวิทยาลัย เวอร์ชั่น 1.0.0</p>
                             
                             <div class="d-inline-flex gap-2">
@@ -261,7 +264,7 @@ $page_title = __('settings_title');
         });
         // Switch to profile tab if there is a profile error/success
         document.addEventListener('DOMContentLoaded', function() {
-            const profileTabBtn = document.querySelector('a[onclick="switchTab(\'profile\', this)"]');
+            const profileTabBtn = document.getElementById('settings-tab-profile');
             if(profileTabBtn) {
                 profileTabBtn.click();
             }
@@ -286,7 +289,9 @@ $page_title = __('settings_title');
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: `font=${font}&theme=${theme}&language=${lang}&notif_email=${notifEmail}&notif_system=${notifSystem}&csrf_token=<?php echo CSRF::generateToken(); ?>`
-            }).then(() => {
+            }).then(async response => {
+                const result = await response.json();
+                if (!response.ok || result.success !== true) throw new Error(result.message || result.error || '\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07');
                 localStorage.setItem('app_font', font);
                 localStorage.setItem('app_theme', theme);
                 

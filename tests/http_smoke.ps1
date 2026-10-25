@@ -9,7 +9,7 @@ function Get-Response([string]$url,$session,[string]$method='GET',$body=$null,$h
 $routes=@{
  admin=@('/views/admin/index_admin.php','/views/admin/users.php','/views/admin/settings.php','/views/admin/logs.php','/views/shared/error_log.php')
  director=@('/views/director/index_director.php','/views/director/drill_down.php?category_id=1','/views/director/audit.php','/views/director/audit_log.php')
- plan=@('/views/plan/manage_estimated.php','/views/plan/installments.php','/views/plan/cut_budget.php','/views/plan/approve_borrow.php','/views/plan/clear_borrow.php')
+ plan=@('/views/plan/manage_actual.php','/views/plan/manage_estimated.php','/views/plan/installments.php','/views/plan/cut_budget.php','/views/plan/approve_borrow.php','/views/plan/clear_borrow.php')
  finance=@('/views/finance/loans.php','/views/finance/transfer.php','/views/finance/manage_incomes.php','/views/finance/receipts.php')
  supply=@('/views/supply/purchases.php','/views/supply/borrows_clear.php','/views/supply/purchase_history.php')
 }
@@ -38,7 +38,7 @@ foreach($role in @('admin','director','plan','finance','supply')) {
   }
   if($url -like '*manage_estimated*') {
    Check ($page.Content -notmatch 'Upload::save\(<\?php') 'Project page contains no malformed code'
-   $token=[regex]::Match($page.Content,'name="csrf-token" content="([^"]+)"').Groups[1].Value
+   $token=[regex]::Match($page.Content,'name="csrf_token" value="([^"]+)"').Groups[1].Value
    $bad=Get-Response '/actions/plan/delete_project.php?id=1' $session 'GET' $null @{'Accept'='application/json'}
    Check ($bad.StatusCode -eq 405) 'GET cannot delete projects'
    $bad=Get-Response '/actions/plan/add_category.php' $session 'POST' @{name='Unprotected'} @{'Accept'='application/json'}
@@ -55,7 +55,7 @@ foreach($role in @('admin','director','plan','finance','supply')) {
  if($role -ne 'admin') {Check ((Get-Response '/views/admin/users.php' $session).StatusCode -eq 403) ('Admin access denied: '+$role)}
  if($role -eq 'admin') {
   $page=Get-Response '/views/admin/users.php' $session
-  $token=[regex]::Match($page.Content,'name="csrf-token" content="([^"]+)"').Groups[1].Value
+  $token=[regex]::Match($page.Content,'name="csrf_token" value="([^"]+)"').Groups[1].Value
   $bad=Get-Response '/actions/admin/save_user.php' $session 'POST' @{action='add';username='bad';password='';role='admin';status='active';csrf_token=$token}
   Check ($bad.StatusCode -eq 200 -and $bad.Content -match '12') 'Admin form rejects empty password'
   $off=Get-Response '/actions/settings/save_preferences.php' $session 'POST' @{font='sarabun';theme='light';language='th';notif_system='0';csrf_token=$token} @{'Accept'='application/json'}

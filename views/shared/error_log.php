@@ -46,9 +46,9 @@ $page_title = 'ดูข้อผิดพลาดของระบบ (Error 
 <body class="bg-light">
     <?php include '../../layouts/navbar.php'; ?>
     
-    <div class="container-fluid mt-4 px-4">
+    <div class="content-wrapper">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="mb-0 text-danger"><i class="bi bi-bug-fill me-2"></i>บันทึกข้อผิดพลาด (System Error Log)</h3>
+            <h1 class="mb-0 text-danger page-title"><i class="bi bi-bug-fill me-2"></i>บันทึกข้อผิดพลาด (System Error Log)</h1>
             <div>
                 
                 <a href="error_log.php" class="btn btn-primary shadow-sm"><i class="bi bi-arrow-clockwise me-1"></i> รีเฟรชข้อมูล</a>

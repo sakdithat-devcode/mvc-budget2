@@ -139,3 +139,8 @@ Remove-Item Env:DB_NAME
 - ไม่มีบริการส่งอีเมล จึงปิดตัวเลือกอีเมลไว้ หน้าเว็บยังใช้ CDN สำหรับฟอนต์ ไอคอน SweetAlert2 และกราฟบางหน้า จึงยังต้องใช้อินเทอร์เน็ต
 - ทดสอบธุรกรรม HTTP และ JavaScript แล้ว แต่ยังไม่ได้ทดสอบ layout ใน browser จริง การใช้งานพร้อมกันจำนวนมาก หรือ restore backup บนอีกเครื่อง
 - การป้องกันการเข้าถึงโฟลเดอร์ภายในพึ่ง Apache `.htaccess` ถ้าเปลี่ยนเป็น Nginx หรือ PHP built-in server ต้องตั้งกฎปฏิเสธ `storage`, `config`, `database`, `scripts`, `tests`, `.git`, `.github`, `.vscode` เพิ่ม
+## Separate estimated and actual budgets
+The two menus now own independent categories, projects and central funds. Disbursement uses actual projects only; installments use estimated projects only. Existing databases must run scripts/split_budget_scopes.php after backup, rather than importing the fresh-install SQL. See [scope design, migration and tests](docs/BUDGET-SCOPES.md).
+
+## Project operations and independent income
+Plan starts direct payments and procurement from the operations menu. Income owns separate projects and central funds, linked once to finance receipts. Directors have a read-only live overview. See [workflow, migration and verification](docs/OPERATIONS-WORKFLOW.md).

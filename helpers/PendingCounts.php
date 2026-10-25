@@ -15,6 +15,12 @@ final class PendingCounts {
             elseif($role==='finance' && $status==='pending_finance') $counts['finance_transfer']+=$n;
             elseif($role==='director') {$counts['director_dashboard']+=$n;$counts['director_dashboard_amount']+=(float)$r['amount'];}
         }
+        $ops=Database::rows($conn,"SELECT owner_role,COUNT(*) n FROM operation_requests WHERE fiscal_year_id=? AND stage NOT IN('completed','cancelled') GROUP BY owner_role",[Database::yearId()]);
+        foreach($ops as $op){if($role==='supply'&&$op['owner_role']==='supply')$counts['supply_purchase']+=(int)$op['n'];}
+        if($role==='finance'){
+            $counts['finance_transfer']+=(int)Database::row($conn,"SELECT COUNT(*) n FROM operation_requests o LEFT JOIN (SELECT request_id,SUM(amount) paid FROM operation_payments GROUP BY request_id) x ON x.request_id=o.id WHERE o.fiscal_year_id=? AND o.stage IN('finance','delivery') AND o.accepted_amount>COALESCE(x.paid,0)",[Database::yearId()])['n'];
+            $counts['finance_active_loans']=(int)Database::row($conn,"SELECT COUNT(*) n FROM transactions WHERE fiscal_year_id=? AND is_deleted=0 AND transaction_type<>'purchase' AND is_finance_paid=1 AND status NOT IN('completed','rejected')",[Database::yearId()])['n'];
+        }
         return $counts;
     }
 }

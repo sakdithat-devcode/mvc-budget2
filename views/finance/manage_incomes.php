@@ -44,7 +44,11 @@ $row_sum = $res_summary ? $res_summary->fetch_assoc() : null;
 $total_all_used = $row_sum ? floatval($row_sum['total_used']) : 0;
 $total_all_pending = $row_sum ? floatval($row_sum['pending_transfer']) : 0;
 
-$total_all_balance = $total_all_received - $total_all_used;
+$opPaid=Database::row($conn,"SELECT COALESCE(SUM(a.amount),0) total FROM operation_payments a WHERE a.fiscal_year_id=? AND a.funding_source_id=2",[(int)$current_fy]);
+$total_all_used+=(float)$opPaid['total'];
+$opPending=Database::row($conn,"SELECT COALESCE(SUM(o.accepted_amount-COALESCE(x.paid,0)),0) total FROM operation_requests o JOIN projects p ON p.id=o.project_id LEFT JOIN (SELECT request_id,SUM(amount) paid FROM operation_payments GROUP BY request_id) x ON x.request_id=o.id WHERE o.fiscal_year_id=? AND p.budget_scope='income' AND o.stage IN('finance','delivery')",[(int)$current_fy]);
+$total_all_pending+=(float)$opPending['total'];
+$total_all_balance = Database::cashBalance($conn,2);
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -53,7 +57,7 @@ $total_all_balance = $total_all_received - $total_all_used;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>จัดการรายรับ | งานการเงิน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -64,9 +68,9 @@ $total_all_balance = $total_all_received - $total_all_used;
         <?php include '../../layouts/navbar.php'; ?>
         <div class="content-wrapper p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">
-                    <i class="bi bi-cash-stack me-2 text-success"></i> จัดการรายรับ (ภาพรวมบัญชีทั้งหมด)
-                </h4>
+                <h1 class="mb-0 fw-bold page-title" style="color: var(--brand-dark);">
+                    <i class="bi bi-cash-stack me-2 text-success"></i> รายรับงบรายได้สถานศึกษา
+                </h1>
                 <button class="btn btn-success rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addIncomeModal">
                     <i class="bi bi-plus-lg"></i> เพิ่มรายรับ
                 </button>
@@ -77,8 +81,8 @@ $total_all_balance = $total_all_received - $total_all_used;
                 <div class="col-md-4">
                     <div class="card bg-primary text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #0d6efd, #0b5ed7) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
-                            <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">รายรับทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_received, 2); ?></h2>
+                            <h2 class="card-title fw-normal mb-1 h6" style="opacity: 0.9;">รายรับทั้งหมด</h2>
+                            <p class="fw-bold mb-0 h2 financial-number">฿<?php echo number_format($total_all_received, 2); ?></p>
                             <i class="bi bi-cash-stack position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -86,8 +90,8 @@ $total_all_balance = $total_all_received - $total_all_used;
                 <div class="col-md-4">
                     <div class="card bg-success text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #198754, #157347) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
-                            <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">ใช้จ่ายทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_used, 2); ?></h2>
+                            <h2 class="card-title fw-normal mb-1 h6" style="opacity: 0.9;">ใช้จ่ายทั้งหมด</h2>
+                            <p class="fw-bold mb-0 h2 financial-number">฿<?php echo number_format($total_all_used, 2); ?></p>
                             <i class="bi bi-cart-check position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -95,8 +99,8 @@ $total_all_balance = $total_all_received - $total_all_used;
                 <div class="col-md-4">
                     <div class="card bg-info text-white border-0 shadow-sm h-100" style="border-radius: 12px; background: linear-gradient(135deg, #0dcaf0, #0bacce) !important;">
                         <div class="card-body p-4 position-relative overflow-hidden">
-                            <h6 class="card-title fw-normal mb-1" style="opacity: 0.9;">คงเหลือทั้งหมด</h6>
-                            <h2 class="fw-bold mb-0">฿<?php echo number_format($total_all_balance, 2); ?></h2>
+                            <h2 class="card-title fw-normal mb-1 h6" style="opacity: 0.9;">คงเหลือทั้งหมด</h2>
+                            <p class="fw-bold mb-0 h2 financial-number">฿<?php echo number_format($total_all_balance, 2); ?></p>
                             <i class="bi bi-piggy-bank position-absolute" style="font-size: 4rem; right: -10px; bottom: -15px; opacity: 0.2;"></i>
                         </div>
                     </div>
@@ -105,7 +109,7 @@ $total_all_balance = $total_all_received - $total_all_used;
 
             </div>
 
-            <h5 class="fw-bold mb-3 mt-4" style="color: var(--brand-dark);">ประวัติการรับเงิน (งบรายได้สถานศึกษา)</h5>
+            <h2 class="fw-bold mb-3 mt-4 h5" style="color: var(--brand-dark);">ประวัติการรับเงิน (งบรายได้สถานศึกษา)</h2>
             <div class="card card-modern border-0">
                 <div class="card-body p-4">
                     <div class="table-responsive">
@@ -152,7 +156,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                                     <td colspan="6">
                                         <div class="empty-state py-5 text-center">
                                             <i class="bi bi-inboxes text-muted fs-1 mb-3"></i>
-                                            <h6 class="empty-state-title">ยังไม่มีรายการรับเงิน</h6>
+                                            <h2 class="empty-state-title h6">ยังไม่มีรายการรับเงิน</h2>
                                             <p class="empty-state-desc text-muted">คลิกปุ่ม "เพิ่มรายรับ" เพื่อเริ่มบันทึกข้อมูลเงินรายได้</p>
                                         </div>
                                     </td>
@@ -167,17 +171,18 @@ $total_all_balance = $total_all_received - $total_all_used;
     </div>
 
     <!-- Add Modal -->
-    <div class="modal fade" id="addIncomeModal" tabindex="-1">
+    <div class="modal fade" id="addIncomeModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-circle text-success me-2"></i> เพิ่มรายการรับเงิน</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <p class="modal-title fw-bold text-dark h5" role="heading" aria-level="2"><i class="bi bi-plus-circle text-success me-2"></i> เพิ่มรายการรับเงิน</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/finance/manage_income.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
 
-                    <input type="hidden" name="action" value="add">
+                    <input type="hidden" name="action" value="add"><input type="hidden" name="receipt_token" value="<?= bin2hex(random_bytes(16)) ?>">
+                    <div class="px-4 pt-3"><label class="form-label" for="incomeReference">เลขอ้างอิงใบรับเงิน</label><input class="form-control" id="incomeReference" name="receipt_reference" maxlength="100" required><p class="form-text">เลขอ้างอิงต้องไม่ซ้ำในปีงบประมาณเดียวกัน รายรับนี้จะเข้ากองกลางงบรายได้ครั้งเดียว</p></div>
                     <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label fw-semibold">วันที่รับเงิน <span class="text-danger">*</span></label>
@@ -232,8 +237,8 @@ $total_all_balance = $total_all_received - $total_all_used;
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square text-primary me-2"></i> แก้ไขรายการรับเงิน (ID: <?php echo $inc['id']; ?>)</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <p class="modal-title fw-bold text-dark h5" role="heading" aria-level="2"><i class="bi bi-pencil-square text-primary me-2"></i> แก้ไขรายการรับเงิน (ID: <?php echo $inc['id']; ?>)</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/finance/manage_income.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
@@ -273,8 +278,8 @@ $total_all_balance = $total_all_received - $total_all_used;
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-triangle text-danger me-2"></i> ยืนยันการลบ</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <p class="modal-title fw-bold text-danger h5" role="heading" aria-level="2"><i class="bi bi-exclamation-triangle text-danger me-2"></i> ยืนยันการลบ</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/finance/manage_income.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
@@ -283,7 +288,7 @@ $total_all_balance = $total_all_received - $total_all_used;
                     <input type="hidden" name="id" value="<?php echo $inc['id']; ?>">
                     <div class="modal-body p-4 text-center">
                         <p class="mb-1">คุณแน่ใจหรือไม่ว่าต้องการลบรายการรับเงินนี้?</p>
-                        <h4 class="text-dark fw-bold mb-0">"<?php echo htmlspecialchars($inc['description']); ?>"</h4>
+                        <h2 class="text-dark fw-bold mb-0 h4">"<?php echo htmlspecialchars($inc['description']); ?>"</h2>
                         <p class="text-danger mt-2 fw-semibold">จำนวน ฿<?php echo number_format($inc['amount'], 2); ?></p>
                         <small class="text-muted">การกระทำนี้ไม่สามารถกู้คืนได้</small>
                     </div>

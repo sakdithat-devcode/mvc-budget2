@@ -35,7 +35,7 @@ class TransactionController {
         Notification::send($this->conn,$role,$message,'รายการ #'.$id,$page, null,Database::yearId());
     }
     private function reserve(array $t,int $project,float $amount): int {
-        $p=Database::project($this->conn,$project);
+        $p=Database::spendingProject($this->conn,$project);
         if ($p['status']!=='active' || !$p['funding_source_id'] || Database::row($this->conn,'SELECT id FROM projects WHERE parent_id=? AND is_deleted=0 LIMIT 1',[$project])) throw new RuntimeException('กรุณาเลือกโครงการที่ใช้งานและมีแหล่งเงิน โดยกำหนดงบที่โครงการย่อย');
         if ($t['is_finance_paid'] && (int)$t['actual_funding_source_id']!==(int)$p['funding_source_id']) throw new RuntimeException('แหล่งเงินโครงการต้องตรงกับแหล่งเงินที่โอนจ่ายแล้ว');
         $old=(float)$t['budget_reserved_amount'];
@@ -47,10 +47,11 @@ class TransactionController {
         return (int)$p['funding_source_id'];
     }
     public function createTransaction(?int $project_id,int $created_by,string $type,float $amount,string $remark,?int $funding_source_id=null): int|bool {
+        if($type==='purchase'&&($_SESSION['role']??'')==='supply')throw new RuntimeException('แผนเป็นผู้เริ่มงานจัดซื้อ กรุณาใช้รายการที่แผนส่งมา');
         $this->validateType($type); $amount=Database::amount($amount,false);
         if (trim($remark)==='') throw new InvalidArgumentException('กรุณาระบุชื่อรายการ');
         return Database::atomic($this->conn,function() use($project_id,$created_by,$type,$amount,$remark,$funding_source_id) {
-            if ($project_id) Database::project($this->conn,$project_id);
+            if ($project_id) Database::spendingProject($this->conn,$project_id);
             Database::statement($this->conn,"INSERT INTO transactions(project_id,created_by,transaction_type,amount,status,current_assignee,remark,actual_funding_source_id,fiscal_year_id) VALUES(?,?,?,?,'pending_plan','plan',?,?,?)",[$project_id,$created_by,$type,$amount,$remark,$funding_source_id,Database::yearId()]);
             $id=$this->conn->insert_id;
             $page=$type==='purchase'?'cut_budget.php':($type==='borrow_trip'?'approve_borrow.php':'clear_borrow.php');
@@ -63,7 +64,7 @@ class TransactionController {
         return Database::atomic($this->conn,function() use($created_by,$type,$amount,$remark,$funding_source_id,$project_id) {
             if (!Database::row($this->conn,'SELECT id FROM funding_sources WHERE id=?',[$funding_source_id])) throw new RuntimeException('ไม่พบแหล่งเงิน');
             if ($project_id) {
-                $p=Database::project($this->conn,$project_id);
+                $p=Database::spendingProject($this->conn,$project_id);
                 if ((int)$p['funding_source_id']!==$funding_source_id) throw new RuntimeException('แหล่งเงินโครงการไม่ตรงกับการจ่ายเงิน');
             }
             if (Database::cashBalance($this->conn,$funding_source_id)<$amount) throw new RuntimeException('เงินคงเหลือของแหล่งเงินไม่เพียงพอ');
@@ -156,7 +157,7 @@ class TransactionController {
             $t=$this->transaction($id,$role==='finance'?['pending_finance']:['pending_plan','pending_plan_clear']);
             // คืนการแก้บิลที่จ่ายแล้วไปพัสดุ โดยไม่คืนเงินที่โอนไปแล้ว
             if (!$t['is_finance_paid'] && (float)$t['budget_reserved_amount']>0 && $t['project_id']) {
-                $p=Database::project($this->conn,(int)$t['project_id']);
+                $p=Database::spendingProject($this->conn,(int)$t['project_id']);
                 if ((float)$p['actual_amount']<(float)$t['budget_reserved_amount']) throw new RuntimeException('ยอดตัดงบไม่สอดคล้อง กรุณาตรวจประวัติ');
                 Database::statement($this->conn,'UPDATE projects SET actual_amount=actual_amount-? WHERE id=?',[(float)$t['budget_reserved_amount'],(int)$t['project_id']]);
                 Database::statement($this->conn,'UPDATE transactions SET budget_reserved_amount=0 WHERE id=?',[$id]);

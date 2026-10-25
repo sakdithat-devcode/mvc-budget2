@@ -1,12 +1,14 @@
 <?php
 return [
+    'menu_estimated_budget' => 'Estimated budget',
+    'menu_actual_budget' => 'Actual budget',
     'menu_main' => 'Main Menu',
     'menu_dashboard' => 'Dashboard',
     'menu_reports' => 'Reports & Analysis',
     'menu_audit_logs' => 'Audit Logs',
     'menu_budget_analysis' => 'Budget Analysis',
     'menu_tracking' => 'Tracking Status',
-    'menu_projects_overview' => 'Projects Overview',
+    'menu_projects_overview' => 'Actual budget overview',
     'menu_manage_projects' => 'Project Management',
     'menu_project_structure' => 'Projects & Categories',
     'menu_installments' => 'Budget Installments',

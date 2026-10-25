@@ -42,7 +42,7 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin | ระบบบริหารจัดการงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
@@ -56,7 +56,7 @@ try {
                     <div class="d-flex align-items-center">
                         <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill' ?> fs-4 me-3"></i>
                         <div>
-                            <h6 class="fw-bold mb-1"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h6>
+                            <h1 class="fw-bold mb-1 page-title"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h1>
                             <span><?= htmlspecialchars($message) ?></span>
                         </div>
                     </div>
@@ -64,7 +64,7 @@ try {
                 </div>
             <?php endif; ?>
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="mb-0 fw-bold" style="color: var(--brand-dark);">Admin Dashboard - จัดการระบบ</h4>
+                <h2 class="mb-0 fw-bold h4" style="color: var(--brand-dark);">Admin Dashboard - จัดการระบบ</h2>
             </div>
             
             <!-- Alerts handled by SweetAlert2 -->
@@ -74,36 +74,36 @@ try {
                 <div class="col-md-3">
                     <div class="card card-modern h-100 p-2">
                         <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">จำนวนผู้ใช้ทั้งหมด</h6>
-                            <h3 class="text-primary fw-bold mb-0"><?php echo count($users); ?></h3>
+                            <h2 class="card-title text-muted fw-semibold h6">จำนวนผู้ใช้ทั้งหมด</h2>
+                            <p class="text-primary fw-bold mb-0 h3 financial-number"><?php echo count($users); ?></p>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="card card-modern h-100 p-2 border-start border-4 border-success">
                         <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">ผู้ใช้ที่ใช้งาน (Active)</h6>
-                            <h3 class="text-success fw-bold mb-0">
+                            <h2 class="card-title text-muted fw-semibold h6">ผู้ใช้ที่ใช้งาน (Active)</h2>
+                            <p class="text-success fw-bold mb-0 h3 financial-number">
                                 <?php echo count(array_filter($users, function($u) { return $u['status'] === 'active'; })); ?>
-                            </h3>
+                            </p>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="card card-modern h-100 p-2 border-start border-4 border-danger">
                         <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">ผู้ใช้ที่ปิด (Inactive)</h6>
-                            <h3 class="text-danger fw-bold mb-0">
+                            <h2 class="card-title text-muted fw-semibold h6">ผู้ใช้ที่ปิด (Inactive)</h2>
+                            <p class="text-danger fw-bold mb-0 h3 financial-number">
                                 <?php echo count(array_filter($users, function($u) { return $u['status'] === 'inactive'; })); ?>
-                            </h3>
+                            </p>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="card card-modern h-100 p-2 border-start border-4 border-info">
                         <div class="card-body">
-                            <h6 class="card-title text-muted fw-semibold">จำนวนบทบาทระบบ</h6>
-                            <h3 class="text-info fw-bold mb-0">5</h3>
+                            <h2 class="card-title text-muted fw-semibold h6">จำนวนบทบาทระบบ</h2>
+                            <h2 class="text-info fw-bold mb-0 h3">5</h2>
                         </div>
                     </div>
                 </div>
@@ -113,7 +113,7 @@ try {
             <div class="card card-modern mb-4">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h5 class="fw-semibold mb-0" style="color: var(--text-dark);">รายชื่อผู้ใช้งานระบบ</h5>
+                        <h2 class="fw-semibold mb-0 h5" style="color: var(--text-dark);">รายชื่อผู้ใช้งานระบบ</h2>
                         <a href="users.php" class="btn btn-primary px-4" style="border-radius: 8px;">
                             <i class="bi bi-person-plus me-2"></i> เพิ่มผู้ใช้ใหม่
                         </a>
@@ -184,7 +184,7 @@ try {
             <div class="card border-0 bg-light rounded-4">
                 <div class="card-body p-4 d-flex align-items-center justify-content-between">
                     <div>
-                        <h6 class="mb-1 fw-bold text-dark"><i class="bi bi-server me-2"></i> ข้อมูลระบบ (System Information)</h6>
+                        <h2 class="mb-1 fw-bold text-dark h6"><i class="bi bi-server me-2"></i> ข้อมูลระบบ (System Information)</h2>
                         <p class="text-muted small mb-0 mt-2">
                             <span class="me-3"><i class="bi bi-code-slash"></i> PHP: <?php echo phpversion(); ?></span>
                             <span class="me-3"><i class="bi bi-database"></i> MySQL: <?php echo $conn->server_info; ?></span>

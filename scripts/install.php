@@ -17,7 +17,7 @@ try {
         $conn->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         $conn->select_db($name);
     }
-    foreach (['schema.sql','seed.sql'] as $file) {
+    foreach (['schema.sql','workflows.sql','seed.sql'] as $file) {
         $conn->multi_query(file_get_contents(__DIR__ . '/../database/' . $file));
         do { if ($result = $conn->store_result()) $result->free(); } while ($conn->more_results() && $conn->next_result());
     }

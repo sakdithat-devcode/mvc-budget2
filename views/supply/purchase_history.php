@@ -36,7 +36,7 @@ foreach ($transactions as $t) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ประวัติการจัดซื้อจัดจ้าง | งานพัสดุ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body class="d-flex bg-light">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -45,9 +45,9 @@ foreach ($transactions as $t) {
         <div class="content-wrapper">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h1 class="mb-1 fw-bold text-dark page-title">
                         <i class="bi bi-clock-history icon-gradient-primary me-2"></i> ประวัติการจัดซื้อจัดจ้างทั้งหมด
-                    </h4>
+                    </h1>
                     <p class="text-muted mb-0">ตรวจสอบประวัติการจัดซื้อ ยอดเบิกจ่ายจริง และสถานะความคืบหน้าของเอกสาร</p>
                 </div>
                 <a href="purchases.php" class="btn btn-primary shadow-sm px-4 py-2" style="border-radius: 8px;">
@@ -65,7 +65,7 @@ foreach ($transactions as $t) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">รายการทั้งหมด</span>
-                                <h4 class="fw-bold mb-0 text-dark"><?php echo number_format($total_count); ?> <small class="fs-6 text-muted">รายการ</small></h4>
+                                <p class="fw-bold mb-0 text-dark h4 financial-number"><?php echo number_format($total_count); ?> <small class="fs-6 text-muted">รายการ</small></p>
                             </div>
                         </div>
                     </div>
@@ -78,7 +78,7 @@ foreach ($transactions as $t) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">ยอดขอตั้งรวม</span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($total_requested, 2); ?></h4>
+                                <p class="fw-bold mb-0 text-dark h4 financial-number">฿<?php echo number_format($total_requested, 2); ?></p>
                             </div>
                         </div>
                     </div>
@@ -91,7 +91,7 @@ foreach ($transactions as $t) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">ยอดจ่ายจริงรวม</span>
-                                <h4 class="fw-bold mb-0 text-success">฿<?php echo number_format($total_actual_spent, 2); ?></h4>
+                                <p class="fw-bold mb-0 text-success h4 financial-number">฿<?php echo number_format($total_actual_spent, 2); ?></p>
                             </div>
                         </div>
                     </div>
@@ -104,7 +104,7 @@ foreach ($transactions as $t) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เสร็จสิ้นแล้ว</span>
-                                <h4 class="fw-bold mb-0 text-dark"><?php echo number_format($completed_count); ?> <small class="fs-6 text-muted">รายการ</small></h4>
+                                <p class="fw-bold mb-0 text-dark h4 financial-number"><?php echo number_format($completed_count); ?> <small class="fs-6 text-muted">รายการ</small></p>
                             </div>
                         </div>
                     </div>
@@ -116,9 +116,9 @@ foreach ($transactions as $t) {
                 <div class="card-header bg-white border-0 pt-4 pb-3 px-4">
                     <div class="row g-2 align-items-center justify-content-between">
                         <div class="col-md-4">
-                            <h5 class="card-title text-dark fw-bold mb-0">
+                            <h2 class="card-title text-dark fw-bold mb-0 h5">
                                 <i class="bi bi-list-ul text-primary me-2"></i> รายการประวัติ
-                            </h5>
+                            </h2>
                         </div>
                         <div class="col-md-6 d-flex gap-2">
                             <div class="input-group">

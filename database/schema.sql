@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS funding_sources (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS budget_categories (
  id INT AUTO_INCREMENT PRIMARY KEY,
+ budget_scope ENUM('estimated','actual','income') NOT NULL DEFAULT 'actual',
  name VARCHAR(255) NOT NULL,
  icon VARCHAR(80) NOT NULL DEFAULT 'bi-folder',
  sort_order INT NOT NULL DEFAULT 0,
@@ -43,6 +44,7 @@ CREATE TABLE IF NOT EXISTS budget_periods (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS projects (
  id INT AUTO_INCREMENT PRIMARY KEY,
+ budget_scope ENUM('estimated','actual','income') NOT NULL DEFAULT 'actual',
  category_id INT NOT NULL,
  name VARCHAR(255) NOT NULL,
  estimated_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
@@ -57,6 +59,10 @@ CREATE TABLE IF NOT EXISTS projects (
  start_date DATE NULL,
  end_date DATE NULL,
  attachment_file VARCHAR(255) NULL,
+ execution_status ENUM('not_started','in_progress','completed','cancelled') NOT NULL DEFAULT 'not_started',
+ execution_percent INT NOT NULL DEFAULT 0,
+ execution_note TEXT NULL,
+ execution_updated_at DATETIME NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  KEY idx_project_year (fiscal_year_id,is_deleted,status),
@@ -65,6 +71,7 @@ CREATE TABLE IF NOT EXISTS projects (
  CONSTRAINT fk_project_year FOREIGN KEY(fiscal_year_id) REFERENCES fiscal_years(id),
  CONSTRAINT fk_project_parent FOREIGN KEY(parent_id) REFERENCES projects(id),
  CONSTRAINT chk_project_money CHECK(estimated_amount >= 0 AND allocated_amount >= 0 AND actual_amount >= 0 AND actual_amount <= allocated_amount),
+ CONSTRAINT chk_project_scope CHECK((budget_scope='estimated' AND allocated_amount=0 AND actual_amount=0) OR (budget_scope IN('actual','income') AND estimated_amount=0)),
  CONSTRAINT chk_project_dates CHECK(end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS project_installments (
@@ -106,6 +113,9 @@ CREATE TABLE IF NOT EXISTS transactions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS incomes (
  id INT AUTO_INCREMENT PRIMARY KEY,
+ receipt_token VARCHAR(64) NULL UNIQUE,
+ receipt_reference VARCHAR(100) NULL,
+ UNIQUE KEY uq_income_reference(fiscal_year_id,funding_source_id,receipt_reference),
  funding_source_id INT NOT NULL,
  description VARCHAR(255) NOT NULL,
  amount DECIMAL(15,2) NOT NULL,
@@ -122,7 +132,8 @@ CREATE TABLE IF NOT EXISTS central_fund_transactions (
  id INT AUTO_INCREMENT PRIMARY KEY,
  fiscal_year_id INT NOT NULL,
  funding_source_id INT NOT NULL,
- amount_type ENUM('estimated','actual') NOT NULL,
+ income_id INT NULL UNIQUE,
+ amount_type ENUM('estimated','actual','income') NOT NULL,
  transaction_type ENUM('add','allocate','return','initial') NOT NULL,
  amount DECIMAL(15,2) NOT NULL,
  description VARCHAR(255) NOT NULL,
@@ -179,3 +190,4 @@ CREATE TABLE IF NOT EXISTS user_settings (
  notif_system TINYINT(1) NOT NULL DEFAULT 1,
  CONSTRAINT fk_settings_user FOREIGN KEY(user_id) REFERENCES `user`(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS schema_migrations (version VARCHAR(100) PRIMARY KEY,details LONGTEXT NULL,applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

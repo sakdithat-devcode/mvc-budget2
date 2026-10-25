@@ -1,6 +1,3 @@
--- Fresh installation: select/import only into a new database.
-CREATE DATABASE IF NOT EXISTS mvc_budget CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE mvc_budget;
 -- โครงสร้างสำหรับติดตั้งใหม่: ไม่มี DROP/TRUNCATE และไม่เขียนทับข้อมูลเดิม
 SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS fiscal_years (
@@ -33,6 +30,7 @@ CREATE TABLE IF NOT EXISTS funding_sources (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS budget_categories (
  id INT AUTO_INCREMENT PRIMARY KEY,
+ budget_scope ENUM('estimated','actual','income') NOT NULL DEFAULT 'actual',
  name VARCHAR(255) NOT NULL,
  icon VARCHAR(80) NOT NULL DEFAULT 'bi-folder',
  sort_order INT NOT NULL DEFAULT 0,
@@ -46,6 +44,7 @@ CREATE TABLE IF NOT EXISTS budget_periods (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS projects (
  id INT AUTO_INCREMENT PRIMARY KEY,
+ budget_scope ENUM('estimated','actual','income') NOT NULL DEFAULT 'actual',
  category_id INT NOT NULL,
  name VARCHAR(255) NOT NULL,
  estimated_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
@@ -60,6 +59,10 @@ CREATE TABLE IF NOT EXISTS projects (
  start_date DATE NULL,
  end_date DATE NULL,
  attachment_file VARCHAR(255) NULL,
+ execution_status ENUM('not_started','in_progress','completed','cancelled') NOT NULL DEFAULT 'not_started',
+ execution_percent INT NOT NULL DEFAULT 0,
+ execution_note TEXT NULL,
+ execution_updated_at DATETIME NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  KEY idx_project_year (fiscal_year_id,is_deleted,status),
@@ -68,6 +71,7 @@ CREATE TABLE IF NOT EXISTS projects (
  CONSTRAINT fk_project_year FOREIGN KEY(fiscal_year_id) REFERENCES fiscal_years(id),
  CONSTRAINT fk_project_parent FOREIGN KEY(parent_id) REFERENCES projects(id),
  CONSTRAINT chk_project_money CHECK(estimated_amount >= 0 AND allocated_amount >= 0 AND actual_amount >= 0 AND actual_amount <= allocated_amount),
+ CONSTRAINT chk_project_scope CHECK((budget_scope='estimated' AND allocated_amount=0 AND actual_amount=0) OR (budget_scope IN('actual','income') AND estimated_amount=0)),
  CONSTRAINT chk_project_dates CHECK(end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS project_installments (
@@ -109,6 +113,9 @@ CREATE TABLE IF NOT EXISTS transactions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS incomes (
  id INT AUTO_INCREMENT PRIMARY KEY,
+ receipt_token VARCHAR(64) NULL UNIQUE,
+ receipt_reference VARCHAR(100) NULL,
+ UNIQUE KEY uq_income_reference(fiscal_year_id,funding_source_id,receipt_reference),
  funding_source_id INT NOT NULL,
  description VARCHAR(255) NOT NULL,
  amount DECIMAL(15,2) NOT NULL,
@@ -125,7 +132,8 @@ CREATE TABLE IF NOT EXISTS central_fund_transactions (
  id INT AUTO_INCREMENT PRIMARY KEY,
  fiscal_year_id INT NOT NULL,
  funding_source_id INT NOT NULL,
- amount_type ENUM('estimated','actual') NOT NULL,
+ income_id INT NULL UNIQUE,
+ amount_type ENUM('estimated','actual','income') NOT NULL,
  transaction_type ENUM('add','allocate','return','initial') NOT NULL,
  amount DECIMAL(15,2) NOT NULL,
  description VARCHAR(255) NOT NULL,
@@ -182,6 +190,78 @@ CREATE TABLE IF NOT EXISTS user_settings (
  notif_system TINYINT(1) NOT NULL DEFAULT 1,
  CONSTRAINT fk_settings_user FOREIGN KEY(user_id) REFERENCES `user`(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS schema_migrations (version VARCHAR(100) PRIMARY KEY,details LONGTEXT NULL,applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE IF NOT EXISTS operation_requests (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ project_id INT NOT NULL,
+ fiscal_year_id INT NOT NULL,
+ route ENUM('direct','procurement') NOT NULL,
+ title VARCHAR(255) NOT NULL,
+ amount DECIMAL(15,2) NOT NULL,
+ reserved_amount DECIMAL(15,2) NOT NULL,
+ accepted_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+ delivery_final TINYINT(1) NOT NULL DEFAULT 0,
+ stage VARCHAR(40) NOT NULL,
+ owner_role ENUM('plan','supply','finance') NULL,
+ responsible_user_id INT NULL,
+ due_date DATE NOT NULL,
+ version INT NOT NULL DEFAULT 1,
+ command_token VARCHAR(64) NOT NULL UNIQUE,
+ created_by INT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ KEY idx_operation_queue(fiscal_year_id,owner_role,stage),
+ FOREIGN KEY(project_id) REFERENCES projects(id),
+ FOREIGN KEY(fiscal_year_id) REFERENCES fiscal_years(id),
+ FOREIGN KEY(created_by) REFERENCES user(id),
+ FOREIGN KEY(responsible_user_id) REFERENCES user(id),
+ CHECK(amount>0 AND reserved_amount>=0 AND accepted_amount>=0 AND accepted_amount<=amount)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS operation_events (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ request_id INT NOT NULL,
+ stage VARCHAR(40) NOT NULL,
+ message TEXT NOT NULL,
+ reference_no VARCHAR(100) NULL,
+ attachment_file VARCHAR(255) NULL,
+ actor_id INT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(request_id) REFERENCES operation_requests(id),
+ FOREIGN KEY(actor_id) REFERENCES user(id),
+ KEY idx_event_request(request_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS operation_deliveries (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ request_id INT NOT NULL,
+ amount DECIMAL(15,2) NOT NULL,
+ reference_no VARCHAR(100) NOT NULL,
+ actor_id INT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_delivery(request_id,reference_no),
+ FOREIGN KEY(request_id) REFERENCES operation_requests(id),
+ FOREIGN KEY(actor_id) REFERENCES user(id),
+ CHECK(amount>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS operation_payments (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ fiscal_year_id INT NOT NULL,
+ funding_source_id INT NOT NULL,
+ UNIQUE KEY uq_payment_global(fiscal_year_id,funding_source_id,reference_no),
+ request_id INT NOT NULL,
+ amount DECIMAL(15,2) NOT NULL,
+ reference_no VARCHAR(100) NOT NULL,
+ paid_date DATE NOT NULL,
+ command_token VARCHAR(64) NOT NULL UNIQUE,
+ actor_id INT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_payment(request_id,reference_no),
+ FOREIGN KEY(request_id) REFERENCES operation_requests(id),
+ FOREIGN KEY(actor_id) REFERENCES user(id),
+ CHECK(amount>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET NAMES utf8mb4;
 INSERT IGNORE INTO funding_sources(id,name) VALUES (1,'เงินอุดหนุน'),(2,'เงินรายได้สถานศึกษา'),(3,'เงินอื่น ๆ');
 INSERT IGNORE INTO budget_categories(id,name,icon,sort_order) VALUES (1,'งบบุคลากร','bi-people',1),(2,'งบดำเนินงาน','bi-gear',2),(3,'งบลงทุน','bi-building',3),(4,'งบเงินอุดหนุน','bi-bank',4),(5,'งบรายจ่ายอื่น','bi-wallet2',5);
@@ -190,3 +270,8 @@ INSERT IGNORE INTO budget_periods(id,name,order_num) VALUES (1,'ไตรมา�
 INSERT INTO fiscal_years(year_name,is_active) SELECT YEAR(CURDATE()) + 543 + IF(MONTH(CURDATE()) >= 10,1,0),1 WHERE NOT EXISTS (SELECT 1 FROM fiscal_years);
 INSERT IGNORE INTO system_settings(setting_key,setting_value) VALUES ('system_name','MVC BUDGET PRO'),('primary_color','#3b82f6'),('allow_borrow','1');
 INSERT IGNORE INTO system_settings(setting_key,setting_value) SELECT 'current_fiscal_year',CAST(year_name AS CHAR) FROM fiscal_years WHERE is_active=1;
+INSERT IGNORE INTO budget_categories(id,name,icon,sort_order,budget_scope) VALUES (6,'งบบุคลากร','bi-people',1,'estimated'),(7,'งบดำเนินงาน','bi-gear',2,'estimated'),(8,'งบลงทุน','bi-building',3,'estimated'),(9,'งบเงินอุดหนุน','bi-bank',4,'estimated'),(10,'งบรายจ่ายอื่น','bi-wallet2',5,'estimated');
+INSERT IGNORE INTO schema_migrations(version,details) VALUES ('budget_scopes_v1','Fresh install: independent estimated and actual workspaces');
+
+INSERT IGNORE INTO budget_categories(id,name,icon,sort_order,budget_scope) VALUES (11,'งบบุคลากร','bi-people',1,'income'),(12,'งบดำเนินงาน','bi-gear',2,'income'),(13,'งบลงทุน','bi-building',3,'income'),(14,'งบเงินอุดหนุน','bi-bank',4,'income'),(15,'งบรายจ่ายอื่น','bi-wallet2',5,'income');
+INSERT IGNORE INTO schema_migrations(version,details) VALUES ('workflows_v2','Fresh install: independent income and operation tracking');

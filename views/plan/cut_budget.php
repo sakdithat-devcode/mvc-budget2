@@ -19,7 +19,7 @@ $transactions = array_filter($transactions, function($t) {
 require_once __DIR__ . '/../../controllers/BudgetController.php';
 $budgetCtrl = new BudgetController($conn);
 $categories = $budgetCtrl->getAllCategories();
-$projects = $budgetCtrl->getAllProjects();
+$projects = $budgetCtrl->getSpendingProjects();
 
 $message = '';
 $messageType = 'info';
@@ -40,7 +40,7 @@ if (isset($_SESSION['success'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ตัดงบประมาณ | งานแผน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body class="d-flex" data-page="plan_cut_budget">
     <?php include '../../layouts/sidebar.php'; ?>
@@ -52,7 +52,7 @@ if (isset($_SESSION['success'])) {
                     <div class="d-flex align-items-center">
                         <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill' ?> fs-4 me-3"></i>
                         <div>
-                            <h6 class="fw-bold mb-1"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h6>
+                            <h1 class="fw-bold mb-1 page-title"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h1>
                             <span><?= htmlspecialchars($message) ?></span>
                         </div>
                     </div>
@@ -61,9 +61,9 @@ if (isset($_SESSION['success'])) {
             <?php endif; ?>
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h2 class="mb-1 fw-bold text-dark h4">
                         <i class="bi bi-scissors icon-gradient-danger me-2"></i> ตัดงบประมาณ
-                    </h4>
+                    </h2>
                     <p class="text-muted mb-0">ตรวจสอบและอนุมัติการตัดงบสำหรับรายการจัดซื้อและยืมเงินโครงการ</p>
                 </div>
             </div>
@@ -72,7 +72,7 @@ if (isset($_SESSION['success'])) {
                 <div class="d-flex align-items-center">
                     <i class="bi bi-info-circle-fill fs-4 text-info me-3"></i>
                     <div>
-                        <h6 class="fw-bold text-info mb-1">การตัดงบ (อนุมัติยอดเบิกจ่าย)</h6>
+                        <h2 class="fw-bold text-info mb-1 h6">การตัดงบ (อนุมัติยอดเบิกจ่าย)</h2>
                         <span class="text-info-emphasis small">การกระทำนี้คือการยืนยันอนุมัติยอดที่พัสดุเบิกจ่าย โดยระบบจะบันทึกยอดเข้าโครงการ (ถ้าเป็นเงินอุดหนุน) และส่งเรื่องต่อให้การเงินโอนเบิกจ่าย</span>
                     </div>
                 </div>
@@ -80,7 +80,7 @@ if (isset($_SESSION['success'])) {
             
             <div class="card card-enterprise overflow-hidden border-0">
                 <div class="card-header bg-white border-0 p-4">
-                    <h5 class="fw-bold text-dark mb-0">รายการเบิกจ่าย/โครงการ ที่สามารถตัดงบได้</h5>
+                    <h2 class="fw-bold text-dark mb-0 h5">รายการเบิกจ่าย/โครงการ ที่สามารถตัดงบได้</h2>
                 </div>
                 
                 <div id="workflowTableContainer">
@@ -155,7 +155,7 @@ if (isset($_SESSION['success'])) {
                             <tr>
                                 <td colspan="7" class="text-center text-muted py-5">
                                     <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
-                                    <h6 class="fw-bold text-dark">ยอดเยี่ยม!</h6>
+                                    <h2 class="fw-bold text-dark h6">ยอดเยี่ยม!</h2>
                                     <span class="small">ไม่มีรายการที่รอดำเนินการตัดงบในขณะนี้</span>
                                 </td>
                             </tr>
@@ -169,12 +169,12 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <!-- Modal เลือกโครงการตัดงบ -->
-    <div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold" id="modalAssignTitle"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและตัดงบ</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <p class="modal-title fw-bold h5" id="modalAssignTitle" role="heading" aria-level="2"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและตัดงบ</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/plan/assign_project.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>

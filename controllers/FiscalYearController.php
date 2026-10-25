@@ -19,6 +19,7 @@ final class FiscalYearController {
                 if(!$year) throw new RuntimeException('ไม่พบปีงบประมาณ');
                 $id=(int)$year['id']; $name=(int)$year['year_name'];
                 if($action==='close') {
+                    if(Database::row($this->conn,"SELECT id FROM operation_requests WHERE fiscal_year_id=? AND stage NOT IN('completed','cancelled') LIMIT 1",[$id]))throw new RuntimeException('ยังมีงานจัดซื้อหรือจ่ายตรงค้าง ไม่สามารถปิดปีได้');
                     if(Database::row($this->conn,"SELECT id FROM transactions WHERE fiscal_year_id=? AND is_deleted=0 AND status NOT IN('completed','rejected') LIMIT 1",[$id])) throw new RuntimeException('ปีงบประมาณยังมีรายการค้าง กรุณาดำเนินการให้ครบก่อนปิดปี');
                     Database::statement($this->conn,'UPDATE fiscal_years SET is_closed=1 WHERE id=?',[$id]);
                 } elseif($action==='activate') {

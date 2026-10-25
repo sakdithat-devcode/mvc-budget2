@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
+$scope=Database::scope((string)($_POST['budget_scope']??'actual'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/../../helpers/CSRF.php';
@@ -20,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['error'] = $msg;
     } else {
         $budgetCtrl = new BudgetController($conn);
-        if ($budgetCtrl->addCategory($name, $icon)) {
+        if ($budgetCtrl->addCategory($name, $icon, $scope)) {
             $msg = "เพิ่มหมวดหมู่เรียบร้อยแล้ว";
             if ($is_ajax) { echo json_encode(['status' => 'success', 'message' => $msg]); exit(); }
             $_SESSION['success'] = $msg;
@@ -31,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-$redirect = Request::back('../../views/plan/manage_estimated.php');
+$redirect = Request::back('../../views/plan/manage_'.($scope==='estimated'?'estimated':'actual').'.php');
 header("Location: " . $redirect);
 exit();
 ?>

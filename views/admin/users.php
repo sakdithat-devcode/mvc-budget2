@@ -10,19 +10,19 @@ foreach($users as $u) if((int)$u['id']===(int)($_GET['edit']??0)) $edit=$u;
 $roles=['admin'=>'ผู้ดูแลระบบ','director'=>'ผู้บริหาร','plan'=>'งานแผน','supply'=>'งานพัสดุ','finance'=>'งานการเงิน'];
 $page_title='จัดการผู้ใช้';
 ?>
-<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>จัดการผู้ใช้</title><link href="../../assets/css/bootstrap.min.css" rel="stylesheet"><link href="../../assets/css/style.css" rel="stylesheet"></head>
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>จัดการผู้ใช้</title><link href="../../assets/css/bootstrap.min.css" rel="stylesheet"><link href="../../assets/css/style.css?v=ui2" rel="stylesheet"></head>
 <body class="d-flex">
 <?php include __DIR__.'/../../layouts/sidebar.php'; ?>
 <div class="flex-grow-1" style="min-width:0">
 <?php include __DIR__.'/../../layouts/navbar.php'; ?>
 <main class="content-wrapper p-4">
-<h2>จัดการผู้ใช้</h2>
+<h1 class="page-title">จัดการผู้ใช้</h1>
 <?php foreach(['success'=>'success','error'=>'danger'] as $key=>$class): if(isset($_SESSION[$key])): ?>
 <div class="alert alert-<?= $class ?>"><?= htmlspecialchars($_SESSION[$key],ENT_QUOTES,'UTF-8') ?></div>
 <?php unset($_SESSION[$key]); endif; endforeach; ?>
 <p>ผู้ใช้ทั้งหมด <?= count($users) ?> คน · ใช้งาน <?= count(array_filter($users,fn($u)=>$u['status']==='active')) ?> คน</p>
 <section class="card mb-4"><div class="card-body">
-<h3 class="h5"><?= $edit?'แก้ไขผู้ใช้: '.htmlspecialchars($edit['username']):'สร้างผู้ใช้ใหม่' ?></h3>
+<h2 class="h5 h3"><?= $edit?'แก้ไขผู้ใช้: '.htmlspecialchars($edit['username']):'สร้างผู้ใช้ใหม่' ?></h2>
 <form action="../../actions/admin/save_user.php" method="POST" class="row g-3">
 <?= CSRF::generateTokenField() ?>
 <input type="hidden" name="action" value="<?= $edit?'edit':'add' ?>"><input type="hidden" name="id" value="<?= (int)($edit['id']??0) ?>">

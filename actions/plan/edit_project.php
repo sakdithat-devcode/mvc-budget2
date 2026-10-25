@@ -18,12 +18,13 @@ try {
     $end=Database::date($_POST['end_date']??null);
     if(!$category || $name==='') throw new InvalidArgumentException('กรุณาระบุชื่อโครงการและหมวดหมู่');
     $file=Upload::save($_FILES['attachment_file']??[],__DIR__.'/../../public/uploads/projects/');
+    $scope=Database::scope((string)($_POST['budget_scope']??'actual'));
     $ctrl=new BudgetController($conn);
-    $ctrl->editProject((int)($_POST['project_id']??0),$category,$name,$estimated,$allocated,(int)$_SESSION['user_id'],$source,$other,$parent,$start,$end,$file);
+    $ctrl->editProject((int)($_POST['project_id']??0),$category,$name,$estimated,$allocated,(int)$_SESSION['user_id'],$source,$other,$parent,$start,$end,$file,$scope);
     if(Request::isJson()) { header('Content-Type: application/json; charset=utf-8');echo json_encode(['status'=>'success','message'=>'บันทึกโครงการเรียบร้อยแล้ว']);exit; }
     $_SESSION['success']='บันทึกโครงการเรียบร้อยแล้ว';
 } catch(Throwable $e) {
     if($file) unlink(__DIR__.'/../../public/uploads/projects/'.$file);
     throw $e;
 }
-header('Location: '.Request::back('../../views/plan/manage_estimated.php'));exit;
+header('Location: '.Request::back('../../views/plan/manage_actual.php'));exit;

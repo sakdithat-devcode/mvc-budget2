@@ -1,0 +1,16 @@
+.operations{width:100%;max-width:1800px;margin-inline:auto;min-width:0}
+.operations .table{font-variant-numeric:tabular-nums}
+.operations .table caption{font-size:.875rem;color:var(--text-muted)}
+.operations .table th{white-space:nowrap}
+.operation-form-section{padding:16px;border:1px solid var(--border-color);border-radius:8px;background:var(--surface)}
+.operation-form-section summary{font-weight:600;cursor:pointer;min-height:28px;color:var(--text-dark)}
+.operation-form-section summary:focus-visible{outline:3px solid var(--action-primary);outline-offset:4px}
+.operation-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-block:24px}
+.operation-summary dt{font-size:.875rem;color:var(--text-muted);font-weight:400}
+.operation-summary dd{margin-top:6px;font-size:1rem;font-weight:600;color:var(--text-dark)}
+.operation-history{padding-left:24px}
+.operation-history li{padding:12px 0;border-bottom:1px solid var(--border-color)}
+.operation-note{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:767.98px){.operation-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.operations .table{min-width:720px}.operation-form-section{padding:12px}}
+
+[data-theme="dark"] .operations a:not(.btn){color:#93c5fd}

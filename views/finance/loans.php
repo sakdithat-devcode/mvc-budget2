@@ -16,7 +16,7 @@ $budgetCtrl = new BudgetController($conn);
 $loans = $transactionCtrl->getAllTransactionsByTypes(['borrow', 'borrow_trip', 'borrow_project']);
 
 // ดึงโครงการทั้งหมด
-$projects = $budgetCtrl->getAllProjects('active');
+$projects = $budgetCtrl->getSpendingProjects();
 
 // ดึงแหล่งเงิน
 $sql_fs = "SELECT * FROM funding_sources WHERE id IN (1, 2) ORDER BY id ASC";
@@ -36,7 +36,7 @@ $res_used = $conn->query($sql_used);
 $used_data = [];
 if($res_used) { while($r = $res_used->fetch_assoc()) { $used_data[$r['actual_funding_source_id']] = $r['total_used']; } }
 
-$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE fiscal_year_id = $current_fy AND funding_source_id = 1 AND is_deleted = 0";
+$sql_proj = "SELECT SUM(allocated_amount) as total_budget FROM projects WHERE budget_scope = 'actual' AND fiscal_year_id = $current_fy AND funding_source_id = 1 AND is_deleted = 0";
 $res_proj = $conn->query($sql_proj);
 $total_plan_budget = $res_proj ? floatval($res_proj->fetch_assoc()['total_budget']) : 0;
 
@@ -49,7 +49,7 @@ foreach($funding_sources as $fs) {
         $received = floatval($incomes_data[$id] ?? 0);
     }
     $used = floatval($used_data[$id] ?? 0);
-    $fs_balances[$id] = $received - $used;
+    $fs_balances[$id] = Database::cashBalance($conn,(int)$id);
 }
 
 // Session messages
@@ -72,7 +72,7 @@ if (isset($_SESSION['success'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>รายการเงินยืม | งานการเงิน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
@@ -80,12 +80,12 @@ if (isset($_SESSION['success'])) {
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
+        <div class="content-wrapper p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h2 class="mb-1 fw-bold text-dark">
+                    <h1 class="mb-1 fw-bold text-dark page-title">
                         <i class="bi bi-wallet2 icon-gradient-primary me-2"></i> รายการเงินยืม
-                    </h2>
+                    </h1>
                     <p class="text-muted mb-0">สร้างรายการเงินยืม ตัดจ่ายงบประมาณ และติดตามสถานะการเคลียร์บิล</p>
                 </div>
                 <button class="btn btn-primary shadow-sm px-4 py-2" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#addBorrowModal">
@@ -109,7 +109,7 @@ if (isset($_SESSION['success'])) {
                             </div>
                             <div>
                                 <span class="text-muted small fw-semibold">เงินในบัญชี: <?php echo htmlspecialchars($fs['name']); ?></span>
-                                <h4 class="fw-bold mb-0 text-dark">฿<?php echo number_format($bal, 2); ?></h4>
+                                <p class="fw-bold mb-0 text-dark h4 financial-number">฿<?php echo number_format($bal, 2); ?></p>
                             </div>
                         </div>
                     </div>
@@ -119,7 +119,7 @@ if (isset($_SESSION['success'])) {
             
             <div class="card card-enterprise border-0 overflow-hidden shadow-sm">
                 <div class="card-header bg-white border-0 p-4">
-                    <h5 class="fw-bold text-dark mb-0">ประวัติรายการเงินยืมทั้งหมด</h5>
+                    <h2 class="fw-bold text-dark mb-0 h5">ประวัติรายการเงินยืมทั้งหมด</h2>
                 </div>
                 <div id="workflowTableContainer">
                 <div class="table-responsive">
@@ -180,14 +180,14 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <!-- Modal เพิ่มรายการเงินยืม และโอนเงินทันที -->
-    <div class="modal fade" id="addBorrowModal" tabindex="-1">
+    <div class="modal fade" id="addBorrowModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold text-dark">
+                    <p class="modal-title fw-bold text-dark h5" role="heading" aria-level="2">
                         <i class="bi bi-send-check text-success me-2"></i> สร้างรายการยืมเงินและโอนเงินทันที
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/finance/create_borrow.php" method="POST" id="formAddBorrow">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>

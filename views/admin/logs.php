@@ -17,14 +17,14 @@ $logs = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>บันทึกระบบ | Admin</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2 class="mb-4">บันทึกระบบและการกระทำของผู้ใช้</h2>
+        <div class="content-wrapper p-4">
+            <h1 class="mb-4 page-title">บันทึกระบบและการกระทำของผู้ใช้</h1>
             
             <div class="card mb-4">
                 <div class="card-body">

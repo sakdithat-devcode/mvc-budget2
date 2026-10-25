@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/TransactionController.php';
 
 Auth::requireRole('plan');
+Request::fail(410,'สร้างรายการจ่ายตรงหรือจัดซื้อที่เมนูงานโครงการและสถานะเงิน');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/../../helpers/CSRF.php';
@@ -18,14 +19,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $user_id = $_SESSION['user_id'];
 
-    $stmt = $conn->prepare("SELECT allocated_amount, actual_amount FROM projects WHERE id = ?");
+    $stmt = $conn->prepare("SELECT allocated_amount, actual_amount FROM projects WHERE budget_scope='actual' AND is_deleted=0 AND id = ?");
     $stmt->bind_param("i", $project_id);
     $stmt->execute();
     $proj = $stmt->get_result()->fetch_assoc();
 
     if (!$proj) {
         $_SESSION['error'] = 'ไม่พบข้อมูลโครงการ';
-        $redirect = Request::back('../../views/plan/manage_estimated.php');
+        $redirect = Request::back('../../views/plan/manage_actual.php');
         header("Location: " . $redirect);
         exit;
     }
@@ -33,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $remaining = $proj['allocated_amount'] - $proj['actual_amount'];
     if ($amount > $remaining) {
         $_SESSION['error'] = 'ยอดเงินที่ขอจัดซื้อเกินงบจัดสรรจริงที่เหลืออยู่ (' . number_format($remaining, 0) . ' บาท)';
-        $redirect = Request::back('../../views/plan/manage_estimated.php');
+        $redirect = Request::back('../../views/plan/manage_actual.php');
         header("Location: " . $redirect);
         exit;
     }
@@ -47,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$redirect = Request::back('../../views/plan/manage_estimated.php');
+$redirect = Request::back('../../views/plan/manage_actual.php');
 header("Location: " . $redirect);
 exit;
 ?>

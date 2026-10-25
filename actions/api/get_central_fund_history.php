@@ -12,7 +12,7 @@ header('Content-Type: application/json; charset=utf-8');
 $amount_type = isset($_GET['amount_type']) ? $_GET['amount_type'] : '';
 $fiscal_year_id = $_SESSION['fiscal_year_id'] ?? 0;
 
-if (!$amount_type || !$fiscal_year_id) {
+if (!in_array($amount_type,['estimated','actual','income'],true) || !$fiscal_year_id) {
     echo json_encode(['status' => 'error', 'message' => 'Invalid parameters']);
     exit;
 }

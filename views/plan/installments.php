@@ -20,7 +20,7 @@ $page_title = 'จัดการงบตามงวด';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>จัดการงบตามงวด | งานแผน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .table-matrix th { background-color: var(--brand-dark); color: white; white-space: nowrap; text-align: center; vertical-align: middle; }
@@ -41,9 +41,9 @@ $page_title = 'จัดการงบตามงวด';
         <div class="content-wrapper">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h1 class="mb-1 fw-bold text-dark page-title">
                         <i class="bi bi-table text-primary me-2"></i> แผนงบประมาณรายงวด (Installment Matrix)
-                    </h4>
+                    </h1>
                     <p class="text-muted mb-0">รายงานแสดงการแจกแจงงบประมาณในแต่ละงวด (Read-only)</p>
                 </div>
             </div>
@@ -73,7 +73,7 @@ $page_title = 'จัดการงบตามงวด';
                                     if (empty($matrix)): ?>
                                     <tr><td colspan="<?php echo count($periods) + 2; ?>" class="text-center py-5">
                                         <i class="bi bi-folder-x fs-1 text-muted d-block mb-3"></i>
-                                        <h5 class="text-muted">ยังไม่มีข้อมูลโครงการ</h5>
+                                        <h2 class="text-muted h5">ยังไม่มีข้อมูลโครงการ</h2>
                                         <a href="manage_estimated.php" class="btn btn-primary mt-2">
                                             <i class="bi bi-plus-circle me-1"></i> เพิ่มโครงการใหม่
                                         </a>

@@ -32,11 +32,18 @@ $system_name = Settings::get($conn, 'system_name', 'MVC BUDGET PRO');
 $primary_color = Settings::get($conn, 'primary_color', '#3b82f6');
 
 if (!preg_match('/^#[0-9a-fA-F]{6}$/D', $primary_color)) $primary_color = '#3b82f6';
+
+$font_families = ['sarabun'=>'Sarabun','prompt'=>'Prompt','kanit'=>'Kanit'];
+$font_family = $font_families[$app_font] ?? 'Sarabun';
+if ($app_font !== 'sarabun') {
+    echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' . $font_family . ':wght@400;500;600;700&amp;display=swap">';
+}
 // Inject Theme & Font globally
 echo "<script>
     if ('$app_theme' === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
     }
+    document.documentElement.style.setProperty('--font-ui', \"'{$font_family}', 'Tahoma', sans-serif\");
     const font = '$app_font';
     if (font === 'prompt') document.body.style.fontFamily = \"'Prompt', sans-serif\";
     else if (font === 'kanit') document.body.style.fontFamily = \"'Kanit', sans-serif\";
@@ -54,9 +61,10 @@ require_once __DIR__.'/../helpers/PendingCounts.php';
 $pending_counts = PendingCounts::get($conn, $role);
 ?>
 
+<a href="#mainContent" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
 <div class="sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
     <div class="offcanvas-header d-md-none px-4">
-        <h5 class="offcanvas-title text-white fw-bold" id="sidebarMenuLabel">เมนูหลัก</h5>
+        <p class="offcanvas-title text-white fw-bold h5" id="sidebarMenuLabel" role="heading" aria-level="2">เมนูหลัก</p>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-0 flex-grow-1">
@@ -68,7 +76,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                     <i class="bi bi-wallet2 text-white fs-5"></i>
                 </div>
                 <div class="brand-text text-white">
-                    <h6><?php echo htmlspecialchars($system_name); ?></h6>
+                    <p class="h6"><?php echo htmlspecialchars($system_name); ?></p>
                     <small>ระบบบริหารงบประมาณวิทยาลัย</small>
                 </div>
             </div>
@@ -76,6 +84,7 @@ $pending_counts = PendingCounts::get($conn, $role);
         
         <!-- Main Navigation -->
         <nav class="sidebar-menu flex-grow-1">
+            <div class="menu-item"><a href="../../views/shared/operations.php" class="nav-link"><i class="bi bi-list-task"></i><span>งานโครงการและสถานะเงิน</span></a></div>
             
             <?php if ($role == 'director'): ?>
                 <div class="menu-section-title px-4">ภาพรวมและการตัดสินใจ</div>
@@ -138,13 +147,14 @@ $pending_counts = PendingCounts::get($conn, $role);
                 <div class="menu-item">
                     <a href="../../views/plan/manage_estimated.php" class="nav-link">
                         <i class="bi bi-folder-plus"></i>
-                        <span>จัดการโครงการและงบ</span>
+                        <span><?php echo __('menu_estimated_budget'); ?></span>
                     </a>
                 </div>
+                <div class="menu-item"><a href="../../views/plan/manage_actual.php" class="nav-link"><i class="bi bi-wallet2"></i><span><?php echo __('menu_actual_budget'); ?></span></a></div>
                 <div class="menu-item">
                     <a href="../../views/plan/installments.php" class="nav-link">
                         <i class="bi bi-calendar-check"></i>
-                        <span>จัดสรรงวดงบประมาณ</span>
+                        <span>จัดสรรงวดงบประมาณการ</span>
                     </a>
                 </div>
 
@@ -152,7 +162,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                 <div class="menu-item">
                     <a href="../../views/shared/projects.php" class="nav-link">
                         <i class="bi bi-folder2-open"></i>
-                        <span>ภาพรวมโครงการ</span>
+                        <span>ภาพรวมงบจริง</span>
                     </a>
                 </div>
                 <div class="menu-item">
@@ -186,7 +196,7 @@ $pending_counts = PendingCounts::get($conn, $role);
 
                 <div class="menu-section-title px-4 mt-3">📋 ข้อมูลและติดตาม</div>
                 <div class="menu-item">
-                    <a href="../../views/supply/purchase_history.php" class="nav-link">
+                    <a href="../../views/shared/operations.php?owner=&amp;stage=completed" class="nav-link">
                         <i class="bi bi-clock-history"></i>
                         <span>ประวัติจัดซื้อทั้งหมด</span>
                     </a>
@@ -277,6 +287,10 @@ $pending_counts = PendingCounts::get($conn, $role);
                     </a>
                 </div>
             <?php endif; ?>
+            <?php if($role!=='plan'): ?><div class="menu-item"><a href="../../views/shared/estimated_projects.php" class="nav-link"><i class="bi bi-journal-text"></i><span>ภาพรวมงบประมาณการ</span></a></div><?php endif; ?>
+            <div class="menu-section-title px-4 mt-3">ดำเนินงานและเงินรายได้</div>
+            
+            <div class="menu-item"><a href="../../views/<?= $role==='plan'?'plan/manage_income.php':'shared/income_projects.php' ?>" class="nav-link"><i class="bi bi-cash-stack"></i><span>งบรายได้ (แยกอิสระ)</span></a></div>
         </nav>
         
         <!-- User Info Footer -->
@@ -325,13 +339,13 @@ $pending_counts = PendingCounts::get($conn, $role);
 </div>
 
 <script>
-    document.querySelectorAll('.sidebar-menu a').forEach(link => {
-        // Checking for partial match (so sub-pages light up the main nav link too)
-        // Adjust logic if needed. Exact match:
-        if (window.location.href.includes(link.getAttribute('href').replace('../../', ''))) {
-            link.parentElement.classList.add('active');
-        }
-    });
+    const here = new URL(window.location.href);
+    const currentPath=here.pathname.replace('/operation_detail.php','/operations.php');
+    const matches=[...document.querySelectorAll('.sidebar-menu a')].map(link=>{
+        const target=new URL(link.href,location.href),params=[...target.searchParams];
+        return {link,weight:target.pathname===currentPath&&params.every(([key,value])=>here.searchParams.get(key)===value)?params.length:-1};
+    }).filter(item=>item.weight>=0).sort((a,b)=>b.weight-a.weight);
+    if(matches[0])matches[0].link.parentElement.classList.add('active');
 
     <?php if (!empty($sidebar_preferences)): ?>
     document.addEventListener('DOMContentLoaded', function() {

@@ -28,7 +28,7 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เจาะลึก | ระบบบริหารจัดการงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body>
     <div class="container-fluid">
@@ -50,7 +50,7 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
                             <tr>
                                 <th>รหัส</th>
                                 <th>ชื่อโครงการ</th>
-                                <th>งบประมาณการ</th>
+                                <th>งบจัดสรรจริง</th>
                                 <th>งบจริง</th>
                                 <th>คงเหลือ</th>
                                 <th>สถานะ</th>
@@ -61,9 +61,9 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
                             <tr>
                                 <td>#<?php echo $project['id']; ?></td>
                                 <td><?php echo htmlspecialchars($project['name'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo number_format($project['estimated_amount'], 2); ?></td>
+                                <td><?php echo number_format($project['allocated_amount'], 2); ?></td>
                                 <td><?php echo number_format($project['actual_amount'], 2); ?></td>
-                                <td><?php echo number_format($project['estimated_amount'] - $project['actual_amount'], 2); ?></td>
+                                <td><?php echo number_format($project['allocated_amount'] - $project['actual_amount'], 2); ?></td>
                                 <td>
                                     <?php if ($project['status'] == 'active') : ?>
                                     <span class="badge bg-success">ใช้งาน</span>

@@ -35,14 +35,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         
         // กำหนดเส้นทางตาม Role
         $redirect_map = [
-            'director' => '../views/shared/projects.php',
-            'plan' => '../views/plan/manage_estimated.php',
+            'director' => '../views/director/index_director.php',
+            'plan' => '../views/shared/operations.php',
             'supply' => '../views/supply/purchases.php',
-            'finance' => '../views/finance/loans.php',
+            'finance' => '../views/shared/operations.php?owner=payable',
             'admin' => '../views/admin/index_admin.php'
         ];
         
-        $target_url = $redirect_map[$role] ?? '../views/plan/manage_estimated.php';
+        $target_url = $redirect_map[$role] ?? '../views/shared/operations.php';
         header("Location: {$target_url}");
         exit();
     } else {

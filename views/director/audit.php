@@ -17,22 +17,22 @@ $logs = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>บันทึกการทำงาน (Audit Trail) | ผู้บริหาร</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2 class="mb-4">บันทึกการทำงาน (Audit Trail)</h2>
+        <div class="content-wrapper p-4">
+            <h1 class="mb-4 page-title">บันทึกการทำงาน (Audit Trail)</h1>
             
             <div class="card mb-4">
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-3">
                             <div class="text-center">
-                                <h5>การกระทำทั้งหมด</h5>
-                                <h3 class="text-primary"><?php echo count($logs); ?></h3>
+                                <h2 class="h5">การกระทำทั้งหมด</h2>
+                                <p class="text-primary h3 financial-number"><?php echo count($logs); ?></p>
                             </div>
                         </div>
                         <div class="col-md-9">

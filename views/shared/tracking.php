@@ -80,7 +80,7 @@ $count_completed = $counts['completed'] ?? 0;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ติดตามสถานะ | ระบบงบประมาณ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
         .card-hover:hover {
@@ -98,9 +98,9 @@ $count_completed = $counts['completed'] ?? 0;
         <div class="content-wrapper p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h1 class="mb-1 fw-bold text-dark page-title">
                         <i class="bi bi-arrow-repeat text-primary me-2"></i> ติดตามสถานะการเบิกจ่าย
-                    </h4>
+                    </h1>
                     <p class="text-muted mb-0">ติดตามสถานะปัจจุบันของคำขอทั้งหมดในระบบ</p>
                 </div>
             </div>

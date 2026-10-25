@@ -1,12 +1,14 @@
 <?php
 return [
+    'menu_estimated_budget' => 'งบประมาณการ',
+    'menu_actual_budget' => 'งบจริง',
     'menu_main' => 'เมนูหลัก',
     'menu_dashboard' => 'Dashboard',
     'menu_reports' => 'รายงาน & การวิเคราะห์',
     'menu_audit_logs' => 'บันทึกการทำงาน',
     'menu_budget_analysis' => 'วิเคราะห์งบประมาณ',
     'menu_tracking' => 'ติดตามสถานะเบิกจ่าย',
-    'menu_projects_overview' => 'ภาพรวมโครงการ',
+    'menu_projects_overview' => 'ภาพรวมงบจริง',
     'menu_manage_projects' => 'จัดการโครงการ',
     'menu_project_structure' => 'จัดการโครงการและหมวดหมู่',
     'menu_installments' => 'แผนงบประมาณรายงวด',

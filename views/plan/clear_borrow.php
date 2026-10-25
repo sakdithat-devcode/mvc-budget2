@@ -15,7 +15,7 @@ $page_title = 'เคลียร์เงินยืม (คืนงบ)';
 $transactionCtrl = new TransactionController($conn);
 $budgetCtrl = new BudgetController($conn);
 $categories = $budgetCtrl->getAllCategories();
-$projects = $budgetCtrl->getAllProjects();
+$projects = $budgetCtrl->getSpendingProjects();
 $transactions = $transactionCtrl->getAllTransactions('plan');
 // กรองเฉพาะรายการเงินยืมที่พัสดุส่งมา (รวมที่ยังเป็น pending_plan และ pending_plan_clear)
 $borrows = array_filter($transactions, function($t) {
@@ -45,7 +45,7 @@ if (isset($_SESSION['success'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เคลียร์เงินยืม | งานแผน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="d-flex" data-page="plan_clear_borrow">
@@ -55,9 +55,9 @@ if (isset($_SESSION['success'])) {
         <div class="content-wrapper p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h1 class="mb-1 fw-bold text-dark page-title">
                         <i class="bi bi-arrow-counterclockwise text-success me-2"></i> เคลียร์เงินยืม (คืนงบ)
-                    </h4>
+                    </h1>
                     <p class="text-muted mb-0">ยืนยันการคืนเงินส่วนต่าง (เงินทอน) กลับเข้าโครงการ</p>
                 </div>
             </div>
@@ -66,7 +66,7 @@ if (isset($_SESSION['success'])) {
                 <div class="d-flex align-items-center">
                     <i class="bi bi-check-circle-fill fs-4 text-success me-3"></i>
                     <div>
-                        <h6 class="fw-bold text-success-emphasis mb-1">การคืนงบประมาณ</h6>
+                        <h2 class="fw-bold text-success-emphasis mb-1 h6">การคืนงบประมาณ</h2>
                         <span class="text-success-emphasis small">รายการเหล่านี้คือเงินยืมที่พัสดุลงยอดจ่ายจริงตามบิลแล้ว หากมียอดคงเหลือ (เงินทอน) ระบบจะคืนเงินกลับเข้าโครงการโดยอัตโนมัติเมื่อท่านกดยืนยันเคลียร์เงินยืม</span>
                     </div>
                 </div>
@@ -74,7 +74,7 @@ if (isset($_SESSION['success'])) {
             
             <div class="card card-enterprise overflow-hidden border-0">
                 <div class="card-header bg-white border-0 p-4">
-                    <h5 class="fw-bold text-dark mb-0">รายการรอเคลียร์เงินยืม</h5>
+                    <h2 class="fw-bold text-dark mb-0 h5">รายการรอเคลียร์เงินยืม</h2>
                 </div>
                 
                 <div id="workflowTableContainer">
@@ -138,7 +138,7 @@ if (isset($_SESSION['success'])) {
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-5">
                                     <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
-                                    <h6 class="fw-bold text-dark">ไม่มีรายการค้างเคลียร์</h6>
+                                    <h2 class="fw-bold text-dark h6">ไม่มีรายการค้างเคลียร์</h2>
                                 </td>
                             </tr>
                             <?php endif; ?>
@@ -151,12 +151,12 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <!-- Modal เลือกโครงการตัดงบ -->
-    <div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold" id="modalAssignTitle"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการที่ใช้เงินยืมและเคลียร์บิล</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <p class="modal-title fw-bold h5" id="modalAssignTitle" role="heading" aria-level="2"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการที่ใช้เงินยืมและเคลียร์บิล</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/plan/clear_borrow_action.php" method="POST">
                     <input type="hidden" name="csrf_token" value="<?php echo CSRF::generateToken(); ?>">

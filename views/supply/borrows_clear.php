@@ -37,7 +37,7 @@ if (isset($_SESSION['success'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เคลียร์เงินยืม | งานพัสดุ</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
 </head>
 <body class="d-flex bg-light" data-page="supply_borrow">
@@ -50,7 +50,7 @@ if (isset($_SESSION['success'])) {
                     <div class="d-flex align-items-center">
                         <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill' ?> fs-4 me-3"></i>
                         <div>
-                            <h6 class="fw-bold mb-1"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h6>
+                            <h1 class="fw-bold mb-1 page-title"><?= $messageType === 'error' ? 'เกิดข้อผิดพลาด' : 'สำเร็จ' ?></h1>
                             <span><?= htmlspecialchars($message) ?></span>
                         </div>
                     </div>
@@ -60,9 +60,9 @@ if (isset($_SESSION['success'])) {
             
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h2 class="mb-1 fw-bold text-dark h4">
                         <i class="bi bi-wallet2 icon-gradient-primary me-2"></i> เคลียร์เงินยืม
-                    </h4>
+                    </h2>
                     <p class="text-muted mb-0">บันทึกยอดเงินจริงพร้อมแนบร้านค้าที่ซื้อ เพื่อทำหลักฐานและส่งตัดงบ/คืนงบ</p>
                 </div>
             </div>
@@ -70,7 +70,7 @@ if (isset($_SESSION['success'])) {
             <div id="workflowTableContainer">
             <div class="card card-enterprise border-0 overflow-hidden mb-4">
                 <div class="card-header bg-white border-0 p-4">
-                    <h5 class="fw-bold text-dark mb-0">รายการที่รอดำเนินการ (Pending Requests)</h5>
+                    <h2 class="fw-bold text-dark mb-0 h5">รายการที่รอดำเนินการ (Pending Requests)</h2>
                 </div>
                 
                 <div class="table-responsive">
@@ -94,14 +94,14 @@ if (isset($_SESSION['success'])) {
                                 $displayName = $t['project_name'] ?: ($t['funding_source_name'] ?? 'เงินรายได้สถานศึกษา');
                                 $modals_html .= '
                                     <!-- Modal บันทึก -->
-                                    <div class="modal fade" id="recordModal'.$t['id'].'" tabindex="-1">
+                                    <div class="modal fade" id="recordModal'.$t['id'].'" tabindex="-1" aria-hidden="true">
                                         <div class="modal-dialog modal-dialog-centered text-start">
                                             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                                                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                                                    <h5 class="modal-title fw-bold text-dark">
+                                                    <p class="modal-title fw-bold text-dark h5" role="heading" aria-level="2">
                                                         <i class="bi bi-wallet2 text-primary me-2"></i> เคลียร์เงินยืมและบันทึกจัดซื้อ
-                                                    </h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </p>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                                                 </div>
                                                 <form action="../../actions/supply/complete_borrow.php" method="POST">
 ' . CSRF::generateTokenField() . '

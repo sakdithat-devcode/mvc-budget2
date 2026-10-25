@@ -5,10 +5,10 @@ session_start();
 if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
     $role = $_SESSION['role'];
     $redirect_map = [
-        'director' => 'views/shared/projects.php',
-        'plan' => 'views/plan/manage_estimated.php',
+        'director' => 'views/director/index_director.php',
+        'plan' => 'views/shared/operations.php',
         'supply' => 'views/supply/purchases.php',
-        'finance' => 'views/finance/loans.php',
+        'finance' => 'views/shared/operations.php?owner=payable',
         'admin' => 'views/admin/index_admin.php'
     ];
     

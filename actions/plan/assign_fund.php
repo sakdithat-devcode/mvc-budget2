@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../helpers/Auth.php';
 require_once __DIR__ . '/../../controllers/BudgetController.php';
 
 Auth::requireRole('plan');
+$scope=Database::scope((string)($_POST['budget_scope']??'actual'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $project_id = intval($_POST['project_id'] ?? 0);
@@ -12,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     if ($project_id > 0 && $funding_source_id > 0) {
         $budgetCtrl = new BudgetController($conn);
-        $result = $budgetCtrl->assignProjectFundingSource($project_id, $funding_source_id, $_SESSION['user_id']);
+        $result = $budgetCtrl->assignProjectFundingSource($project_id, $funding_source_id, $_SESSION['user_id'], $scope);
         
         if ($result['success']) {
             echo json_encode(['status' => 'success', 'message' => $result['message']]);

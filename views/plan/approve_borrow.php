@@ -21,7 +21,7 @@ $borrows = array_filter($transactions, function($t) {
 
 $budgetCtrl = new BudgetController($conn);
 $categories = $budgetCtrl->getAllCategories();
-$projects = $budgetCtrl->getAllProjects();
+$projects = $budgetCtrl->getSpendingProjects();
 
 $message = '';
 $messageType = 'info';
@@ -42,7 +42,7 @@ if (isset($_SESSION['success'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>อนุมัติเงินยืม | งานแผน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="d-flex" data-page="plan_borrow_trip">
@@ -52,9 +52,9 @@ if (isset($_SESSION['success'])) {
         <div class="content-wrapper p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h4 class="mb-1 fw-bold text-dark">
+                    <h1 class="mb-1 fw-bold text-dark page-title">
                         <i class="bi bi-wallet2 text-primary me-2"></i> อนุมัติเงินยืม
-                    </h4>
+                    </h1>
                     <p class="text-muted mb-0">เลือกโครงการและอนุมัติยอดเงินยืมที่การเงินส่งมา</p>
                 </div>
             </div>
@@ -63,7 +63,7 @@ if (isset($_SESSION['success'])) {
                 <div class="d-flex align-items-center">
                     <i class="bi bi-info-circle-fill fs-4 text-warning me-3"></i>
                     <div>
-                        <h6 class="fw-bold text-warning-emphasis mb-1">การอนุมัติเงินยืม</h6>
+                        <h2 class="fw-bold text-warning-emphasis mb-1 h6">การอนุมัติเงินยืม</h2>
                         <span class="text-warning-emphasis small">เลือกโครงการที่ต้องการให้เบิกเงินยืม ระบบจะทำการ "จองงบ" ไว้ล่วงหน้า เมื่อกดยืนยัน เรื่องจะถูกส่งกลับไปให้การเงินเพื่อทำการจ่ายเงินยืมต่อไป</span>
                     </div>
                 </div>
@@ -71,7 +71,7 @@ if (isset($_SESSION['success'])) {
             
             <div class="card card-enterprise overflow-hidden border-0">
                 <div class="card-header bg-white border-0 p-4">
-                    <h5 class="fw-bold text-dark mb-0">รายการขอยืมเงินที่รอการอนุมัติ</h5>
+                    <h2 class="fw-bold text-dark mb-0 h5">รายการขอยืมเงินที่รอการอนุมัติ</h2>
                 </div>
                 
                 <div id="workflowTableContainer">
@@ -130,7 +130,7 @@ if (isset($_SESSION['success'])) {
                             <tr>
                                 <td colspan="7" class="text-center text-muted py-5">
                                     <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
-                                    <h6 class="fw-bold text-dark">ยอดเยี่ยม!</h6>
+                                    <h2 class="fw-bold text-dark h6">ยอดเยี่ยม!</h2>
                                     <span class="small">ไม่มีรายการคำขอยืมเงินที่รออนุมัติในขณะนี้</span>
                                 </td>
                             </tr>
@@ -144,12 +144,12 @@ if (isset($_SESSION['success'])) {
     </div>
     
     <!-- Modal อนุมัติเงินยืม -->
-    <div class="modal fade" id="approveModal" tabindex="-1">
+    <div class="modal fade" id="approveModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header border-0 bg-light rounded-top-4 p-4">
-                    <h5 class="modal-title fw-bold" id="modalApproveTitle"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและอนุมัติ</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <p class="modal-title fw-bold h5" id="modalApproveTitle" role="heading" aria-level="2"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและอนุมัติ</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
                 <form action="../../actions/plan/approve_borrow_action.php" method="POST">
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>

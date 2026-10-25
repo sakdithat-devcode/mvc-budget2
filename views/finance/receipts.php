@@ -14,6 +14,8 @@ $sql = "SELECT t.*, p.name as project_name
 $result = $conn->query($sql);
 $transactions = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
+$newBills=Database::rows($conn,"SELECT CONCAT('งาน #',o.id) id,p.name project_name,'purchase' transaction_type,x.amount actual_amount,o.updated_at FROM operation_requests o JOIN projects p ON p.id=o.project_id JOIN (SELECT request_id,SUM(amount) amount FROM operation_payments GROUP BY request_id) x ON x.request_id=o.id WHERE o.fiscal_year_id=? AND o.stage='completed' ORDER BY o.updated_at DESC",[(int)$_SESSION['fiscal_year_id']]);
+$transactions=[...$newBills,...$transactions];
 $bills = array_filter($transactions, function($t) { return $t['transaction_type'] === 'purchase'; });
 $change = array_filter($transactions, function($t) { return in_array($t['transaction_type'], ['borrow','borrow_trip','borrow_project'], true); });
 ?>
@@ -24,19 +26,19 @@ $change = array_filter($transactions, function($t) { return in_array($t['transac
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>รับบิล &amp; เงินทอน | งานการเงิน</title>
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/style.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="p-4">
-            <h2 class="mb-4">รับบิล และเงินทอน</h2>
+        <div class="content-wrapper p-4">
+            <h1 class="mb-4 page-title">รับบิล และเงินทอน</h1>
             
             <ul class="nav nav-tabs mb-4" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="bills-tab" data-bs-toggle="tab" data-bs-target="#bills">
-                        📋 บิลจัดซื้อ (Purchases)
+                        📋 จ่ายตรงและบิลจัดซื้อ
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
