@@ -37,15 +37,18 @@ if ($user_role === 'admin') foreach (SystemLog::recent(100) as $line) if (preg_m
 ?>
 <meta name="csrf-token" content="<?= htmlspecialchars(CSRF::generateToken(), ENT_QUOTES, 'UTF-8') ?>">
 <script src="../../assets/js/security.js"></script>
-<script src="../../assets/js/interface.js" defer></script>
+<link rel="stylesheet" href="../../assets/css/design/production.css?v=milestone-c">
+<link rel="stylesheet" href="../../assets/css/design/application.css?v=milestone-c">
+<script src="../../assets/js/interface.js?v=milestone-c" defer></script>
 <nav class="navbar navbar-expand app-navbar" aria-label="แถบเครื่องมือหลัก">
   <div class="container-fluid p-0">
     <div class="app-header-identity">
       <button class="nav-icon d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-label="เปิดเมนูหลัก"><i class="bi bi-list" aria-hidden="true"></i></button>
+      <button class="nav-icon d-none d-md-inline-flex" id="appSidebarToggle" type="button" aria-controls="sidebarMenu" aria-expanded="true" aria-label="ย่อหรือขยายเมนูหลัก" title="ย่อหรือขยายเมนูหลัก"><i class="bi bi-layout-sidebar" aria-hidden="true"></i></button>
       <div class="breadcrumb-text">
         <a href="../../index.php" class="breadcrumb-brand text-decoration-none"><?= htmlspecialchars(Settings::get($conn, 'system_name', 'ระบบจัดการงบประมาณ'), ENT_QUOTES, 'UTF-8') ?></a>
         <span class="breadcrumb-separator mx-2" aria-hidden="true">/</span>
-        <span class="active"><?= htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8') ?></span>
+        <span class="active" aria-current="page"><?= htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8') ?></span>
       </div>
     </div>
     <div class="app-header-actions">

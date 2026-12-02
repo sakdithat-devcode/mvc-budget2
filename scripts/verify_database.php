@@ -15,6 +15,8 @@ foreach([
  'Cross-scope ledger'=>"SELECT c.id FROM central_fund_transactions c JOIN projects p ON p.id=c.project_id WHERE c.amount_type<>p.budget_scope",
  'Operation scope/year'=>"SELECT o.id FROM operation_requests o JOIN projects p ON p.id=o.project_id WHERE p.budget_scope='estimated' OR p.fiscal_year_id<>o.fiscal_year_id",
  'Operation overpayment'=>"SELECT o.id FROM operation_requests o LEFT JOIN (SELECT request_id,SUM(amount) paid FROM operation_payments GROUP BY request_id) x ON x.request_id=o.id WHERE COALESCE(x.paid,0)>o.accepted_amount OR COALESCE(x.paid,0)>o.reserved_amount",
+ 'Invalid procurement pending budget cut'=>"SELECT id FROM operation_requests WHERE stage='plan_cut' AND (route<>'procurement' OR COALESCE(owner_role,'')<>'plan' OR delivery_final<>1 OR accepted_amount<=0)",
+ 'Payable operation without matching budget'=>"SELECT id FROM operation_requests WHERE stage='finance' AND (COALESCE(owner_role,'')<>'finance' OR accepted_amount<>reserved_amount OR accepted_amount<=0 OR delivery_final<>1)",
  'Income credit mismatch'=>"SELECT i.id FROM incomes i LEFT JOIN central_fund_transactions c ON c.income_id=i.id WHERE i.funding_source_id=2 AND (c.id IS NULL OR c.amount<>i.amount OR c.amount_type<>'income' OR c.fiscal_year_id<>i.fiscal_year_id)",
  'Cross-year hierarchy'=>"SELECT c.id FROM projects c JOIN projects p ON p.id=c.parent_id WHERE c.fiscal_year_id<>p.fiscal_year_id",
 ] as $label=>$sql) {

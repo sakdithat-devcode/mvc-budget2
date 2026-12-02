@@ -47,6 +47,7 @@ foreach($funding_sources as $fs) {
     $used = floatval($used_data[$id] ?? 0);
     $fs_balances[$id] = Database::cashBalance($conn,(int)$id);
 }
+$page_title = 'โอนเงินเบิกจ่าย';
 ?>
 <!DOCTYPE html>
 <html lang="th">

@@ -182,7 +182,7 @@ $total_all_balance = Database::cashBalance($conn,2);
     <?php require_once __DIR__ . '/../../helpers/CSRF.php'; echo CSRF::generateTokenField(); ?>
 
                     <input type="hidden" name="action" value="add"><input type="hidden" name="receipt_token" value="<?= bin2hex(random_bytes(16)) ?>">
-                    <div class="px-4 pt-3"><label class="form-label" for="incomeReference">เลขอ้างอิงใบรับเงิน</label><input class="form-control" id="incomeReference" name="receipt_reference" maxlength="100" required><p class="form-text">เลขอ้างอิงต้องไม่ซ้ำในปีงบประมาณเดียวกัน รายรับนี้จะเข้ากองกลางงบรายได้ครั้งเดียว</p></div>
+                    <div class="px-4 pt-3"><label class="form-label" for="incomeReference">เลขอ้างอิงใบรับเงิน</label><input class="form-control" id="incomeReference" placeholder="เช่น RC-2570-001" name="receipt_reference" maxlength="100" required><p class="form-text">เลขอ้างอิงต้องไม่ซ้ำในปีงบประมาณเดียวกัน รายรับนี้จะเข้ากองกลางงบรายได้ครั้งเดียว</p></div>
                     <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label fw-semibold">วันที่รับเงิน <span class="text-danger">*</span></label>
@@ -252,11 +252,11 @@ $total_all_balance = Database::cashBalance($conn,2);
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">รายละเอียดที่มาของเงิน <span class="text-danger">*</span></label>
-                            <input type="text" name="description" class="form-control" value="<?php echo htmlspecialchars($inc['description']); ?>" required>
+                            <input type="text" name="description" class="form-control" placeholder="เช่น ค่าธรรมเนียมการศึกษา" value="<?php echo htmlspecialchars($inc['description']); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">จำนวนเงิน (บาท) <span class="text-danger">*</span></label>
-                            <input type="text" inputmode="numeric" name="amount" class="form-control currency-input" value="<?php echo number_format($inc['amount'], 0, '.', ''); ?>" required>
+                            <input type="text" inputmode="numeric" name="amount" class="form-control currency-input" placeholder="เช่น 1,500.00" value="<?php echo number_format($inc['amount'], 0, '.', ''); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">ประเภทเงินรายได้</label>

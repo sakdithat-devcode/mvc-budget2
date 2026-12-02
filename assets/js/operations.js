@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{const response=await fetch(location.href,{headers:{'X-Requested-With':'XMLHttpRequest','Cache-Control':'no-cache'}});
    if(!response.ok)throw Error();const doc=new DOMParser().parseFromString(await response.text(),'text/html');
    for(const id of ['operationsFinance','operationsTable','operationsProjects']){const next=doc.getElementById(id),old=document.getElementById(id);if(!next||!old)throw Error();old.replaceWith(next);}
-   status.textContent='ตรวจข้อมูลล่าสุด '+new Date().toLocaleString('th-TH')+' · ตรวจซ้ำทุก 15 วินาที';
+   status.textContent='';
   }catch{status.textContent='ติดต่อระบบไม่ได้ ข้อมูลที่แสดงอาจยังไม่อัปเดต กรุณาโหลดหน้าใหม่';}
   finally{busy=false;}
  },15000);

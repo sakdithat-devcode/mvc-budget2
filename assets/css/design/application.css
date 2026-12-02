@@ -1,0 +1,160 @@
+/* Map legacy Bootstrap components to the approved master tokens. */
+body:has(.app-shell-sidebar) {
+    --surface: var(--ds-surface);
+    --surface-subtle: var(--ds-subtle);
+    --surface-hover: var(--ds-hover);
+    --border-color: var(--ds-border);
+    --text-dark: var(--ds-text);
+    --text-secondary: var(--ds-muted);
+    --text-muted: var(--ds-muted);
+    --action-primary: var(--ds-accent);
+    --action-hover: var(--ds-accent-hover);
+    --focus-color: var(--ds-focus);
+    --radius-control: 8px;
+    --radius-panel: 12px;
+    --shadow-overlay: var(--ds-shadow-overlay);
+    --bs-primary: var(--ds-accent);
+    --bs-link-color: var(--ds-link);
+}
+
+:where(body:has(.app-shell-sidebar)) .content-wrapper {
+    min-inline-size: 0;
+    font-family: var(--ds-font);
+    font-size: var(--ds-size-body);
+}
+:where(body:has(.app-shell-sidebar)) .content-wrapper[data-personal-font],
+body:has(.app-shell-sidebar)[data-personal-font] .content-wrapper {
+    font-family: var(--font-ui, var(--ds-font));
+}
+:where(body:has(.app-shell-sidebar)) .content-wrapper .page-title {
+    color: var(--ds-text);
+    font-size: var(--ds-size-page);
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+:where(body:has(.app-shell-sidebar)) .content-wrapper a:not([class]) {
+    color: var(--ds-link);
+    text-underline-offset: .18em;
+}
+:where(body:has(.app-shell-sidebar)) .content-wrapper a:not([class]):hover { text-decoration-thickness: 2px; }
+:where(body:has(.app-shell-sidebar)) :is(.content-wrapper, .modal, .offcanvas) :focus-visible {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+}
+/* The legacy dark primary utility overrides text color with !important. */
+[data-theme="dark"] :where(body:has(.app-shell-sidebar)) .btn.btn-primary {
+    color: var(--ds-on-accent) !important;
+}
+:where(body:has(.app-shell-sidebar)) .btn-primary {
+    --bs-btn-border-color: var(--ds-accent);
+    --bs-btn-hover-border-color: var(--ds-accent-hover);
+    --bs-btn-active-border-color: var(--ds-accent-hover);
+    --bs-btn-disabled-bg: var(--ds-disabled);
+    --bs-btn-disabled-border-color: var(--ds-disabled);
+}
+:where(body:has(.app-shell-sidebar)) .btn-primary:is(:disabled, .disabled) {
+    background: var(--ds-disabled) !important;
+    color: var(--ds-muted) !important;
+    opacity: 1;
+}
+:where(body:has(.app-shell-sidebar)) .btn:active:not(:disabled) { translate: 0 1px; }
+:where(body:has(.app-shell-sidebar)) :is(.form-control,.form-select,.form-control-enterprise) {
+    font-size: var(--ds-size-body);
+}
+:where(body:has(.app-shell-sidebar)) :is(.form-label,.form-label-enterprise,.setting-label) {
+    font-size: var(--ds-size-body);
+}
+:where(body:has(.app-shell-sidebar)) .form-check-input:checked {
+    background-color: var(--ds-accent); border-color: var(--ds-accent);
+}
+:where(body:has(.app-shell-sidebar)) .field-error { color: var(--ds-danger-ink); }
+:where(body:has(.app-shell-sidebar)) .table {
+    --bs-table-hover-bg: var(--ds-subtle);
+    --bs-table-hover-color: var(--ds-text);
+    font-size: var(--ds-size-body);
+}
+:where(body:has(.app-shell-sidebar)) .table:not(.pilot-table) thead th {
+    font-size: var(--ds-size-secondary);
+}
+:where(body:has(.app-shell-sidebar)) .table-scroll-hint {
+    border-block-start: 1px solid var(--ds-border);
+    font-size: var(--ds-size-caption);
+}
+:where(body:has(.app-shell-sidebar)) .nav-tabs {
+    --bs-nav-tabs-border-color: var(--ds-border);
+    --bs-nav-tabs-link-active-color: var(--ds-link);
+    --bs-nav-tabs-link-active-bg: var(--ds-hover);
+    --bs-nav-tabs-link-active-border-color: var(--ds-border) var(--ds-border) var(--ds-hover);
+}
+:where(body:has(.app-shell-sidebar)) .nav-tabs .nav-link:not(.active) { color: var(--ds-muted); }
+:where(body:has(.app-shell-sidebar)) .settings-sidebar .nav-link.active {
+    background: var(--ds-hover); color: var(--ds-link) !important;
+}
+:where(body:has(.app-shell-sidebar)) .pagination {
+    --bs-pagination-bg: var(--ds-surface);
+    --bs-pagination-color: var(--ds-link);
+    --bs-pagination-border-color: var(--ds-border);
+    --bs-pagination-hover-bg: var(--ds-hover);
+    --bs-pagination-hover-color: var(--ds-link);
+    --bs-pagination-active-bg: var(--ds-accent);
+    --bs-pagination-active-border-color: var(--ds-accent);
+    --bs-pagination-disabled-bg: var(--ds-subtle);
+    --bs-pagination-disabled-color: var(--ds-muted);
+    flex-wrap: wrap;
+}
+:where(body:has(.app-shell-sidebar)) .accordion {
+    --bs-accordion-color: var(--ds-text);
+    --bs-accordion-bg: var(--ds-surface);
+    --bs-accordion-border-color: var(--ds-border);
+    --bs-accordion-active-bg: var(--ds-hover);
+    --bs-accordion-active-color: var(--ds-link);
+    --bs-accordion-btn-color: var(--ds-text);
+    --bs-accordion-btn-bg: var(--ds-surface);
+}
+:where(body:has(.app-shell-sidebar)) details:not(.pilot-disclosure, .operations-advanced, .workspace-empty-categories) > summary {
+    padding: 8px 12px; border-radius: var(--radius-control); cursor: pointer; font-weight: 600;
+    list-style: none;
+}
+:where(body:has(.app-shell-sidebar)) details:not(.pilot-disclosure, .operations-advanced, .workspace-empty-categories) > summary::-webkit-details-marker { display: none; }
+:where(body:has(.app-shell-sidebar)) details:not(.pilot-disclosure, .operations-advanced, .workspace-empty-categories) > summary::before {
+    content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 10px;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+}
+:where(body:has(.app-shell-sidebar)) details[open]:not(.pilot-disclosure, .operations-advanced, .workspace-empty-categories) > summary::before {
+    transform: rotate(225deg);
+}
+:where(body:has(.app-shell-sidebar)) details > summary:hover { background-color: var(--ds-subtle); }
+:where(body:has(.app-shell-sidebar)) .dropdown-menu {
+    --bs-dropdown-bg: var(--ds-surface);
+    --bs-dropdown-border-color: var(--ds-border);
+    --bs-dropdown-link-color: var(--ds-text);
+    --bs-dropdown-link-hover-color: var(--ds-text);
+    --bs-dropdown-link-hover-bg: var(--ds-subtle);
+}
+:where(body:has(.app-shell-sidebar)) :is(.alert,.badge):is(.alert-success,.bg-success-subtle) { --ui-tone: var(--ds-success-ink); --ui-fill: var(--ds-success-fill); }
+:where(body:has(.app-shell-sidebar)) :is(.alert,.badge):is(.alert-warning,.bg-warning-subtle) { --ui-tone: var(--ds-warning-ink); --ui-fill: var(--ds-warning-fill); }
+:where(body:has(.app-shell-sidebar)) :is(.alert,.badge):is(.alert-danger,.bg-danger-subtle) { --ui-tone: var(--ds-danger-ink); --ui-fill: var(--ds-danger-fill); }
+:where(body:has(.app-shell-sidebar)) :is(.alert,.badge):is(.alert-info,.bg-info-subtle) { --ui-tone: var(--ds-info-ink); --ui-fill: var(--ds-info-fill); }
+:where(body:has(.app-shell-sidebar)) .alert:is(.alert-success,.alert-warning,.alert-danger,.alert-info) {
+    color: var(--ui-tone); background-color: var(--ui-fill); border-color: var(--ds-border);
+}
+:where(body:has(.app-shell-sidebar)) .badge:is(.bg-success-subtle,.bg-warning-subtle,.bg-danger-subtle,.bg-info-subtle) {
+    color: var(--ui-tone) !important; background-color: var(--ui-fill) !important;
+}
+:where(body:has(.app-shell-sidebar)) .empty-state { padding: 24px 16px; }
+:where(body:has(.app-shell-sidebar)) .modal-content { border: 1px solid var(--ds-border); }
+:where(body:has(.app-shell-sidebar)) .toast {
+    --bs-toast-bg: var(--ds-surface);
+    --bs-toast-color: var(--ds-text);
+    --bs-toast-border-color: var(--ds-border);
+    --bs-toast-header-bg: var(--ds-subtle);
+    --bs-toast-header-color: var(--ds-text);
+    --bs-toast-header-border-color: var(--ds-border);
+}
+:where(body:has(.app-shell-sidebar)) .swal2-popup { font-family: var(--ds-font) !important; }
+:where(body:has(.app-shell-sidebar)) .placeholder-glow .placeholder { color: var(--ds-control-border); }
+@media (prefers-reduced-motion: reduce) {
+    :where(body:has(.app-shell-sidebar)) .btn:active { translate: none; }
+}

@@ -64,6 +64,7 @@ if (isset($_SESSION['success'])) {
     $messageType = 'error';
     unset($_SESSION['error']);
 }
+$page_title = 'รายการเงินยืม';
 ?>
 <!DOCTYPE html>
 <html lang="th">

@@ -18,6 +18,7 @@ $newBills=Database::rows($conn,"SELECT CONCAT('งาน #',o.id) id,p.name proj
 $transactions=[...$newBills,...$transactions];
 $bills = array_filter($transactions, function($t) { return $t['transaction_type'] === 'purchase'; });
 $change = array_filter($transactions, function($t) { return in_array($t['transaction_type'], ['borrow','borrow_trip','borrow_project'], true); });
+$page_title = 'รับบิลและเงินทอน';
 ?>
 <!DOCTYPE html>
 <html lang="th">

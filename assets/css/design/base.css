@@ -1,0 +1,25 @@
+@import url("fonts.css");
+
+.ds {
+    --text-dark:var(--ds-text); --text-muted:var(--ds-muted); --text-secondary:var(--ds-muted);
+    --bg-main:var(--ds-background); --surface:var(--ds-surface); --surface-subtle:var(--ds-subtle);
+    --surface-hover:var(--ds-hover); --border-color:var(--ds-border);
+    --action-primary:var(--ds-accent); --action-hover:var(--ds-accent-hover); --focus-color:var(--ds-focus);
+    --radius-control:var(--ds-radius-control); --radius-panel:var(--ds-radius-panel); --shadow-overlay:var(--ds-shadow-overlay);
+    background:var(--ds-background);color:var(--ds-text);font-family:var(--ds-font);
+    font-size:var(--ds-size-body);line-height:1.55;
+}
+.ds[data-personal-font]{font-family:var(--font-ui,var(--ds-font))}
+.ds .page-title,.ds-page-title{font-size:var(--ds-size-page);font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.ds-section-title{font-size:var(--ds-size-section);font-weight:600}
+.ds-caption{font-size:var(--ds-size-caption);color:var(--ds-muted)}
+.ds-money{font-size:var(--ds-size-money);font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ds-numeric{font-variant-numeric:tabular-nums;text-align:end}
+.ds :focus-visible{outline:var(--ds-ring-width) solid var(--ds-focus);outline-offset:2px}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:var(--ds-space-4)}
+.ds-flow>*+*{margin-block-start:var(--ds-space-4)}
+.ds-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ds-space-2)}
+.ds .bi{font-size:var(--ds-icon-size)}
+.ds a:not(.btn){color:var(--ds-link)}
+[data-theme="dark"] .ds{color-scheme:dark}
+@media(prefers-reduced-motion:reduce){.ds :is(.btn,.form-control,.form-select,.dropdown-menu){transition:none}}

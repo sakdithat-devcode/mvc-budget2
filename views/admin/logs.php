@@ -9,6 +9,7 @@ $logs = [];
 $sql = "SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100";
 $result = $conn->query($sql);
 $logs = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+$page_title = 'บันทึกระบบและการกระทำของผู้ใช้';
 ?>
 <!DOCTYPE html>
 <html lang="th">

@@ -17,6 +17,7 @@ $sql = "SELECT a.*, u.username, u.role, t.transaction_type,
         LIMIT 200";
 $result = $conn->query($sql);
 $logs = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+$page_title = 'ประวัติการตรวจสอบ';
 ?>
 <!DOCTYPE html>
 <html lang="th">

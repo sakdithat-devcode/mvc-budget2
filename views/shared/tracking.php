@@ -82,97 +82,56 @@ $count_completed = $counts['completed'] ?? 0;
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <style>
-        .card-hover:hover {
-            transform: translateY(-3px);
-            transition: all 0.2s ease;
-            cursor: pointer;
-            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
-        }
-    </style>
 </head>
 <body class="d-flex">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="content-wrapper p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h1 class="mb-1 fw-bold text-dark page-title">
-                        <i class="bi bi-arrow-repeat text-primary me-2"></i> ติดตามสถานะการเบิกจ่าย
-                    </h1>
-                    <p class="text-muted mb-0">ติดตามสถานะปัจจุบันของคำขอทั้งหมดในระบบ</p>
-                </div>
-            </div>
-            
-            <!-- Summary Dashboard -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-3 col-sm-6">
-                    <a href="tracking.php?status=pending_supply" class="text-decoration-none">
-                        <div class="card border-0 shadow-sm bg-info bg-opacity-10 h-100 card-hover">
-                            <div class="card-body p-3">
-                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-box-seam me-1"></i> รอพัสดุดำเนินการ</div>
-                                <div class="fs-3 fw-bold text-info"><?php echo $count_supply; ?> <span class="fs-6 fw-normal">รายการ</span></div>
-                            </div>
-                        </div>
+        <main class="content-wrapper production-pilot premium-tracking">
+            <?php
+            $pageDescription = 'ติดตามสถานะล่าสุดของรายการเบิกจ่ายและคำขอเงินยืมในปีงบประมาณที่เลือก';
+            $pageAction = null;
+            include __DIR__ . '/../../layouts/components/pilot-header.php';
+            $statusCards = [
+                'pending_supply' => ['box-seam', 'รอพัสดุดำเนินการ', $count_supply],
+                'pending_plan' => ['calculator', 'รอแผนอนุมัติ/ตัดงบ', $count_plan],
+                'pending_finance' => ['cash-stack', 'รอการเงินโอน', $count_finance],
+                'completed' => ['check-circle', 'เสร็จสิ้นแล้ว', $count_completed],
+            ];
+            ?>
+            <nav class="tracking-overview" aria-label="กรองตามสถานะการเบิกจ่าย">
+                <?php foreach ($statusCards as $status => [$icon, $label, $count]): ?>
+                    <a class="tracking-metric" href="tracking.php?status=<?= $status ?>" <?= $status_filter === $status ? 'aria-current="true"' : '' ?>>
+                        <span class="tracking-label"><i class="bi bi-<?= $icon ?>" aria-hidden="true"></i><?= $label ?></span>
+                        <span class="tracking-value"><?= (int)$count ?> <small>รายการ</small></span>
+                        <i class="bi bi-chevron-right tracking-chevron" aria-hidden="true"></i>
                     </a>
-                </div>
-                <div class="col-md-3 col-sm-6">
-                    <a href="tracking.php?status=pending_plan" class="text-decoration-none">
-                        <div class="card border-0 shadow-sm bg-warning bg-opacity-10 h-100 card-hover">
-                            <div class="card-body p-3">
-                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-calculator me-1"></i> รอแผนอนุมัติ/ตัดงบ</div>
-                                <div class="fs-3 fw-bold text-warning-emphasis"><?php echo $count_plan; ?> <span class="fs-6 fw-normal">รายการ</span></div>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-                <div class="col-md-3 col-sm-6">
-                    <a href="tracking.php?status=pending_finance" class="text-decoration-none">
-                        <div class="card border-0 shadow-sm bg-primary bg-opacity-10 h-100 card-hover">
-                            <div class="card-body p-3">
-                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-cash-stack me-1"></i> รอการเงินโอน</div>
-                                <div class="fs-3 fw-bold text-primary"><?php echo $count_finance; ?> <span class="fs-6 fw-normal">รายการ</span></div>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-                <div class="col-md-3 col-sm-6">
-                    <a href="tracking.php?status=completed" class="text-decoration-none">
-                        <div class="card border-0 shadow-sm bg-success bg-opacity-10 h-100 card-hover">
-                            <div class="card-body p-3">
-                                <div class="text-muted small fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i> เสร็จสิ้นแล้ว</div>
-                                <div class="fs-3 fw-bold text-success"><?php echo $count_completed; ?> <span class="fs-6 fw-normal">รายการ</span></div>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            </div>
-            
-            <!-- Search & Filter Form -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body">
-                    <form method="GET" action="tracking.php" class="row g-3 align-items-end">
+                <?php endforeach; ?>
+            </nav>
+            <section class="pilot-panel" aria-labelledby="trackingListTitle">
+                <div class="pilot-panel-heading"><h2 id="trackingListTitle">รายการเบิกจ่าย</h2><span class="pilot-count"><?= count($transactions) ?> รายการที่แสดง</span></div>
+                    <form method="GET" action="tracking.php" class="tracking-toolbar" role="search">
                         <div class="col-md-4">
                             <label class="form-label text-muted small">ค้นหารายการ</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                                <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="รหัสรายการ, ชื่อโครงการ, รายละเอียด..." value="<?php echo htmlspecialchars($search); ?>">
+                                <input type="search" name="search" class="form-control border-start-0 ps-0" placeholder="รหัสรายการ, ชื่อโครงการ, รายละเอียด..." value="<?php echo htmlspecialchars($search); ?>">
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label text-muted small">ประเภทรายการ (ปกติ vs เงินยืม)</label>
+                            <label class="form-label text-muted small">ประเภทรายการ</label>
                             <select name="type" class="form-select">
                                 <option value="">-- ประเภททั้งหมด --</option>
-                                <option value="purchase" <?php echo $type_filter === 'purchase' ? 'selected' : ''; ?>>🛍️ จัดซื้อจัดจ้าง (ปกติ)</option>
-                                <option value="borrow_trip" <?php echo $type_filter === 'borrow_trip' ? 'selected' : ''; ?>>✈️ ยืมเงินไปราชการ</option>
-                                <option value="borrow_project" <?php echo $type_filter === 'borrow_project' ? 'selected' : ''; ?>>📁 ยืมเงินโครงการ</option>
+                                <option value="purchase" <?php echo $type_filter === 'purchase' ? 'selected' : ''; ?>>จัดซื้อจัดจ้าง (ปกติ)</option>
+                                <option value="borrow_trip" <?php echo $type_filter === 'borrow_trip' ? 'selected' : ''; ?>>ยืมเงินไปราชการ</option>
+                                <option value="borrow_project" <?php echo $type_filter === 'borrow_project' ? 'selected' : ''; ?>>ยืมเงินโครงการ</option>
                             </select>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label text-muted small">สถานะ</label>
                             <select name="status" class="form-select">
-                                <option value="">-- สถานะทั้งหมด --</option>
+                                <option value="">ทุกสถานะ</option>
+                                <option value="pending_supply" <?= $status_filter === 'pending_supply' ? 'selected' : '' ?>>รอพัสดุดำเนินการ</option>
                                 <option value="pending_plan" <?php echo $status_filter === 'pending_plan' ? 'selected' : ''; ?>>รอแผน (อนุมัติ/ตัดงบ)</option>
                                 <option value="pending_plan_clear" <?php echo $status_filter === 'pending_plan_clear' ? 'selected' : ''; ?>>รอแผนเคลียร์เงินยืม</option>
                                 <option value="pending_finance" <?php echo $status_filter === 'pending_finance' ? 'selected' : ''; ?>>รอการเงินโอนเบิกจ่าย</option>
@@ -182,17 +141,12 @@ $count_completed = $counts['completed'] ?? 0;
                         <div class="col-md-2 d-flex gap-2">
                             <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-filter"></i> กรอง</button>
                             <?php if(!empty($search) || !empty($status_filter) || !empty($type_filter)): ?>
-                                <a href="tracking.php" class="btn btn-light"><i class="bi bi-x-circle"></i></a>
+                                <a href="tracking.php" class="btn btn-outline-secondary" aria-label="ล้างตัวกรอง"><i class="bi bi-x-circle"></i></a>
                             <?php endif; ?>
                         </div>
                     </form>
-                </div>
-            </div>
-            
-            <div class="card card-modern border-0 shadow-sm">
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                    <?php if ($transactions): ?><div class="table-responsive">
+                        <table class="table pilot-table tracking-table align-middle mb-0">
                             <thead class="bg-light">
                                 <tr>
                                     <th class="ps-4 py-3">รหัสรายการ</th>
@@ -229,7 +183,7 @@ $count_completed = $counts['completed'] ?? 0;
                                             </div>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="text-end fw-bold text-primary">
+                                    <td class="text-end pilot-money">
                                         ฿<?php echo number_format($t['actual_amount'] ?? $t['amount'], 2); ?>
                                     </td>
                                     <td class="text-center">
@@ -240,21 +194,20 @@ $count_completed = $counts['completed'] ?? 0;
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
-                                
-                                <?php if (empty($transactions)): ?>
-                                <tr>
-                                    <td colspan="7" class="text-center text-muted py-5">
-                                        <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
-                                        ยังไม่มีรายการเบิกจ่ายในระบบ
-                                    </td>
-                                </tr>
-                                <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-        </div>
+                    <?php else:
+                        $filtered = $search !== '' || $status_filter !== '' || $type_filter !== '';
+                        $emptyState = [
+                            'type' => $filtered ? 'search' : 'data',
+                            'title' => $filtered ? 'ไม่พบรายการตามตัวกรอง' : 'ยังไม่มีรายการเบิกจ่าย',
+                            'description' => $filtered ? 'เปลี่ยนคำค้นหรือล้างตัวกรองเพื่อดูรายการอื่น' : 'รายการจะแสดงที่นี่เมื่อมีคำขอในปีงบประมาณที่เลือก',
+                        ];
+                        include __DIR__ . '/../../layouts/components/pilot-empty.php';
+                    endif; ?>
+            </section>
+        </main>
     </div>
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>

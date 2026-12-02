@@ -20,6 +20,7 @@ if (!$category_id) {
 
 // ดึงโครงการตามหมวดหมู่
 $projects = $budgetCtrl->getProjectsByCategory($category_id);
+$page_title = 'เจาะลึกโครงการตามหมวดหมู่';
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -30,20 +31,13 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
     <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
 </head>
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-3 bg-light p-4">
-                <?php include '../../layouts/sidebar.php'; ?>
-            </div>
-            
-            <!-- Main Content -->
-            <div class="col-md-9 p-4">
-                <a href="index_director.php" class="btn btn-secondary btn-sm mb-3">← ย้อนกลับ</a>
-                
-                <h3 class="mb-4">🔍 เจาะลึกโครงการตามหมวดหมู่</h3>
-                
+<body class="d-flex">
+    <?php include '../../layouts/sidebar.php'; ?>
+    <div class="flex-grow-1">
+        <?php include '../../layouts/navbar.php'; ?>
+        <main class="content-wrapper">
+            <a href="index_director.php" class="btn btn-outline-secondary mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> ย้อนกลับ</a>
+            <h1 class="page-title mb-4"><?= htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8') ?></h1>
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead class="table-light">
@@ -82,9 +76,9 @@ $projects = $budgetCtrl->getProjectsByCategory($category_id);
                     ไม่มีโครงการในหมวดหมู่นี้
                 </div>
                 <?php endif; ?>
-            </div>
-        </div>
+        </main>
     </div>
+
     
     <script src="../../assets/js/bootstrap.bundle.min.js"></script>
 </body>

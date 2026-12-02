@@ -17,7 +17,8 @@ $page_title = 'ดูข้อผิดพลาดของระบบ (Error 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $page_title ?> - ระบบงบประมาณ</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../../assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
     <style>
         .log-container {
@@ -43,10 +44,11 @@ $page_title = 'ดูข้อผิดพลาดของระบบ (Error 
         .log-stack { color: #c8d6e5; margin-left: 20px; font-size: 13px; }
     </style>
 </head>
-<body class="bg-light">
-    <?php include '../../layouts/navbar.php'; ?>
-    
-    <div class="content-wrapper">
+<body class="d-flex">
+    <?php include '../../layouts/sidebar.php'; ?>
+    <div class="flex-grow-1">
+        <?php include '../../layouts/navbar.php'; ?>
+    <main class="content-wrapper">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h1 class="mb-0 text-danger page-title"><i class="bi bi-bug-fill me-2"></i>บันทึกข้อผิดพลาด (System Error Log)</h1>
             <div>
@@ -87,8 +89,9 @@ $page_title = 'ดูข้อผิดพลาดของระบบ (Error 
                 <?php endif; ?>
             </div>
         </div>
+    </main>
     </div>
     
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

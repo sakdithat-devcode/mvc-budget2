@@ -56,7 +56,7 @@ foreach ($transactions as $t) {
             </div>
 
             <!-- Summary Cards -->
-            <div class="row row-cols-1 row-cols-md-4 g-3 mb-4">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mb-4">
                 <div class="col">
                     <div class="card card-enterprise border p-3 bg-white shadow-sm h-100">
                         <div class="d-flex align-items-center">

@@ -45,109 +45,101 @@ if (isset($_SESSION['success'])) {
     <link href="../../assets/css/style.css?v=ui2" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
-<body class="d-flex" data-page="plan_borrow_trip">
+<body class="d-flex pilot-page" data-page="plan_borrow_trip">
     <?php include '../../layouts/sidebar.php'; ?>
     <div class="flex-grow-1">
         <?php include '../../layouts/navbar.php'; ?>
-        <div class="content-wrapper p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
+        <main class="content-wrapper production-pilot">
+            <?php
+            $pageDescription = 'ตรวจคำขอยืมเงินไปราชการก่อนส่งให้ฝ่ายการเงินจ่าย';
+            $pageAction = null;
+            include __DIR__ . '/../../layouts/components/pilot-header.php';
+            ?>
+            <aside class="pilot-info" aria-labelledby="borrowInfoTitle">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
                 <div>
-                    <h1 class="mb-1 fw-bold text-dark page-title">
-                        <i class="bi bi-wallet2 text-primary me-2"></i> อนุมัติเงินยืม
-                    </h1>
-                    <p class="text-muted mb-0">เลือกโครงการและอนุมัติยอดเงินยืมที่การเงินส่งมา</p>
+                    <h2 id="borrowInfoTitle">การจองงบและจ่ายเงิน</h2>
+                    <p>เมื่อรายการต้องระบุโครงการ ให้เลือกโครงการที่จะใช้จ่าย ระบบจะจองงบเมื่อยืนยัน แล้วส่งคำขอให้ฝ่ายการเงินจ่ายเงินยืม</p>
                 </div>
-            </div>
-            
-            <div class="alert bg-warning-subtle border-warning border-start border-4 shadow-sm mb-4" role="alert">
-                <div class="d-flex align-items-center">
-                    <i class="bi bi-info-circle-fill fs-4 text-warning me-3"></i>
-                    <div>
-                        <h2 class="fw-bold text-warning-emphasis mb-1 h6">การอนุมัติเงินยืม</h2>
-                        <span class="text-warning-emphasis small">เลือกโครงการที่ต้องการให้เบิกเงินยืม ระบบจะทำการ "จองงบ" ไว้ล่วงหน้า เมื่อกดยืนยัน เรื่องจะถูกส่งกลับไปให้การเงินเพื่อทำการจ่ายเงินยืมต่อไป</span>
-                    </div>
+            </aside>
+            <?php if ($message !== ''): ?>
+                <div class="alert alert-<?= $messageType === 'error' ? 'danger' : 'success' ?>" role="<?= $messageType === 'error' ? 'alert' : 'status' ?>">
+                    <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
                 </div>
-            </div>
-            
-            <div class="card card-enterprise overflow-hidden border-0">
-                <div class="card-header bg-white border-0 p-4">
-                    <h2 class="fw-bold text-dark mb-0 h5">รายการขอยืมเงินที่รอการอนุมัติ</h2>
+            <?php endif; ?>
+            <section class="pilot-panel" aria-labelledby="borrowQueueTitle">
+                <div class="pilot-panel-heading">
+                    <h2 id="borrowQueueTitle">คำขอรออนุมัติ</h2>
+                    <span class="pilot-count"><?= count($borrows) ?> รายการ</span>
                 </div>
-                
-                <div id="workflowTableContainer">
+                <?php if ($borrows): ?>
                 <div class="table-responsive">
-                    <table class="table table-enterprise mb-0">
-                        <thead style="background-color: #fef2f2;">
-                            <tr>
-                                <th class="text-primary fw-semibold ps-4">รายการ ID</th>
-                                <th class="text-primary fw-semibold">รายละเอียด / ผู้ขอ</th>
-                                <th class="text-primary fw-semibold">ประเภท</th>
-                                <th class="text-primary fw-semibold">แหล่งเงิน</th>
-                                <th class="text-primary fw-semibold text-end">ยอดเงินยืม</th>
-                                <th class="text-primary fw-semibold text-center">สถานะ</th>
-                                <th class="text-primary fw-semibold text-end pe-4">การกระทำ</th>
+                    <table class="table pilot-table pilot-borrow-table mb-0" role="table" aria-labelledby="borrowQueueTitle">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col" class="fw-semibold ps-4">รายการ ID</th>
+                                <th role="columnheader" scope="col" class="fw-semibold">รายละเอียด / ผู้ขอ</th>
+                                <th role="columnheader" scope="col" class="fw-semibold">ประเภท</th>
+                                <th role="columnheader" scope="col" class="fw-semibold">แหล่งเงิน</th>
+                                <th role="columnheader" scope="col" class="fw-semibold text-end">ยอดเงินยืม</th>
+                                <th role="columnheader" scope="col" class="fw-semibold text-center">สถานะ</th>
+                                <th role="columnheader" scope="col" class="fw-semibold text-end pe-4">การกระทำ</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody role="rowgroup">
                             <?php foreach ($borrows as $t): 
                                 $is_income = (strpos($t['funding_source_name'] ?? '', 'เงินรายได้') !== false || ($t['actual_funding_source_id'] ?? 0) == 2);
                                 $fs_name = $t['funding_source_name'] ?? ($is_income ? 'เงินรายได้สถานศึกษา' : 'เงินอุดหนุน');
                             ?>
-                            <tr>
-                                <td class="ps-4"><span class="badge bg-light text-muted border px-2 py-1">#<?php echo htmlspecialchars($t['id']); ?></span></td>
-                                <td class="fw-bold text-dark">
+                            <tr role="row">
+                                <td role="cell" class="ps-4"><span class="badge bg-light text-muted border px-2 py-1">#<?php echo htmlspecialchars($t['id']); ?></span></td>
+                                <td role="cell" class="fw-bold text-dark">
                                     <div class="small text-muted fw-normal mt-1"><i class="bi bi-journal-text me-1"></i><?php echo htmlspecialchars($t['remark']); ?></div>
                                 </td>
-                                <td>
+                                <td role="cell">
                                     <?php echo BadgeHelper::getTypeBadge($t['transaction_type']); ?>
                                 </td>
-                                <td>
+                                <td role="cell">
                                     <?php echo BadgeHelper::getFundingSourceBadge($fs_name, $t['actual_funding_source_id']); ?>
                                 </td>
-                                <td class="text-end text-primary fw-bold">
+                                <td role="cell" class="text-end pilot-money">
                                     ฿<?php echo number_format($t['amount'], 2); ?>
                                 </td>
-                                <td class="text-center">
+                                <td role="cell" class="text-center">
                                     <?php echo BadgeHelper::getStatusBadge($t['status']); ?>
                                 </td>
-                                <td class="text-end pe-4">
+                                <td role="cell" class="text-end pe-4 pilot-row-actions">
                                     <?php if ($is_income): ?>
-                                        <button class="btn btn-success px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="openApproveModal(<?php echo $t['id']; ?>, <?php echo $t['amount']; ?>, true, '<?php echo htmlspecialchars($fs_name, ENT_QUOTES); ?>')">
+                                        <button class="btn btn-primary" type="button" data-approve-id="<?= (int)$t['id'] ?>" data-approve-amount="<?= htmlspecialchars((string)$t['amount'], ENT_QUOTES, 'UTF-8') ?>" data-approve-income="true" data-approve-source="<?= htmlspecialchars($fs_name, ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-check-circle me-1"></i> อนุมัติเงินยืม
                                         </button>
                                     <?php else: ?>
-                                        <button class="btn btn-primary px-3 rounded-pill me-1" style="font-size: 0.85rem;" onclick="openApproveModal(<?php echo $t['id']; ?>, <?php echo $t['amount']; ?>, false, '<?php echo htmlspecialchars($fs_name, ENT_QUOTES); ?>')">
+                                        <button class="btn btn-primary" type="button" data-approve-id="<?= (int)$t['id'] ?>" data-approve-amount="<?= htmlspecialchars((string)$t['amount'], ENT_QUOTES, 'UTF-8') ?>" data-approve-income="false" data-approve-source="<?= htmlspecialchars($fs_name, ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-diagram-3 me-1"></i> เลือกโครงการและอนุมัติ
                                         </button>
                                     <?php endif; ?>
-                                    <button class="btn btn-outline-danger px-3 rounded-pill" style="font-size: 0.85rem;" onclick="confirmReject(<?php echo $t['id']; ?>)">
+                                    <button class="btn btn-outline-danger" type="button" onclick="confirmReject(<?php echo $t['id']; ?>)">
                                         <i class="bi bi-x-circle me-1"></i> ตีกลับ
                                     </button>
                                 </td>
                             </tr>
                             <?php endforeach; ?>
-                            <?php if (empty($borrows)): ?>
-                            <tr>
-                                <td colspan="7" class="text-center text-muted py-5">
-                                    <i class="bi bi-check-circle-fill fs-1 d-block text-success mb-3 opacity-50"></i>
-                                    <h2 class="fw-bold text-dark h6">ยอดเยี่ยม!</h2>
-                                    <span class="small">ไม่มีรายการคำขอยืมเงินที่รออนุมัติในขณะนี้</span>
-                                </td>
-                            </tr>
-                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
-                </div>
-            </div>
-        </div>
+                <?php else:
+                    $emptyState = ['type'=>'pending','title'=>'ไม่มีคำขอยืมเงินรออนุมัติ','description'=>'ขณะนี้ไม่มีรายการที่ต้องดำเนินการ'];
+                    include __DIR__ . '/../../layouts/components/pilot-empty.php';
+                endif; ?>
+            </section>
+        </main>
     </div>
     
     <!-- Modal อนุมัติเงินยืม -->
     <div class="modal fade" id="approveModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
-                <div class="modal-header border-0 bg-light rounded-top-4 p-4">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
                     <p class="modal-title fw-bold h5" id="modalApproveTitle" role="heading" aria-level="2"><i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและอนุมัติ</p>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าต่าง"></button>
                 </div>
@@ -156,7 +148,7 @@ if (isset($_SESSION['success'])) {
 
                     <input type="hidden" name="transaction_id" id="approve_transaction_id">
                     <div class="modal-body p-4">
-                        <div id="modalApproveAlert" class="alert alert-warning small mb-3">
+                        <div id="modalApproveAlert" class="alert alert-info small mb-3">
                             <i class="bi bi-info-circle me-1"></i> เลือกโครงการที่ต้องการให้ยืมเงิน (งบจะถูกจองไว้ทันที)
                         </div>
                         
@@ -225,6 +217,17 @@ if (isset($_SESSION['success'])) {
     <script src="../../assets/js/currency-formatter.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        const approvalModal = document.getElementById('approveModal');
+        let approvalTrigger;
+        document.querySelectorAll('[data-approve-id]').forEach(button => {
+            button.addEventListener('click', () => {
+                approvalTrigger = button;
+                const {approveId, approveAmount, approveIncome, approveSource} = button.dataset;
+                openApproveModal(approveId, approveAmount, approveIncome === 'true', approveSource);
+            });
+        });
+        approvalModal.addEventListener('hidden.bs.modal', () => approvalTrigger?.focus());
+
         function openApproveModal(id, amount, isIncome, fundingSourceName) {
             document.getElementById('approve_transaction_id').value = id;
             document.getElementById('approve_amount').value = amount;
@@ -252,8 +255,8 @@ if (isset($_SESSION['success'])) {
                 submitBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i> ยืนยันการอนุมัติ (เงินรายได้)';
             } else {
                 titleEl.innerHTML = '<i class="bi bi-diagram-3 text-primary me-2"></i> เลือกโครงการและอนุมัติ';
-                alertEl.className = 'alert alert-warning small mb-3';
-                alertEl.innerHTML = '<i class="bi bi-info-circle-fill me-1"></i> <strong>แหล่งเงิน: ' + (fundingSourceName || 'เงินอุดหนุน') + '</strong><br>กรุณาเลือกโครงการที่ต้องการให้ยืมเงิน (งบจะถูกจองไว้ทันที)';
+                alertEl.className = 'alert alert-info small mb-3';
+                alertEl.textContent = 'แหล่งเงิน: ' + (fundingSourceName || 'เงินอุดหนุน') + ' · เลือกโครงการที่ต้องการให้ยืมเงิน ระบบจะจองงบเมื่อยืนยัน';
                 
                 projectSection.classList.remove('d-none');
                 catSelect.setAttribute('required', 'required');
@@ -267,7 +270,7 @@ if (isset($_SESSION['success'])) {
                 updateSlipPreview();
             }
             
-            new bootstrap.Modal(document.getElementById('approveModal')).show();
+            bootstrap.Modal.getOrCreateInstance(approvalModal).show(approvalTrigger);
         }
 
         function confirmReject(id) {
@@ -404,14 +407,6 @@ if (isset($_SESSION['success'])) {
                     filterApproveProjectsByCategory();
                 });
             }
-            <?php if ($message): ?>
-            Swal.fire({
-                icon: '<?php echo $messageType; ?>',
-                title: '<?php echo $messageType === "success" ? "สำเร็จ!" : "ข้อผิดพลาด!"; ?>',
-                text: '<?php echo $message; ?>',
-                confirmButtonColor: '#3b82f6'
-            });
-            <?php endif; ?>
         });
     </script>
 </body>

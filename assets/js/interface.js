@@ -2,6 +2,7 @@
     let nextId = 0;
     const fieldId = () => 'ui-field-' + (++nextId);
     const controlSelector = 'input:not([type="hidden"]),select,textarea';
+    const modalTriggers = new WeakMap();
     function enhance(root = document) {
         root.querySelectorAll('label:not([for])').forEach(label => {
             if (label.querySelector(controlSelector)) return;
@@ -10,6 +11,12 @@
             const field = controls[0];
             if (!field.id) field.id = fieldId();
             label.htmlFor = field.id;
+        });
+        root.querySelectorAll('textarea:not([placeholder]),input:not([placeholder])').forEach(field => {
+            if (field.disabled || field.readOnly || (field.tagName === 'INPUT' && !['text','search','number','email','tel','url','password'].includes(field.type))) return;
+            const label = field.labels?.[0]?.textContent.replace(/\s*\*\s*$/, '').trim() || field.getAttribute('aria-label');
+            const examples = {number:'เช่น 1000', email:'name@example.com', tel:'เช่น 0812345678', url:'https://example.com', password:'กรอกรหัสผ่าน'};
+            field.placeholder = examples[field.type] || (label ? 'ระบุ' + label : 'กรอกข้อมูล');
         });
         root.querySelectorAll('button[title],a[title]').forEach(el => {
             if (!el.textContent.trim() && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.title);
@@ -29,17 +36,32 @@
     }
     function updateTables(root = document) {
         root.querySelectorAll('.table-responsive').forEach(region => {
+            if (!region.clientWidth) return;
             const overflows = region.scrollWidth > region.clientWidth + 2;
             region.setAttribute('role', 'region');
-            region.setAttribute('aria-label', 'ตารางข้อมูล' + (overflows ? ' เลื่อนซ้ายหรือขวาเพื่อดูข้อมูลทั้งหมด' : ''));
-            if (overflows) region.tabIndex = 0; else region.removeAttribute('tabindex');
+            if (!region.hasAttribute('aria-labelledby')) {
+                region.setAttribute('aria-label', region.dataset.uiTableName ||= region.getAttribute('aria-label') ||
+                    region.querySelector('caption')?.textContent.trim() || 'ตารางข้อมูล');
+            }
+            if (overflows && !region.hasAttribute('tabindex')) {
+                region.tabIndex = 0;
+                region.dataset.uiTabstop = '';
+            } else if (!overflows && 'uiTabstop' in region.dataset) {
+                region.removeAttribute('tabindex');
+                delete region.dataset.uiTabstop;
+            }
             let hint = region.previousElementSibling;
             if (!hint?.classList.contains('table-scroll-hint')) {
                 hint = document.createElement('p'); hint.className = 'table-scroll-hint';
                 hint.textContent = 'เลื่อนตารางซ้าย–ขวาเพื่อดูข้อมูลทั้งหมด';
-                hint.setAttribute('aria-hidden', 'true'); region.before(hint);
+                hint.id = fieldId();
+                region.before(hint);
             }
             hint.hidden = !overflows;
+            const descriptions = new Set(region.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean));
+            if (overflows) descriptions.add(hint.id); else descriptions.delete(hint.id);
+            if (descriptions.size) region.setAttribute('aria-describedby', [...descriptions].join(' '));
+            else region.removeAttribute('aria-describedby');
         });
     }
     document.addEventListener('DOMContentLoaded', () => {
@@ -48,12 +70,36 @@
             main.id ||= 'mainContent';
             if (main.tagName !== 'MAIN') main.setAttribute('role', 'main');
             main.tabIndex = -1;
-            const title = main.querySelector('h1,h2,h3,h4');
-            if (title) { title.classList.add('page-title'); title.setAttribute('role', 'heading'); title.setAttribute('aria-level', '1'); }
+            const title = main.querySelector('h1') || main.querySelector('.page-title');
+            if (title) title.classList.add('page-title');
         }
         enhance();
-        document.querySelectorAll('.sidebar-menu a').forEach(link => {
-            const active = new URL(link.href, location.href).pathname === location.pathname;
+        const current = new URL(location.href);
+        if (current.pathname.endsWith('/plan/cut_budget.php')) {
+            current.pathname = current.pathname.replace('/plan/cut_budget.php', '/shared/operations.php');
+            current.searchParams.set('stage', 'plan_cut');
+        }
+        const path = current.pathname.replace('/operation_detail.php','/operations.php');
+        const sidebarToggle = document.getElementById('appSidebarToggle');
+        sidebarToggle?.addEventListener('click', () => {
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+            window.dispatchEvent(new Event('resize'));
+        });
+        const links = [...document.querySelectorAll('.sidebar-menu a')];
+        let selected = null;
+        let specificity = -1;
+        for (const link of links) {
+            const target = new URL(link.href, current);
+            const params = [...target.searchParams];
+            if (target.pathname === path && params.length > specificity && params.every(([key,value]) => current.searchParams.get(key) === value)) {
+                selected = link;
+                specificity = params.length;
+            }
+        }
+        links.forEach(link => {
+            link.title ||= link.textContent.trim();
+            const active = link === selected;
             link.closest('.menu-item')?.classList.toggle('active', active);
             if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
         });
@@ -85,7 +131,21 @@
         if (main) observer.observe(main, {childList: true, subtree: true});
         window.addEventListener('resize', () => updateTables(), {passive: true});
         document.fonts?.ready.then(() => updateTables());
-        window.addEventListener('pageshow', () => document.querySelectorAll('[aria-busy="true"]').forEach(el => el.removeAttribute('aria-busy')));
+        document.addEventListener('toggle', () => requestAnimationFrame(() => updateTables()), true);
+        document.addEventListener('shown.bs.tab', () => updateTables());
+        document.addEventListener('shown.bs.collapse', () => updateTables());
+        document.addEventListener('show.bs.modal', event => {
+            const trigger = event.relatedTarget || document.activeElement;
+            if (trigger instanceof HTMLElement && trigger.matches('button,a,[role="button"]')) {
+                modalTriggers.set(event.target, trigger);
+            }
+        });
+        document.addEventListener('shown.bs.modal', event => updateTables(event.target));
+        document.addEventListener('hidden.bs.modal', event => {
+            const trigger = modalTriggers.get(event.target);
+            modalTriggers.delete(event.target);
+            if (document.activeElement === document.body && trigger?.getClientRects().length) trigger.focus();
+        });
     });
     document.addEventListener('invalid', event => {
         const field = event.target;

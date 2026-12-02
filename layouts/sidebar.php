@@ -45,6 +45,7 @@ echo "<script>
     }
     document.documentElement.style.setProperty('--font-ui', \"'{$font_family}', 'Tahoma', sans-serif\");
     const font = '$app_font';
+    if (font === 'prompt' || font === 'kanit') document.body.setAttribute('data-personal-font', '');
     if (font === 'prompt') document.body.style.fontFamily = \"'Prompt', sans-serif\";
     else if (font === 'kanit') document.body.style.fontFamily = \"'Kanit', sans-serif\";
     else document.body.style.fontFamily = \"'Sarabun', sans-serif\";
@@ -62,18 +63,18 @@ $pending_counts = PendingCounts::get($conn, $role);
 ?>
 
 <a href="#mainContent" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
-<div class="sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+<div class="sidebar app-shell-sidebar offcanvas-md offcanvas-start py-4 d-flex flex-column" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
     <div class="offcanvas-header d-md-none px-4">
         <p class="offcanvas-title text-white fw-bold h5" id="sidebarMenuLabel" role="heading" aria-level="2">เมนูหลัก</p>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+        <button type="button" class="btn-close " data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="ปิดเมนูหลัก"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-0 flex-grow-1">
         
         <!-- Brand Area -->
-        <div class="px-4 mb-4 d-none d-md-block">
+        <div class="app-brand-wrap px-3 mb-3">
             <div class="sidebar-brand">
-                <div class="brand-icon shadow-sm">
-                    <i class="bi bi-wallet2 text-white fs-5"></i>
+                <div class="brand-icon">
+                    <i class="bi bi-bar-chart-line fs-5" aria-hidden="true"></i>
                 </div>
                 <div class="brand-text text-white">
                     <p class="h6"><?php echo htmlspecialchars($system_name); ?></p>
@@ -84,7 +85,7 @@ $pending_counts = PendingCounts::get($conn, $role);
         
         <!-- Main Navigation -->
         <nav class="sidebar-menu flex-grow-1">
-            <div class="menu-item"><a href="../../views/shared/operations.php" class="nav-link"><i class="bi bi-list-task"></i><span>งานโครงการและสถานะเงิน</span></a></div>
+            <div class="menu-item"><a href="../../views/shared/operations.php" class="nav-link"><i class="bi bi-list-task"></i><span>งานโครงการ</span></a></div>
             
             <?php if ($role == 'director'): ?>
                 <div class="menu-section-title px-4">ภาพรวมและการตัดสินใจ</div>
@@ -114,9 +115,9 @@ $pending_counts = PendingCounts::get($conn, $role);
                 </div>
             
             <?php elseif ($role == 'plan'): ?>
-                <div class="menu-section-title px-4">⚡ งานประจำวัน (รอการดำเนินการ)</div>
+                <div class="menu-section-title px-4">งานประจำวัน (รอการดำเนินการ)</div>
                 <div class="menu-item">
-                    <a href="../../views/plan/cut_budget.php" class="nav-link d-flex align-items-center">
+                    <a href="../../views/shared/operations.php?stage=plan_cut" class="nav-link d-flex align-items-center">
                         <i class="bi bi-scissors"></i>
                         <span>ตัดงบประมาณ</span>
                         <span id="badge-plan_cut_budget" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['plan_cut_budget'] > 0 ? '' : 'display: none;'; ?>">
@@ -143,7 +144,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                     </a>
                 </div>
 
-                <div class="menu-section-title px-4 mt-3">⚙️ ตั้งค่าโครงสร้างงบประมาณ</div>
+                <div class="menu-section-title px-4 mt-3">จัดการงบ</div>
                 <div class="menu-item">
                     <a href="../../views/plan/manage_estimated.php" class="nav-link">
                         <i class="bi bi-folder-plus"></i>
@@ -151,6 +152,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                     </a>
                 </div>
                 <div class="menu-item"><a href="../../views/plan/manage_actual.php" class="nav-link"><i class="bi bi-wallet2"></i><span><?php echo __('menu_actual_budget'); ?></span></a></div>
+                <div class="menu-item"><a href="../../views/plan/manage_income.php" class="nav-link"><i class="bi bi-cash-stack"></i><span>งบรายได้</span></a></div>
                 <div class="menu-item">
                     <a href="../../views/plan/installments.php" class="nav-link">
                         <i class="bi bi-calendar-check"></i>
@@ -158,7 +160,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                     </a>
                 </div>
 
-                <div class="menu-section-title px-4 mt-3">📊 ภาพรวมและติดตาม</div>
+                <div class="menu-section-title px-4 mt-3">ภาพรวมและติดตาม</div>
                 <div class="menu-item">
                     <a href="../../views/shared/projects.php" class="nav-link">
                         <i class="bi bi-folder2-open"></i>
@@ -173,7 +175,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                 </div>
             
             <?php elseif ($role == 'supply'): ?>
-                <div class="menu-section-title px-4">⚡ งานประจำวัน (รอการดำเนินการ)</div>
+                <div class="menu-section-title px-4">งานประจำวัน (รอการดำเนินการ)</div>
                 <div class="menu-item">
                     <a href="../../views/supply/purchases.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-cart-plus"></i>
@@ -194,7 +196,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                     </a>
                 </div>
 
-                <div class="menu-section-title px-4 mt-3">📋 ข้อมูลและติดตาม</div>
+                <div class="menu-section-title px-4 mt-3">ข้อมูลและติดตาม</div>
                 <div class="menu-item">
                     <a href="../../views/shared/operations.php?owner=&amp;stage=completed" class="nav-link">
                         <i class="bi bi-clock-history"></i>
@@ -215,7 +217,7 @@ $pending_counts = PendingCounts::get($conn, $role);
                 </div>
             
             <?php elseif ($role == 'finance'): ?>
-                <div class="menu-section-title px-4">⚡ งานประจำวัน (การเงิน)</div>
+                <div class="menu-section-title px-4">งานประจำวัน (การเงิน)</div>
                 <div class="menu-item">
                     <a href="../../views/finance/loans.php" class="nav-link d-flex align-items-center">
                         <i class="bi bi-cash-coin"></i>
@@ -226,16 +228,16 @@ $pending_counts = PendingCounts::get($conn, $role);
                     </a>
                 </div>
                 <div class="menu-item">
-                    <a href="../../views/finance/transfer.php" class="nav-link d-flex align-items-center">
+                    <a href="../../views/shared/operations.php?owner=payable" class="nav-link d-flex align-items-center">
                         <i class="bi bi-send-check"></i>
-                        <span>โอนเงินเบิกจ่ายจัดซื้อ</span>
+                        <span>รายการรอโอนเงิน</span>
                         <span id="badge-finance_transfer" class="badge rounded-pill bg-danger ms-auto px-2 py-1" style="<?php echo $pending_counts['finance_transfer'] > 0 ? '' : 'display: none;'; ?>">
                             <?php echo $pending_counts['finance_transfer']; ?>
                         </span>
                     </a>
                 </div>
 
-                <div class="menu-section-title px-4 mt-3">💰 รายรับและงบประมาณ</div>
+                <div class="menu-section-title px-4 mt-3">รายรับและงบประมาณ</div>
                 <div class="menu-item">
                     <a href="../../views/finance/manage_incomes.php" class="nav-link">
                         <i class="bi bi-wallet2"></i>
@@ -288,13 +290,13 @@ $pending_counts = PendingCounts::get($conn, $role);
                 </div>
             <?php endif; ?>
             <?php if($role!=='plan'): ?><div class="menu-item"><a href="../../views/shared/estimated_projects.php" class="nav-link"><i class="bi bi-journal-text"></i><span>ภาพรวมงบประมาณการ</span></a></div><?php endif; ?>
-            <div class="menu-section-title px-4 mt-3">ดำเนินงานและเงินรายได้</div>
+            <?php if($role!=='plan'): ?><div class="menu-section-title px-4 mt-3">ดำเนินงานและเงินรายได้</div>
             
-            <div class="menu-item"><a href="../../views/<?= $role==='plan'?'plan/manage_income.php':'shared/income_projects.php' ?>" class="nav-link"><i class="bi bi-cash-stack"></i><span>งบรายได้ (แยกอิสระ)</span></a></div>
+            <div class="menu-item"><a href="../../views/shared/income_projects.php" class="nav-link"><i class="bi bi-cash-stack"></i><span>งบรายได้</span></a></div><?php endif; ?>
         </nav>
         
         <!-- User Info Footer -->
-        <div class="mt-auto pt-3 px-4" style="border-top: 1px solid rgba(255,255,255,0.05);">
+        <div class="app-sidebar-footer mt-auto pt-3 px-3" >
             <div class="d-flex align-items-center justify-content-between mb-3 text-white">
                 <div class="d-flex align-items-center gap-2">
                     <?php if ($sidebar_profile_pic): ?>
@@ -327,26 +329,11 @@ $pending_counts = PendingCounts::get($conn, $role);
                 </a>
             </div>
             
-            <!-- Developer Credits -->
-            <div class="text-center pb-3" style="font-size: 0.7rem; color: rgba(255,255,255,0.3);">
-                <div style="border-top: 1px dashed rgba(255,255,255,0.1); margin-bottom: 8px; padding-top: 12px;">
-                    <i class="bi bi-code-slash me-1"></i> Developed with <i class="bi bi-heart-fill text-danger mx-1" style="font-size: 0.65rem;"></i> by <br>
-                    <a href="#" class="text-white-50 text-decoration-none fw-semibold hover-text-white" style="transition: color 0.2s;">Sakdithat Udomchai</a>
-                </div>
-            </div>
         </div>
     </div>
 </div>
 
 <script>
-    const here = new URL(window.location.href);
-    const currentPath=here.pathname.replace('/operation_detail.php','/operations.php');
-    const matches=[...document.querySelectorAll('.sidebar-menu a')].map(link=>{
-        const target=new URL(link.href,location.href),params=[...target.searchParams];
-        return {link,weight:target.pathname===currentPath&&params.every(([key,value])=>here.searchParams.get(key)===value)?params.length:-1};
-    }).filter(item=>item.weight>=0).sort((a,b)=>b.weight-a.weight);
-    if(matches[0])matches[0].link.parentElement.classList.add('active');
-
     <?php if (!empty($sidebar_preferences)): ?>
     document.addEventListener('DOMContentLoaded', function() {
         const font = '<?= $sidebar_preferences['font'] ?? 'sarabun' ?>';

@@ -1,0 +1,45 @@
+# UX/UI Migration Matrix — Milestone C
+
+Master Design: Navy & Indigo Hybrid. ผู้ใช้ออกคำอนุมัติทิศทางแล้ว การตรวจรับรายหน้าใน Milestone C ยังรอผู้ใช้.
+
+- ตรวจ 34 ไฟล์และเปิดเส้นทางที่เกี่ยวข้องใน Edge. ใช้รายการจริงจากฐานทดสอบสำหรับหน้า detail ที่ต้องมี ID.
+- Shell และ Shared Components ครอบคลุม 34 ไฟล์. เนื้อหาที่ปรับจาก Premium Fintech ก่อนรอบนี้มี 5 เส้นทางหลัก และ 2 alias รับเนื้อหาผ่าน operations. คิวตัดงบผ่าน query ของ operations ซึ่งอยู่ในไฟล์เดียวกัน.
+- อีก 27 ไฟล์มีส่วนประกอบ Legacy หรือโครงแบบผสม. รวม template ร่วมที่มีทั้งโหมด Premium และโหมดเดิม. Milestone C แก้ shell, interaction กลาง และปัญหาแสดงผลที่ตรวจเจอ.
+- PASS ในคอลัมน์ Technical หมายถึง HTTP, Shell, responsive overflow และ uncaught JavaScript errors ที่ตรวจจริงใน Edge. การทดสอบ interaction รายจุดอยู่ในรายงานทดสอบ.
+
+| View Path | ชื่อหน้า | Role | Archetype | Components ที่มี | Legacy | UX issue | Required change | Implementation | Technical | Visual C |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `views/admin/index_admin.php` | ผู้ดูแลระบบ | admin | สรุปและผู้ใช้ | Cards, badges, table | โครงเนื้อหาและการจัดวางรายหน้า | ตัวเลขและรายการผู้ใช้แข่งขันกัน | D แยกลำดับยอดและรายการ | Shared C | PASS | รอตรวจรับ |
+| `views/admin/logs.php` | บันทึกระบบ | admin | รายการตรวจสอบ | Table, badges | โครงเนื้อหาและการจัดวางรายหน้า | ลำดับตัวกรองและรายละเอียด | E จัดกลุ่มงานค้นหาและประวัติ | Shared C | PASS | รอตรวจรับ |
+| `views/admin/settings.php` | ตั้งค่าระบบ | admin | ฟอร์มตั้งค่า | Forms, switches, alerts | โครงเนื้อหาและการจัดวางรายหน้า | ข้อมูลตั้งค่าอยู่ต่อกันหลายชุด | F จัดกลุ่มฟิลด์และคำอธิบาย | Shared C | PASS | รอตรวจรับ |
+| `views/admin/users.php` | จัดการผู้ใช้ | admin | CRUD ผู้ใช้ | Form, badges, table | โครงเนื้อหาและการจัดวางรายหน้า | รายการและฟอร์มจัดการอยู่หน้าเดียว | E/F จัดลำดับรายการและฟอร์ม | Shared C | PASS | รอตรวจรับ |
+| `views/director/audit.php` | บันทึกการทำงาน | director | รายการตรวจสอบ | Table, card | โครงเนื้อหาและการจัดวางรายหน้า | แถวประวัติอ่านยากเมื่อมีรายการยาว | E จัดตารางและตัวกรอง | Shared C | PASS | รอตรวจรับ |
+| `views/director/audit_log.php` | ประวัติการตรวจสอบ | director | รายการตรวจสอบ | Table, filters | โครงเนื้อหาและการจัดวางรายหน้า | ไอคอนและชื่อการกระทำหลายแบบ | E จัดลำดับรายละเอียด | Shared C | PASS | รอตรวจรับ |
+| `views/director/drill_down.php` | เจาะลึกโครงการตามหมวดหมู่ | director | เจาะลึกงบ | Table, alert | โครงเนื้อหาและการจัดวางรายหน้า | Shell เดิมอยู่คนละโครง แก้แล้ว | D วางยอดและการเปรียบเทียบ | Shared C | PASS | รอตรวจรับ |
+| `views/director/index_director.php` | ภาพรวมงาน | director | Alias ไปงานโครงการ | Pilot header, worklist | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | รับข้อมูลตามมุมมองของผู้บริหาร | D ตรวจภาพรวมสำหรับบทบาท | Alias รับ Pilot + Shared C | PASS | รอตรวจรับ |
+| `views/finance/loans.php` | รายการเงินยืม | finance | คิวและประวัติ | Table, modals, badges | โครงเนื้อหาและการจัดวางรายหน้า | ปุ่มและสถานะมีน้ำหนักใกล้กัน | E/F จัดคิวและฟอร์มจ่าย | Shared C | PASS | รอตรวจรับ |
+| `views/finance/manage_incomes.php` | จัดการรายรับ | finance | รายรับและประวัติ | Cards, forms, table | โครงเนื้อหาและการจัดวางรายหน้า | แยกยอดรวมและฟอร์มรับเงินให้ชัด | D/E จัดข้อมูลรายรับ | Shared C | PASS | รอตรวจรับ |
+| `views/finance/receipts.php` | รับบิลและเงินทอน | finance | คิวแยกแท็บ | Tabs, table, modal | โครงเนื้อหาและการจัดวางรายหน้า | ลำดับของงานค้างและงานเสร็จ | E จัดคิวตามสิ่งที่ต้องทำ | Shared C | PASS | รอตรวจรับ |
+| `views/finance/transfer.php` | โอนเงินเบิกจ่าย | finance | คิวการเงินเดิม | Search, table, modal | โครงเนื้อหาและการจัดวางรายหน้า | ทางเข้าคิวใหม่และคิวเดิมอยู่หน้าเดียว | E จัดทางเข้าตามงาน | Shared C | PASS | รอตรวจรับ |
+| `views/plan/approve_borrow.php` | อนุมัติเงินยืม | plan | คิวอนุมัติ | Pilot header, table, empty, modal | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | ต้องรักษาบริบทการจองงบ | ตรวจ Pilot หลังใช้มาตรฐานกลาง | Pilot เดิม + Shared C | PASS | รอตรวจรับ |
+| `views/plan/budget_project.php` | รายละเอียดโครงการ | ตามชุดงบ | รายละเอียดงบ | Table, badges, links | โครงเนื้อหาและการจัดวางรายหน้า | ตัวเลข รายละเอียด และประวัติอยู่หลายส่วน | D/E จัดลำดับข้อมูล | Shared C | PASS | รอตรวจรับ |
+| `views/plan/clear_borrow.php` | เคลียร์เงินยืม | plan | คิวคืนงบ | Table, alert, modals | โครงเนื้อหาและการจัดวางรายหน้า | ยอดเงินและสถานะการคืนงบแยกอ่านยาก | E/F จัดคิวและฟอร์ม | Shared C | PASS | รอตรวจรับ |
+| `views/plan/cut_budget.php` | ตัดงบประมาณรายการเดิม | plan | คิวเดิม | Table, alerts, modal | โครงเนื้อหาและการจัดวางรายหน้า | รายการเดิมแยกจากคิวปัจจุบัน | E จัดลำดับ action และข้อมูลงบ | Shared C | PASS | รอตรวจรับ |
+| `views/plan/installments.php` | จัดการงบตามงวด | plan | จัดสรรตามรอบ | Table, modal | โครงเนื้อหาและการจัดวางรายหน้า | ตารางงวดและปุ่มมีหลายจุด | D/F จัดให้เส้นทางหลักเด่น | Shared C | PASS | รอตรวจรับ |
+| `views/plan/manage_actual.php` | งบจริง | plan | พื้นที่จัดการงบ | Premium KPI, tabs, search, table | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | ตารางข้อมูลกว้างบนมือถือ | ตรวจ Pilot และการเลื่อนตาราง | Pilot เดิม + Shared C | PASS | รอตรวจรับ |
+| `views/plan/manage_estimated.php` | งบประมาณการ | plan | พื้นที่จัดการงบ | Tabs, DS table, forms | โครงเนื้อหาและการจัดวางรายหน้า | ใช้ layout workspace รุ่นก่อน | D/F จัดลำดับงบประมาณการ | Shared C | PASS | รอตรวจรับ |
+| `views/plan/manage_income.php` | งบรายได้ | plan | พื้นที่จัดการงบ | Premium KPI, tabs, search, table | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | ตารางข้อมูลกว้างบนมือถือ | ตรวจ Pilot และการเลื่อนตาราง | Pilot เดิม + Shared C | PASS | รอตรวจรับ |
+| `views/settings/index_setting.php` | ตั้งค่าผู้ใช้ | ทุกบทบาท | ฟอร์มหลายแท็บ | Tabs, forms, theme controls | โครงเนื้อหาและการจัดวางรายหน้า | การตั้งค่าและการยืนยันอยู่หลายแผง | F ปรับโครงฟอร์มและ feedback | Shared C | PASS | รอตรวจรับ |
+| `views/shared/budget_workspace.php` | Template พื้นที่จัดการงบ | plan หรือทุกบทบาทตามโหมด | Template จัดการงบ | DS table, forms, tabs | โครงเนื้อหาและการจัดวางรายหน้า | โหมด premium ใช้เฉพาะงบจริงและรายได้ที่แก้ไขได้ | D/F ตรวจ template ทุกโหมด | Shared C | PASS | รอตรวจรับ |
+| `views/shared/error_log.php` | บันทึกข้อผิดพลาด | admin | บันทึกเทคนิค | Log panel, alerts | โครงเนื้อหาและการจัดวางรายหน้า | ก่อนแก้มี Navbar อย่างเดียว | Shell กลางแล้ว คงข้อความ Log | Shared C | PASS | รอตรวจรับ |
+| `views/shared/estimated_projects.php` | ภาพรวมงบประมาณการ | ทุกบทบาท | ภาพรวมอ่านอย่างเดียว | Tabs, DS table | โครงเนื้อหาและการจัดวางรายหน้า | ยอดและตารางยังใช้ workspace เดิม | D จัดลำดับยอด | Shared C | PASS | รอตรวจรับ |
+| `views/shared/income_projects.php` | ภาพรวมงบรายได้ | ทุกบทบาท | ภาพรวมอ่านอย่างเดียว | Tabs, DS table | โครงเนื้อหาและการจัดวางรายหน้า | ยอดและตารางยังใช้ workspace เดิม | D จัดลำดับยอด | Shared C | PASS | รอตรวจรับ |
+| `views/shared/operation_detail.php` | รายละเอียดงาน | ทุกบทบาท | รายละเอียดและขั้นตอน | Status, forms, alerts | โครงเนื้อหาและการจัดวางรายหน้า | รายละเอียดเงินและขั้นตอนอยู่หลายบล็อก | E จัดลำดับงานและ action | Shared C | PASS | รอตรวจรับ |
+| `views/shared/operations.php` | งานโครงการและคิวตัดงบ | ทุกบทบาท | คิวโครงการ | Pilot header, worklist, filters, modal | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | ติดตามบริบทตามฝ่ายและขั้นตอน | ตรวจ Pilot และคงตัวกรองเดิม | Pilot เดิม + Shared C | PASS | รอตรวจรับ |
+| `views/shared/project_details.php` | รายละเอียดโครงการแบบอ่าน | ทุกบทบาท | Alias รายละเอียดงบ | Table, badges | โครงเนื้อหาและการจัดวางรายหน้า | รับเค้าโครงจากรายละเอียดโครงการ | D/E ปรับผ่าน View ที่ใช้ร่วม | Shared C | PASS | รอตรวจรับ |
+| `views/shared/projects.php` | ภาพรวมงบจริง | ทุกบทบาท | ภาพรวมอ่านอย่างเดียว | Tabs, DS table | โครงเนื้อหาและการจัดวางรายหน้า | ยอดและตารางยังใช้ workspace เดิม | D จัดลำดับยอด | Shared C | PASS | รอตรวจรับ |
+| `views/shared/tracking.php` | ติดตามสถานะการเบิกจ่าย | ทุกบทบาท | ติดตามรายการ | Pilot filters, metric links, table | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | ตารางหลายคอลัมน์ต้องเลื่อนบนมือถือ | ตรวจ Pilot และสถานะที่เลือก | Pilot เดิม + Shared C | PASS | รอตรวจรับ |
+| `views/supply/borrows_clear.php` | เคลียร์เงินยืมโครงการ | supply | คิวเคลียร์ | Table, modals | โครงเนื้อหาและการจัดวางรายหน้า | ข้อมูลคำขอและเอกสารอยู่หลายส่วน | E/F จัดกลุ่มงาน | Shared C | PASS | รอตรวจรับ |
+| `views/supply/legacy_purchases.php` | จัดซื้อจัดจ้างรายการเดิม | supply | คิวรายการเดิม | Table, modals, alerts | โครงเนื้อหาและการจัดวางรายหน้า | เส้นทางจากคิวเดิมต้องเห็นชัด | E จัดลำดับคิวและ action | Shared C | PASS | รอตรวจรับ |
+| `views/supply/purchase_history.php` | ประวัติการจัดซื้อจัดจ้าง | supply | รายการประวัติ | Summary cards, search, table | โครงเนื้อหาและการจัดวางรายหน้า | การ์ดสี่ช่องล้นที่ 768px แก้เป็นสองช่อง | E จัดรายการและตัวกรอง | Shared C | PASS | รอตรวจรับ |
+| `views/supply/purchases.php` | คิวจัดซื้อ | supply, View ร่วมรองรับทุกบทบาท | Alias ไปงานโครงการ | Pilot header, worklist | ส่วนประกอบที่ยังใช้ Bootstrap เดิม เช่น modal หรือ table | ใช้คิวตามบริบทของฝ่าย | E ตรวจความต่อเนื่องกับหน้าประวัติ | Alias รับ Pilot + Shared C | PASS | รอตรวจรับ |

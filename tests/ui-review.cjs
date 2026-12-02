@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),http=require('http'),cp=require('child_process');
 const root=path.resolve(__dirname,'..'), snapshots=new Map(), failures=[];
 const views=[];
-for(const dir of fs.readdirSync(path.join(root,'views')))for(const file of fs.readdirSync(path.join(root,'views',dir)))if(file.endsWith('.php') && file!=='budget_workspace.php')views.push({file:'views/'+dir+'/'+file,role:dir==='shared' && file==='error_log.php'?'admin':(['plan','finance','supply','admin','director'].includes(dir)?dir:'plan')});
+for(const dir of fs.readdirSync(path.join(root,'views')))for(const file of fs.readdirSync(path.join(root,'views',dir)))if(file.endsWith('.php'))views.push({file:'views/'+dir+'/'+file,role:dir==='shared' && file==='error_log.php'?'admin':(['plan','finance','supply','admin','director'].includes(dir)?dir:'plan')});
 views.push({file:'views/plan/budget_project.php',role:'plan',scope:'estimated'});
 views.push({file:'auth/login.php',role:'guest'});
 for(const {file,role,scope} of views) {
@@ -10,6 +10,9 @@ for(const {file,role,scope} of views) {
  let data;try{data=JSON.parse(out.stdout);}catch{failures.push(file+': invalid preview output '+out.stdout.slice(0,200));continue;}
  const html=Buffer.from(data.html,'base64').toString('utf8');
  snapshots.set('/'+file+(scope?'?budget_scope='+scope:''),html);
+ if(file.startsWith('views/') && (!html.includes('id="sidebarMenu"') || !html.includes('id="appSidebarToggle"') || !html.includes('/design/application.css'))) {
+  failures.push(file+': shared application shell is missing');
+ }
  for(const message of data.errors)failures.push(file+': '+message);
  data.scripts.forEach((source,index)=>{const check=cp.spawnSync(process.execPath,['--check'],{input:source,encoding:'utf8'});if(check.status!==0)failures.push(file+' script '+index+': '+check.stderr);});
  console.log('Rendered '+role+': '+file);
